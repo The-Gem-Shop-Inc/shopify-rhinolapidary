@@ -1,0 +1,73 @@
+{
+  "$schema": "../schemas/epic-l-policy2-b08b2-progress.schema.json",
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B08B-2",
+  "recordedAt": "2026-11-30",
+  "engineeringStatus": "DEDICATED_PRIVATE_INTAKE_DURABLE_LOCAL_PROOF_IMPLEMENTED",
+  "operationalStatus": "BLOCKED_NOT_DEPLOYED",
+  "r3WorkItem": { "itemId": "R3-006", "status": "IN_PROGRESS_DEDICATED_INTAKE_LOCAL_PROOF", "historicalBacklogModified": false },
+  "relatedPbis": ["L-PBI-006", "L-PBI-008", "L-PBI-016", "L-PBI-018", "L-PBI-020"],
+  "pbiStatus": {
+    "L-PBI-006": "DURABLE_LOCAL_REGISTRATION_PROOF_IMPLEMENTED_NOT_ACTIVE",
+    "L-PBI-008": "DURABLE_LOCAL_SUPPORT_INGESTION_PROOF_IMPLEMENTED_NOT_ACTIVE",
+    "L-PBI-016": "INTERRUPTION_AND_RESTART_RECOVERY_PROVEN_LOCALLY_NOT_OPERATIONAL",
+    "L-PBI-018": "FORMS_REJECTED_DEDICATED_TRANSPORT_PROVEN_LOCALLY_NOT_DEPLOYED",
+    "L-PBI-020": "PRIVATE_STORAGE_SEPARATION_IMPLEMENTED_RETENTION_AND_PRODUCTION_PRIVACY_BLOCKED"
+  },
+  "completionDimensions": {
+    "formsAndFlowDependencyRemoved": true,
+    "registrationJourneyImplemented": true,
+    "supportJourneyImplemented": true,
+    "durableReceiptBeforeAcknowledgement": true,
+    "durableDomainProjection": true,
+    "restartRecoveryDemonstrated": true,
+    "turnstileAdapterImplemented": true,
+    "exactCatalogResolution": true,
+    "privateSafetyRoutingReused": true,
+    "attachmentInterfaceEnabled": false,
+    "productionIdentityBound": false,
+    "productionDeployment": false,
+    "customerActivation": false
+  },
+  "testEvidence": {
+    "artifactChecks": 48,
+    "positiveAssertions": 15,
+    "negativeOperationRejections": 23,
+    "browserTests": 6,
+    "axeViolations": 0,
+    "restartRecoveries": 1,
+    "localD1": true,
+    "externalProviderCalls": 0
+  },
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "activationEvidence": {
+    "cloudflareResourcesProvisioned": 0,
+    "publicDeployments": 0,
+    "liveProviderCalls": 0,
+    "shopifyMutations": 0,
+    "storefrontPublications": 0,
+    "customerRegistrationsActivated": 0,
+    "supportIntakeActivated": 0,
+    "customerDecisions": 0,
+    "customerNotifications": 0,
+    "resourcePublications": 0
+  },
+  "remainingDependencies": [
+    "Authorize and provision one separately named Worker and D1 database.",
+    "Create production Turnstile keys with exact storefront hostnames and store the secret as a Worker secret.",
+    "Approve production customer identity verification and staff authorization boundaries.",
+    "Approve privacy retention, deletion, export, backup, and processor access controls.",
+    "Approve staff routing and notification recovery without exposing private narratives.",
+    "Separately authorize private attachment custody, malware assessment, retention, and deletion before enabling R2.",
+    "Complete production capacity, quota alerting, incident response, and recovery exercises."
+  ]
+}

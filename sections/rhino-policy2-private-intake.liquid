@@ -1,0 +1,98 @@
+{{ 'rhino-policy2-private-intake.css' | asset_url | stylesheet_tag }}
+
+<section
+  class="policy2-intake"
+  data-policy2-intake
+  data-enabled="{{ section.settings.enable_private_intake }}"
+  data-endpoint="{{ section.settings.service_url | escape }}"
+  data-turnstile-site-key="{{ section.settings.turnstile_site_key | escape }}"
+  {{ section.shopify_attributes }}
+>
+  <header class="intake-hero">
+    <p class="eyebrow">Private request</p>
+    <h2>{{ section.settings.heading | escape }}</h2>
+    <p>Your information is received for private review. Sending a request does not create a warranty decision or authorize continued operation.</p>
+  </header>
+
+  {% unless section.settings.enable_private_intake and section.settings.service_url != blank and section.settings.turnstile_site_key != blank %}
+    <p role="status" class="form-error">Private registration and support intake are not active.</p>
+  {% else %}
+    <div class="intake-tabs" role="tablist" aria-label="Choose a request">
+      <button type="button" role="tab" id="registration-tab-{{ section.id }}" aria-controls="registration-panel-{{ section.id }}" aria-selected="true">Register machines</button>
+      <button type="button" role="tab" id="support-tab-{{ section.id }}" aria-controls="support-panel-{{ section.id }}" aria-selected="false" tabindex="-1">Ask for support</button>
+    </div>
+
+    <div id="registration-panel-{{ section.id }}" role="tabpanel" aria-labelledby="registration-tab-{{ section.id }}">
+      <form data-intake-form="REGISTRATION" novalidate>
+        <div class="form-error" data-error-summary tabindex="-1" hidden></div>
+        <fieldset><legend>How can we reach you?</legend>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+        </fieldset>
+        <fieldset><legend>Machines</legend>
+          <p>Add up to five machines. Exact product records are resolved privately.</p>
+          <div data-machine-list></div>
+          <button class="secondary" type="button" data-add-machine>Add another machine</button>
+        </fieldset>
+        <div data-turnstile></div>
+        <button class="primary" type="submit">Send registration</button>
+        <p class="form-status" data-form-status aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div id="support-panel-{{ section.id }}" role="tabpanel" aria-labelledby="support-tab-{{ section.id }}" hidden>
+      <form data-intake-form="SUPPORT" novalidate>
+        <div class="form-error" data-error-summary tabindex="-1" hidden></div>
+        <fieldset><legend>How can we reach you?</legend>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+        </fieldset>
+        <fieldset><legend>What do you need help with?</legend>
+          <label>Topic<select name="category" required>
+            <option value="">Select a topic</option><option value="TECHNICAL_GUIDANCE">Using or troubleshooting a machine</option>
+            <option value="PARTS_QUESTION">Parts question</option><option value="WARRANTY_DECISION">Warranty question</option>
+            <option value="SHIPPING_CLAIM">Shipping issue</option><option value="MANUFACTURER_REFERRAL">Other manufacturer help</option>
+          </select></label>
+          <label>Machine <span>(optional)</span><select name="machineKey" data-machine-select><option value="">Select if applicable</option></select></label>
+          <label>Describe what happened<textarea name="summary" rows="6" maxlength="4000" required></textarea></label>
+        </fieldset>
+        <fieldset><legend>Could this involve a safety concern?</legend>
+          <p>Choose “not sure” if the situation is unclear. The response is reviewed privately.</p>
+          <label class="choice"><input type="radio" name="safetyConcern" value="YES" required> Yes</label>
+          <label class="choice"><input type="radio" name="safetyConcern" value="NO"> No</label>
+          <label class="choice"><input type="radio" name="safetyConcern" value="UNSURE"> Not sure</label>
+        </fieldset>
+        <div data-turnstile></div>
+        <button class="primary" type="submit">Send support request</button>
+        <p class="form-status" data-form-status aria-live="polite"></p>
+      </form>
+    </div>
+
+    <template data-machine-template>
+      <div class="machine-entry">
+        <div class="machine-heading"><h3>Machine <span data-machine-number></span></h3><button type="button" class="remove" data-remove-machine>Remove</button></div>
+        <label>Machine model<select name="machineKey" data-machine-select required><option value="">Select a machine</option></select></label>
+        <label>First use<select name="firstUseState"><option value="UNKNOWN">I’m not sure</option><option value="NOT_STARTED">Not used yet</option><option value="DECLARED_DATE">I know the date</option></select></label>
+        <label data-date-field hidden>First-use date<input name="firstUseDate" type="date"></label>
+        <label>Physical serial value <span>(optional historical evidence)</span><input name="physicalSerial" maxlength="120"></label>
+      </div>
+    </template>
+  {% endunless %}
+</section>
+
+<script src="{{ 'rhino-policy2-private-intake.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Private machine intake",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Register a machine or ask for support" },
+    { "type": "checkbox", "id": "enable_private_intake", "label": "Enable private intake", "default": false },
+    { "type": "text", "id": "service_url", "label": "Authorized intake service URL" },
+    { "type": "text", "id": "turnstile_site_key", "label": "Turnstile site key" }
+  ],
+  "presets": [{ "name": "Private machine intake" }]
+}
+{% endschema %}

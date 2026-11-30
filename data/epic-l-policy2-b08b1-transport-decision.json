@@ -1,0 +1,27 @@
+{
+  "$schema": "../schemas/epic-l-policy2-b08b1-transport-decision.schema.json",
+  "schemaVersion": "1.0.0",
+  "decisionId": "EPIC-L-POLICY2-B08B-1-TRANSPORT-DECISION",
+  "recordedAt": "2026-11-30",
+  "disposition": "FORMS_TRANSPORT_REJECTED",
+  "observed": {
+    "formsOwnedRecordVisibility": "FAILED",
+    "appOwnedFlowHandoff": "FAILED",
+    "merchantOwnedFlowHandoff": "FAILED",
+    "directApiControl": "SUCCEEDED",
+    "basicPlanHttpAction": "UNAVAILABLE",
+    "reconciliation": "UNRESOLVED",
+    "upstreamPrivacy": "UNRESOLVED"
+  },
+  "notPerformed": [
+    "A viable Forms transport reliability experiment was not performed because no acceptable handoff was established.",
+    "Attachment custody and deletion were not proven.",
+    "Synthetic submission and customer deletion were not confirmed."
+  ],
+  "productOwnerConfirmation": {
+    "syntheticFormDisabled": true,
+    "flowWorkflowDisabled": true,
+    "syntheticSubmissionCustomerDeletion": "UNCONFIRMED"
+  },
+  "selectedSuccessor": "DEDICATED_PRIVATE_WORKER_D1_TURNSTILE_INTAKE"
+}

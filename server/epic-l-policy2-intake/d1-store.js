@@ -1,0 +1,277 @@
+'use strict';
+
+const { IntakeValidationError } = require('./validation');
+
+const encoder = new TextEncoder();
+
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stable(value[key])]));
+}
+
+async function sha256(value) {
+  const bytes = encoder.encode(typeof value === 'string' ? value : JSON.stringify(stable(value)));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function randomId(prefix) {
+  return `${prefix}_${crypto.randomUUID().replaceAll('-', '')}`;
+}
+
+async function deriveReceiptToken(secret, receiptId) {
+  if (!secret || secret.length < 24) throw new Error('RECEIPT_SIGNING_SECRET_REQUIRED');
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(receiptId));
+  const encoded = btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return `receipt_access_${encoded}`;
+}
+
+function publicReceipt(row) {
+  return {
+    receiptId: row.receipt_id,
+    kind: row.submission_kind,
+    state: row.state,
+    status: row.state === 'COMPLETED' ? 'RECEIVED_FOR_PRIVATE_REVIEW' : row.state === 'REJECTED' ? 'NOT_ACCEPTED' : 'PROCESSING',
+    targetCount: row.target_count === null || row.target_count === undefined ? null : Number(row.target_count),
+    receivedAt: row.received_at,
+    updatedAt: row.updated_at,
+    customerActivationPermitted: false,
+    productionAuthority: false,
+  };
+}
+
+class D1IntakeStore {
+  constructor(db, { clock = () => new Date().toISOString(), epoch = () => Date.now(), tokenSecret } = {}) {
+    this.db = db;
+    this.clock = clock;
+    this.epoch = epoch;
+    this.tokenSecret = tokenSecret;
+  }
+
+  async applyRateLimit(rateKey, limit, windowSeconds) {
+    const now = this.epoch();
+    const windowMs = windowSeconds * 1000;
+    const windowStart = Math.floor(now / windowMs) * windowMs;
+    const digest = await sha256(rateKey);
+    const result = await this.db.prepare(`
+      INSERT INTO intake_rate_windows (rate_key, window_start, request_count, expires_at)
+      VALUES (?, ?, 1, ?)
+      ON CONFLICT(rate_key, window_start) DO UPDATE SET request_count = request_count + 1
+      RETURNING request_count
+    `).bind(digest, windowStart, windowStart + windowMs * 2).first();
+    if (!result || Number(result.request_count) > limit) {
+      throw new IntakeValidationError('RATE_LIMITED', 'Please wait before trying again', 429);
+    }
+  }
+
+  async redeemTurnstile(token, verification) {
+    const tokenDigest = await sha256(token);
+    try {
+      await this.db.prepare(`
+        INSERT INTO turnstile_redemptions (token_digest, action, hostname, redeemed_at)
+        VALUES (?, ?, ?, ?)
+      `).bind(tokenDigest, verification.action, verification.hostname, this.clock()).run();
+    } catch (error) {
+      if (String(error).includes('UNIQUE') || String(error).includes('constraint')) {
+        throw new IntakeValidationError('TURNSTILE_TOKEN_REPLAYED', 'Verification expired; please verify again', 409);
+      }
+      throw error;
+    }
+  }
+
+  async createOrRecoverReceipt(payload) {
+    const now = this.clock();
+    const sanitized = { ...payload };
+    delete sanitized.turnstileToken;
+    const payloadDigest = await sha256(sanitized);
+    const durablePayload = { ...sanitized };
+    delete durablePayload.contact;
+    const receiptId = randomId('rcpt');
+    const commandId = randomId('cmd');
+    const correlationId = randomId('corr');
+    const customerReference = randomId('cus');
+    const notificationDestinationReference = randomId('dst');
+    const contactReference = randomId('contact');
+    const receiptToken = await deriveReceiptToken(this.tokenSecret, receiptId);
+    const receiptTokenHash = await sha256(receiptToken);
+    const receipt = {
+      receiptId, commandId, correlationId, customerReference, notificationDestinationReference,
+      contactReference, receiptToken, payloadDigest,
+    };
+    try {
+      await this.db.batch([
+        this.db.prepare(`
+          INSERT INTO intake_receipts
+            (receipt_id, idempotency_key, payload_digest, submission_kind, state, command_id,
+             correlation_id, customer_reference, notification_destination_reference,
+             contact_reference, receipt_token_hash, received_at, updated_at)
+          VALUES (?, ?, ?, ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(receiptId, payload.idempotencyKey, payloadDigest, payload.kind, commandId,
+          correlationId, customerReference, notificationDestinationReference, contactReference,
+          receiptTokenHash, now, now),
+        this.db.prepare(`
+          INSERT INTO private_contact_values
+            (contact_reference, receipt_id, email, phone, verification_state, created_at)
+          VALUES (?, ?, ?, ?, 'UNVERIFIED_GUEST_ASSERTION', ?)
+        `).bind(contactReference, receiptId, payload.contact.email, payload.contact.phone || null, now),
+        this.db.prepare(`
+          INSERT INTO private_submission_payloads (receipt_id, payload_json, schema_version, created_at)
+          VALUES (?, ?, ?, ?)
+        `).bind(receiptId, JSON.stringify(durablePayload), payload.schemaVersion, now),
+        this.db.prepare(`
+          INSERT INTO private_events (event_id, receipt_id, domain_reference, event_type, occurred_at, details_json)
+          VALUES (?, ?, ?, 'DURABLE_RECEIPT_COMMITTED', ?, ?)
+        `).bind(randomId('evt'), receiptId, receiptId, now, JSON.stringify({ authority: 'UNVERIFIED_GUEST_INTAKE', productionAuthority: false })),
+      ]);
+      return { created: true, receipt, row: await this.getReceiptRow(receiptId), payload: sanitized };
+    } catch (error) {
+      const existing = await this.db.prepare('SELECT * FROM intake_receipts WHERE idempotency_key = ?')
+        .bind(payload.idempotencyKey).first();
+      if (!existing) throw error;
+      if (existing.payload_digest !== payloadDigest) {
+        throw new IntakeValidationError('IDEMPOTENCY_CONFLICT', 'That submission key was already used for different information', 409);
+      }
+      const replacementToken = await deriveReceiptToken(this.tokenSecret, existing.receipt_id);
+      const privatePayload = await this.getPayload(existing.receipt_id);
+      return {
+        created: false,
+        receipt: {
+          receiptId: existing.receipt_id, commandId: existing.command_id, correlationId: existing.correlation_id,
+          customerReference: existing.customer_reference,
+          notificationDestinationReference: existing.notification_destination_reference,
+          contactReference: existing.contact_reference, receiptToken: replacementToken, payloadDigest,
+        },
+        row: existing,
+        payload: privatePayload,
+      };
+    }
+  }
+
+  async getReceiptRow(receiptId) {
+    return this.db.prepare('SELECT * FROM intake_receipts WHERE receipt_id = ?').bind(receiptId).first();
+  }
+
+  async getPayload(receiptId) {
+    const row = await this.db.prepare('SELECT payload_json FROM private_submission_payloads WHERE receipt_id = ?').bind(receiptId).first();
+    if (!row) throw new Error('DURABLE_PAYLOAD_MISSING');
+    return JSON.parse(row.payload_json);
+  }
+
+  async claim(receiptId, leaseMilliseconds = 30000) {
+    const now = this.clock();
+    const nowEpoch = this.epoch();
+    const attemptId = randomId('attempt');
+    const row = await this.getReceiptRow(receiptId);
+    if (!row) return null;
+    if (row.state === 'COMPLETED' || row.state === 'REJECTED') return { row, alreadyFinal: true };
+    if (row.state === 'PROCESSING' && Number(row.lease_expires_at) > nowEpoch) return { row, busy: true };
+    const sequence = Number(row.attempt_count) + 1;
+    const updated = await this.db.prepare(`
+      UPDATE intake_receipts
+      SET state = 'PROCESSING', version = version + 1, attempt_count = ?, current_attempt_id = ?,
+          lease_expires_at = ?, updated_at = ?, error_code = NULL
+      WHERE receipt_id = ? AND version = ? AND state NOT IN ('COMPLETED', 'REJECTED')
+      RETURNING *
+    `).bind(sequence, attemptId, nowEpoch + leaseMilliseconds, now, receiptId, row.version).first();
+    if (!updated) return { row: await this.getReceiptRow(receiptId), busy: true };
+    await this.db.prepare(`
+      INSERT INTO processing_attempts (attempt_id, receipt_id, sequence, state, started_at)
+      VALUES (?, ?, ?, 'STARTED', ?)
+    `).bind(attemptId, receiptId, sequence, now).run();
+    return { row: updated, attemptId, sequence };
+  }
+
+  async finalize(receipt, attemptId, result) {
+    const now = this.clock();
+    const statements = [this.db.prepare(`
+      INSERT INTO processing_commit_guards (receipt_id, attempt_id, created_at)
+      VALUES (?, ?, ?)
+    `).bind(receipt.receiptId, attemptId, now)];
+    for (const item of result.results) {
+      statements.push(this.db.prepare(`
+        INSERT INTO domain_commands (command_id, receipt_id, command_type, outcome, result_reference, completed_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(item.commandId, receipt.receiptId, item.commandType, item.outcome, item.targetReference, now));
+      if (result.targetType === 'REGISTRATION') {
+        statements.push(this.db.prepare(`
+          INSERT INTO private_registrations
+            (registration_id, receipt_id, command_id, customer_reference, state, product_gid, variant_gid,
+             machine_version, record_json, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(item.targetReference, receipt.receiptId, item.commandId, receipt.customerReference,
+          item.record.state, item.productGid, item.variantGid, item.machineVersion, JSON.stringify(item.record), now));
+      } else {
+        statements.push(this.db.prepare(`
+          INSERT INTO private_support_cases
+            (case_reference, receipt_id, command_id, customer_reference, state, safety_disposition, record_json, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(item.targetReference, receipt.receiptId, item.commandId, receipt.customerReference,
+          item.record.state, item.safetyDisposition, JSON.stringify(item.record), now));
+      }
+      for (const event of item.events) {
+        statements.push(this.db.prepare(`
+          INSERT INTO private_events (event_id, receipt_id, domain_reference, event_type, occurred_at, details_json)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).bind(event.eventId, receipt.receiptId, item.targetReference, event.eventType, event.occurredAt, JSON.stringify(event.details)));
+      }
+    }
+    statements.push(this.db.prepare(`
+      UPDATE processing_attempts SET state = 'COMPLETED', completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'
+    `).bind(now, attemptId));
+    statements.push(this.db.prepare(`
+      UPDATE intake_receipts
+      SET state = 'COMPLETED', version = version + 1, current_attempt_id = NULL, lease_expires_at = 0,
+          target_type = ?, target_count = ?, updated_at = ?
+      WHERE receipt_id = ? AND current_attempt_id = ? AND state = 'PROCESSING'
+    `).bind(result.targetType, result.results.length, now, receipt.receiptId, attemptId));
+    statements.push(this.db.prepare(`
+      INSERT INTO private_events (event_id, receipt_id, domain_reference, event_type, occurred_at, details_json)
+      VALUES (?, ?, ?, 'DOMAIN_PROCESSING_COMMITTED', ?, ?)
+    `).bind(randomId('evt'), receipt.receiptId, receipt.receiptId, now, JSON.stringify({ targetType: result.targetType, targetCount: result.results.length })));
+    await this.db.batch(statements);
+    return this.getReceiptRow(receipt.receiptId);
+  }
+
+  async markRetry(receiptId, attemptId, code) {
+    const now = this.clock();
+    await this.db.batch([
+      this.db.prepare(`UPDATE processing_attempts SET state = 'RETRY_REQUIRED', error_code = ?, completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'`)
+        .bind(code, now, attemptId),
+      this.db.prepare(`UPDATE intake_receipts SET state = 'RETRY_REQUIRED', version = version + 1, current_attempt_id = NULL,
+        lease_expires_at = 0, error_code = ?, updated_at = ? WHERE receipt_id = ? AND current_attempt_id = ?`)
+        .bind(code, now, receiptId, attemptId),
+    ]);
+  }
+
+  async markRejected(receiptId, attemptId, code) {
+    const now = this.clock();
+    await this.db.batch([
+      this.db.prepare(`UPDATE processing_attempts SET state = 'REJECTED', error_code = ?, completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'`)
+        .bind(code, now, attemptId),
+      this.db.prepare(`UPDATE intake_receipts SET state = 'REJECTED', version = version + 1, current_attempt_id = NULL,
+        lease_expires_at = 0, error_code = ?, updated_at = ? WHERE receipt_id = ? AND current_attempt_id = ?`)
+        .bind(code, now, receiptId, attemptId),
+    ]);
+  }
+
+  async readPublicReceipt(receiptId, token) {
+    const row = await this.getReceiptRow(receiptId);
+    if (!row || !token || await sha256(token) !== row.receipt_token_hash) {
+      throw new IntakeValidationError('RECEIPT_NOT_FOUND', 'Receipt not found', 404);
+    }
+    return publicReceipt(row);
+  }
+
+  async listRecoverable(limit = 10) {
+    return this.db.prepare(`
+      SELECT receipt_id FROM intake_receipts
+      WHERE state IN ('RECEIVED', 'RETRY_REQUIRED') OR (state = 'PROCESSING' AND lease_expires_at <= ?)
+      ORDER BY received_at LIMIT ?
+    `).bind(this.epoch(), limit).all();
+  }
+}
+
+module.exports = { D1IntakeStore, deriveReceiptToken, publicReceipt, randomId, sha256, stable };

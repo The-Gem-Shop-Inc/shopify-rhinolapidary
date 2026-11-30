@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rhino Lapidary private intake demonstration</title>
+  <link rel="stylesheet" href="/intake.css">
+</head>
+<body>
+  <main class="policy2-intake" data-policy2-intake data-enabled="true" data-demo="true" data-endpoint="">
+    <header class="intake-hero">
+      <p class="eyebrow">Isolated local demonstration</p>
+      <h1>Register a machine or ask for support</h1>
+      <p>Your information is received for private review. Sending a request does not create a warranty decision or authorize continued operation.</p>
+    </header>
+
+    <div class="intake-tabs" role="tablist" aria-label="Choose a request">
+      <button type="button" role="tab" id="registration-tab" aria-controls="registration-panel" aria-selected="true">Register machines</button>
+      <button type="button" role="tab" id="support-tab" aria-controls="support-panel" aria-selected="false" tabindex="-1">Ask for support</button>
+    </div>
+
+    <section id="registration-panel" role="tabpanel" aria-labelledby="registration-tab">
+      <form data-intake-form="REGISTRATION" novalidate>
+        <div class="form-error" data-error-summary tabindex="-1" hidden></div>
+        <fieldset><legend>How can we reach you?</legend>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+        </fieldset>
+        <fieldset><legend>Machines</legend>
+          <p>Add up to five machines. Exact product records are resolved privately.</p>
+          <div data-machine-list></div>
+          <button class="secondary" type="button" data-add-machine>Add another machine</button>
+        </fieldset>
+        <div data-turnstile></div>
+        <button class="primary" type="submit">Send registration</button>
+        <p class="form-status" data-form-status aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="support-panel" role="tabpanel" aria-labelledby="support-tab" hidden>
+      <form data-intake-form="SUPPORT" novalidate>
+        <div class="form-error" data-error-summary tabindex="-1" hidden></div>
+        <fieldset><legend>How can we reach you?</legend>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+        </fieldset>
+        <fieldset><legend>What do you need help with?</legend>
+          <label>Topic<select name="category" required>
+            <option value="">Select a topic</option><option value="TECHNICAL_GUIDANCE">Using or troubleshooting a machine</option>
+            <option value="PARTS_QUESTION">Parts question</option><option value="WARRANTY_DECISION">Warranty question</option>
+            <option value="SHIPPING_CLAIM">Shipping issue</option><option value="MANUFACTURER_REFERRAL">Other manufacturer help</option>
+          </select></label>
+          <label>Machine <span>(optional)</span><select name="machineKey" data-machine-select><option value="">Select if applicable</option></select></label>
+          <label>Describe what happened<textarea name="summary" rows="6" maxlength="4000" required></textarea></label>
+        </fieldset>
+        <fieldset><legend>Could this involve a safety concern?</legend>
+          <p>Choose “not sure” if the situation is unclear. The response is reviewed privately.</p>
+          <label class="choice"><input type="radio" name="safetyConcern" value="YES" required> Yes</label>
+          <label class="choice"><input type="radio" name="safetyConcern" value="NO"> No</label>
+          <label class="choice"><input type="radio" name="safetyConcern" value="UNSURE"> Not sure</label>
+        </fieldset>
+        <div data-turnstile></div>
+        <button class="primary" type="submit">Send support request</button>
+        <p class="form-status" data-form-status aria-live="polite"></p>
+      </form>
+    </section>
+
+    <template data-machine-template>
+      <div class="machine-entry">
+        <div class="machine-heading"><h3>Machine <span data-machine-number></span></h3><button type="button" class="remove" data-remove-machine>Remove</button></div>
+        <label>Machine model<select name="machineKey" data-machine-select required><option value="">Select a machine</option></select></label>
+        <label>First use<select name="firstUseState"><option value="UNKNOWN">I’m not sure</option><option value="NOT_STARTED">Not used yet</option><option value="DECLARED_DATE">I know the date</option></select></label>
+        <label data-date-field hidden>First-use date<input name="firstUseDate" type="date"></label>
+        <label>Physical serial value <span>(optional historical evidence)</span><input name="physicalSerial" maxlength="120"></label>
+      </div>
+    </template>
+  </main>
+  <script src="/intake.js" defer></script>
+</body>
+</html>

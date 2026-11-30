@@ -1,0 +1,71 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rhino-policy2-intake",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/v1/*", "/health", "/__local/*"]
+  },
+  "vars": {
+    "SERVICE_ENABLED": "false",
+    "EXECUTION_MODE": "production-authority-unresolved",
+    "ALLOWED_ORIGINS": "",
+    "MAX_BODY_BYTES": "24576",
+    "RATE_LIMIT_REQUESTS": "10",
+    "RATE_LIMIT_WINDOW_SECONDS": "60",
+    "PROCESSING_LEASE_MS": "30000",
+    "RECOVERY_BATCH_SIZE": "10",
+    "TURNSTILE_MODE": "remote",
+    "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
+    "TURNSTILE_EXPECTED_HOSTNAMES": "",
+    "ATTACHMENTS_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "INTAKE_DB",
+      "database_name": "rhino-policy2-intake",
+      "database_id": "REPLACE_WITH_SEPARATELY_AUTHORIZED_D1_DATABASE_ID",
+      "migrations_dir": "../../migrations/epic-l-policy2-intake"
+    }
+  ],
+  "env": {
+    "local": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "SERVICE_ENABLED": "true",
+        "EXECUTION_MODE": "isolated-synthetic",
+        "ALLOWED_ORIGINS": "http://127.0.0.1:8792,http://localhost:8792",
+        "MAX_BODY_BYTES": "24576",
+        "RATE_LIMIT_REQUESTS": "100",
+        "RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PROCESSING_LEASE_MS": "750",
+        "RECOVERY_BATCH_SIZE": "10",
+        "TURNSTILE_MODE": "synthetic",
+        "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
+        "TURNSTILE_EXPECTED_HOSTNAMES": "localhost,127.0.0.1",
+        "ATTACHMENTS_ENABLED": "false",
+        "RECEIPT_SIGNING_SECRET": "b08b2-local-only-receipt-secret-not-for-deployment",
+        "LOCAL_RECOVERY_TOKEN": "b08b2-local-recovery-only"
+      },
+      "d1_databases": [
+        {
+          "binding": "INTAKE_DB",
+          "database_name": "rhino-policy2-intake-local",
+          "database_id": "b08b2000-0000-4000-8000-000000000002",
+          "migrations_dir": "../../migrations/epic-l-policy2-intake"
+        }
+      ]
+    }
+  }
+}
