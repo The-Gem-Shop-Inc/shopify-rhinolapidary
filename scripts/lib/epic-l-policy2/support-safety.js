@@ -55,6 +55,7 @@ function createOutOfHoursAcknowledgementIntent(at, contractOrHours) {
 class SupportSafetyService {
   constructor({
     contract,
+    immutableContract = false,
     privateRecords,
     notifications,
     authorize = () => false,
@@ -67,7 +68,8 @@ class SupportSafetyService {
     requireValue(privateRecords, 'PRIVATE_RECORD_STORE_REQUIRED', 'A private record store is required');
     requireValue(notifications, 'NOTIFICATION_OUTBOX_REQUIRED', 'A notification outbox is required');
     requireValue(systemActor, 'SYSTEM_ACTOR_REQUIRED', 'A private system actor is required');
-    this.contract = clone(contract);
+    requireValue(!immutableContract || Object.isFrozen(contract), 'IMMUTABLE_SUPPORT_CONTRACT_REQUIRED', 'An explicitly shared support contract must be frozen');
+    this.contract = immutableContract ? contract : clone(contract);
     this.privateRecords = privateRecords;
     this.notifications = notifications;
     this.authorize = authorize;

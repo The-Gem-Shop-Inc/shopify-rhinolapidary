@@ -8,13 +8,14 @@ const {
   ValidationError,
   clone,
   createOpaqueIdentifier,
+  deepFreeze,
 } = require('../../scripts/lib/epic-l-policy2/common');
 const { READINESS_BLOCKERS, permissionAuthorizer } = require('../../scripts/lib/epic-l-policy2/foundation');
 const { InMemoryPrivateRecordStore } = require('../../scripts/lib/epic-l-policy2/private-records');
 const { InMemoryNotificationOutbox } = require('../../scripts/lib/epic-l-policy2/notifications');
 const { SupportSafetyService } = require('../../scripts/lib/epic-l-policy2/support-safety');
 const { MachineRegistrationService } = require('../../scripts/lib/epic-l-policy2/registration');
-const { GovernedSupportIntakeService } = require('../../scripts/lib/epic-l-policy2/support-intake');
+const { GovernedSupportIntakeService, UnresolvedSupportRouteResolver } = require('../../scripts/lib/epic-l-policy2/support-intake');
 const { SubmissionIngestionService } = require('../../scripts/lib/epic-l-policy2/submission-ingestion');
 
 const POLICY_VERSION = 'POLICY2_PROPOSED_NOT_EFFECTIVE';
@@ -45,6 +46,19 @@ function machineEntries() {
 const ALL_MACHINE_ENTRIES = Object.freeze(machineEntries().map(Object.freeze));
 const ACTIVE_MACHINE_ENTRIES = Object.freeze(ALL_MACHINE_ENTRIES.filter((entry) => entry.lifecycleStatus === 'ACTIVE'));
 const MACHINE_BY_KEY = new Map(ACTIVE_MACHINE_ENTRIES.map((entry) => [entry.machineKey, entry]));
+const IMMUTABLE_SUPPORT_CONTRACT = deepFreeze(supportContract);
+const IMMUTABLE_CATALOG = new ExactProductVariantCatalog(ALL_MACHINE_ENTRIES);
+const IMMUTABLE_ACTIVATION_GATE = deepFreeze(new DisabledOperationalActivationGate(READINESS_BLOCKERS));
+const IMMUTABLE_RESOURCES = Object.freeze({
+  synthetic: false,
+  resolveApprovedCustomerRevision() {
+    throw new ValidationError('RESOURCE_APPROVAL_PENDING', 'Customer resource delivery is not authorized');
+  },
+});
+const IMMUTABLE_NOTIFICATION_TRANSPORT = Object.freeze({
+  deliver: () => ({ outcome: 'UNCERTAIN', reasonCode: 'CUSTOMER_NOTIFICATION_NOT_AUTHORIZED' }),
+});
+const IMMUTABLE_ROUTE_RESOLVER = deepFreeze(new UnresolvedSupportRouteResolver(IMMUTABLE_SUPPORT_CONTRACT.routes));
 
 function listActiveMachineOptions() {
   return ACTIVE_MACHINE_ENTRIES.map((entry) => ({
@@ -56,57 +70,72 @@ function listActiveMachineOptions() {
 }
 
 function resolveMachine(machineKey) {
-  const entry = MACHINE_BY_KEY.get(machineKey);
-  if (!entry) throw new ValidationError('UNKNOWN_OR_INACTIVE_MACHINE', 'Select an available machine');
-  return clone(entry);
+  return clone(resolveMachineReference(machineKey));
 }
 
-function createDomainServices(clock) {
-  const catalog = new ExactProductVariantCatalog(ALL_MACHINE_ENTRIES);
+function resolveMachineReference(machineKey) {
+  const entry = MACHINE_BY_KEY.get(machineKey);
+  if (!entry) throw new ValidationError('UNKNOWN_OR_INACTIVE_MACHINE', 'Select an available machine');
+  return entry;
+}
+
+function createRecordServices(clock) {
   const privateRecords = new InMemoryPrivateRecordStore({ authorize: permissionAuthorizer, clock });
   const notifications = new InMemoryNotificationOutbox({
     authorize: permissionAuthorizer,
     clock,
-    transport: { deliver: () => ({ outcome: 'UNCERTAIN', reasonCode: 'CUSTOMER_NOTIFICATION_NOT_AUTHORIZED' }) },
+    transport: IMMUTABLE_NOTIFICATION_TRANSPORT,
   });
-  const activationGate = new DisabledOperationalActivationGate(READINESS_BLOCKERS);
-  const resources = {
-    synthetic: false,
-    resolveApprovedCustomerRevision() {
-      throw new ValidationError('RESOURCE_APPROVAL_PENDING', 'Customer resource delivery is not authorized');
-    },
-  };
+  return { notifications, privateRecords };
+}
+
+function createRegistrationServices(clock) {
+  const services = createRecordServices(clock);
+  const registration = new MachineRegistrationService({
+    ...services,
+    resources: IMMUTABLE_RESOURCES,
+    activationGate: IMMUTABLE_ACTIVATION_GATE,
+    catalog: IMMUTABLE_CATALOG,
+    authorize: permissionAuthorizer,
+    systemActor: SYSTEM_ACTOR,
+    clock,
+  });
+  return { ...services, registration };
+}
+
+function createSupportServices(clock) {
+  const services = createRecordServices(clock);
   const safety = new SupportSafetyService({
-    contract: supportContract,
-    privateRecords,
-    notifications,
+    contract: IMMUTABLE_SUPPORT_CONTRACT,
+    immutableContract: true,
+    ...services,
     authorize: permissionAuthorizer,
     systemActor: SYSTEM_ACTOR,
     clock,
   });
   const registration = new MachineRegistrationService({
-    privateRecords,
-    notifications,
-    resources,
-    activationGate,
-    catalog,
+    ...services,
+    resources: IMMUTABLE_RESOURCES,
+    activationGate: IMMUTABLE_ACTIVATION_GATE,
+    catalog: IMMUTABLE_CATALOG,
     authorize: permissionAuthorizer,
     systemActor: SYSTEM_ACTOR,
     clock,
   });
   const supportIntake = new GovernedSupportIntakeService({
-    privateRecords,
+    ...services,
     safety,
     registration,
-    notifications,
-    activationGate,
-    catalog,
-    contract: supportContract,
+    activationGate: IMMUTABLE_ACTIVATION_GATE,
+    catalog: IMMUTABLE_CATALOG,
+    contract: IMMUTABLE_SUPPORT_CONTRACT,
+    immutableContract: true,
     authorize: permissionAuthorizer,
     systemActor: SYSTEM_ACTOR,
+    routeResolver: IMMUTABLE_ROUTE_RESOLVER,
     clock,
   });
-  return { activationGate, catalog, notifications, privateRecords, registration, safety, supportIntake };
+  return { ...services, registration, safety, supportIntake };
 }
 
 function normalizedInput(envelope, principal) {
@@ -150,7 +179,7 @@ function auditFor(privateRecords, recordId) {
 }
 
 function registrationPayload(machine) {
-  const resolved = resolveMachine(machine.machineKey);
+  const resolved = resolveMachineReference(machine.machineKey);
   const firstUseDeclaration = machine.firstUseState === 'DECLARED_DATE'
     ? { state: 'DECLARED_DATE', declaredDate: machine.firstUseDate }
     : { state: machine.firstUseState || 'UNKNOWN' };
@@ -172,7 +201,7 @@ function registrationPayload(machine) {
 }
 
 function processRegistration({ receipt, payload, clock = () => new Date().toISOString() }) {
-  const services = createDomainServices(clock);
+  const services = createRegistrationServices(clock);
   const principal = principalFor(receipt);
   const actor = domainActor(principal, 'REGISTRATION');
   const results = payload.machines.map((machine, index) => {
@@ -197,10 +226,10 @@ function processRegistration({ receipt, payload, clock = () => new Date().toISOS
 }
 
 function processSupport({ receipt, payload, clock = () => new Date().toISOString() }) {
-  const services = createDomainServices(clock);
+  const services = createSupportServices(clock);
   const principal = principalFor(receipt);
   const actor = domainActor(principal, 'SUPPORT');
-  const resolved = payload.machineKey ? resolveMachine(payload.machineKey) : null;
+  const resolved = payload.machineKey ? resolveMachineReference(payload.machineKey) : null;
   const commandId = `${receipt.commandId}:support`;
   const hazardDisclosure = payload.safetyConcern === 'YES'
     ? 'REPORTED'

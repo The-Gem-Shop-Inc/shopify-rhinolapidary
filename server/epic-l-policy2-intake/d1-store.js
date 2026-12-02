@@ -315,7 +315,21 @@ class D1IntakeStore {
     const results = await this.db.batch([
       this.db.prepare('DELETE FROM intake_rate_windows WHERE expires_at < ?').bind(this.epoch()),
       this.db.prepare(`
-      SELECT receipts.*, payloads.payload_json
+      SELECT
+        receipts.receipt_id,
+        receipts.submission_kind,
+        receipts.state,
+        receipts.version,
+        receipts.command_id,
+        receipts.customer_reference,
+        receipts.notification_destination_reference,
+        receipts.attempt_count,
+        receipts.current_attempt_id,
+        receipts.lease_expires_at,
+        receipts.attention_required,
+        receipts.received_at,
+        receipts.updated_at,
+        payloads.payload_json
       FROM intake_receipts AS receipts
       JOIN private_submission_payloads AS payloads ON payloads.receipt_id = receipts.receipt_id
       WHERE receipts.attention_required = 0 AND (

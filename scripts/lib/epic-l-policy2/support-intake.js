@@ -96,6 +96,7 @@ class GovernedSupportIntakeService {
     activationGate,
     catalog,
     contract,
+    immutableContract = false,
     authorize = () => false,
     systemActor,
     routeResolver,
@@ -119,7 +120,8 @@ class GovernedSupportIntakeService {
     this.notifications = notifications;
     this.activationGate = activationGate;
     this.catalog = catalog;
-    this.contract = clone(contract);
+    requireValue(!immutableContract || Object.isFrozen(contract), 'IMMUTABLE_SUPPORT_CONTRACT_REQUIRED', 'An explicitly shared support contract must be frozen');
+    this.contract = immutableContract ? contract : clone(contract);
     this.authorize = authorize;
     this.systemActor = systemActor;
     this.routeResolver = resolver;

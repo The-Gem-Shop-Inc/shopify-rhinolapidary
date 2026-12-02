@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B08B-3C",
+  "recordedAt": "2026-12-02",
+  "accountId": "5730081da21c60a5171a41dc792371cd",
+  "workerName": "rhino-policy2-intake-proof",
+  "acceptanceDeploymentId": "8c4b9134-8be7-4748-bee1-40f18681f86d",
+  "acceptanceVersionId": "5357cf9c-08b4-4065-8c58-4c90cf5ff18c",
+  "finalDeploymentId": "34cf81bb-c52f-4a1e-ae03-28b59293a7a0",
+  "finalVersionId": "cc888e6c-51db-4ac0-b51c-18cbb2c87bd7",
+  "scriptEtag": "5be95211a377f5142fb31714cf698030a06e16252e15caf6b94967d3a75cc476",
+  "method": "Cloudflare invocation logs cross-checked with workersInvocationsAdaptive; values are milliseconds",
+  "historicalSafetySample": {
+    "at": "2026-12-01T20:09:47Z",
+    "deploymentId": "3de07478-1433-4e0a-8db1-54a1076ed774",
+    "versionId": "4b1e3f6c-5cf2-47da-9d50-a557d643f748",
+    "cpuMs": 18.666,
+    "wallMs": 629.601,
+    "attribution": "Analytics timestamp aligns with D1 finalization and the 100-percent deployment window"
+  },
+  "earlierFiveMinuteDeployment": {
+    "deploymentId": "e4232272-14fa-4a5d-8828-c8405f523c1a",
+    "versionId": "8e2dc2d6-929a-421a-ae44-693140d95fd3",
+    "scenario": "single-registration recovery after redeployment",
+    "samples": [
+      { "at": "2026-12-02T15:50:41Z", "cpuMs": 9.11, "wallMs": 544.22 },
+      { "at": "2026-12-02T15:55:41Z", "cpuMs": 8.435, "wallMs": 189.386 }
+    ]
+  },
+  "finalFiveMinuteSamples": [
+    { "at": "2026-12-02T16:30:55Z", "cpuMs": 2.368, "wallMs": 91.132, "outcome": "success" },
+    { "at": "2026-12-02T16:35:55Z", "cpuMs": 4.091, "wallMs": 282.377, "outcome": "success" },
+    { "at": "2026-12-02T16:40:55Z", "cpuMs": 2.475, "wallMs": 236.778, "outcome": "success" },
+    { "at": "2026-12-02T16:45:55Z", "cpuMs": 2.015, "wallMs": 542.896, "outcome": "success" },
+    { "at": "2026-12-02T16:50:55Z", "cpuMs": 2.62, "wallMs": 240.726, "outcome": "success" }
+  ],
+  "finalScheduleVerification": {
+    "cron": "*/5 * * * *",
+    "previewUrlsEnabled": false,
+    "sampleScope": "Five successful invocations in the final deployment window after the B08B-3C fixture backlog drained",
+    "medianCpuMs": 2.475,
+    "maximumCpuMs": 4.091,
+    "cpuLimitTerminations": 0
+  },
+  "nonemptySamples": [
+    { "at": "2026-12-02T16:00:54Z", "scenario": "one-registration-after-redeployment", "cpuMs": 13.994, "wallMs": 785.282, "outcome": "success" },
+    { "at": "2026-12-02T16:01:54Z", "scenario": "one-support", "cpuMs": 15.356, "wallMs": 608.921, "outcome": "success" },
+    { "at": "2026-12-02T16:02:54Z", "scenario": "one-support", "cpuMs": 8.419, "wallMs": 607.573, "outcome": "success" },
+    { "at": "2026-12-02T16:03:54Z", "scenario": "one-support", "cpuMs": 10.188, "wallMs": 292.637, "outcome": "success" },
+    { "at": "2026-12-02T16:04:54Z", "scenario": "one-safety-support", "cpuMs": 11.8, "wallMs": 629.572, "outcome": "success" },
+    { "at": "2026-12-02T16:05:54Z", "scenario": "one-safety-support", "cpuMs": 5.789, "wallMs": 287.696, "outcome": "success" },
+    { "at": "2026-12-02T16:06:54Z", "scenario": "one-safety-support", "cpuMs": 5.53, "wallMs": 294.294, "outcome": "success" },
+    { "at": "2026-12-02T16:07:54Z", "scenario": "maximum-five-machines", "cpuMs": 6.984, "wallMs": 297.702, "outcome": "success" },
+    { "at": "2026-12-02T16:08:54Z", "scenario": "maximum-five-machines", "cpuMs": 5.747, "wallMs": 298.942, "outcome": "success" },
+    { "at": "2026-12-02T16:09:54Z", "scenario": "expired-processing-lease", "cpuMs": 12.892, "wallMs": 312.036, "outcome": "success" },
+    { "at": "2026-12-02T16:10:54Z", "scenario": "interrupted-finalization", "cpuMs": 3.951, "wallMs": 271.026, "outcome": "success" },
+    { "at": "2026-12-02T16:11:54Z", "scenario": "permanent-failure-attempt-1", "cpuMs": 9.825, "wallMs": 833.167, "outcome": "durable-retry" },
+    { "at": "2026-12-02T16:12:54Z", "scenario": "permanent-failure-attempt-2", "cpuMs": 6.298, "wallMs": 1382.73, "outcome": "durable-retry" },
+    { "at": "2026-12-02T16:13:54Z", "scenario": "permanent-failure-attempt-3", "cpuMs": 5.521, "wallMs": 384.161, "outcome": "durable-retry" },
+    { "at": "2026-12-02T16:15:54Z", "scenario": "permanent-failure-attempt-4", "cpuMs": 9.198, "wallMs": 837.882, "outcome": "durable-retry" },
+    { "at": "2026-12-02T16:18:54Z", "scenario": "permanent-failure-attempt-5", "cpuMs": 8.346, "wallMs": 1751.03, "outcome": "staff-attention" }
+  ],
+  "emptySamples": [
+    { "at": "2026-12-02T16:14:54Z", "cpuMs": 2.115, "wallMs": 223.914, "outcome": "success" },
+    { "at": "2026-12-02T16:16:54Z", "cpuMs": 1.19, "wallMs": 88.38, "outcome": "success" },
+    { "at": "2026-12-02T16:17:54Z", "cpuMs": 1.14, "wallMs": 88.04, "outcome": "success" }
+  ],
+  "summary": {
+    "nonemptyCount": 16,
+    "nonemptyMedianCpuMs": 8.3825,
+    "nonemptyMaximumCpuMs": 15.356,
+    "nonemptyOverTenMs": 5,
+    "cpuLimitTerminations": 0,
+    "emptyCount": 3,
+    "emptyMedianCpuMs": 1.19,
+    "emptyMaximumCpuMs": 2.115,
+    "ordinaryTargetMetCount": 7,
+    "ordinaryTargetSampleCount": 16
+  },
+  "correctness": {
+    "completedReceipts": 13,
+    "attentionReceipts": 1,
+    "uniqueDomainCommands": 21,
+    "uniqueRegistrations": 14,
+    "uniqueSupportCases": 7,
+    "safetyHolds": 3,
+    "expiredAttempts": 2,
+    "duplicateDomainRecords": 0
+  }
+}
