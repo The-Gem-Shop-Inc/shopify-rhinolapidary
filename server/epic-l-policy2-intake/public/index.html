@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="/intake.css">
 </head>
 <body>
-  <main class="policy2-intake" data-policy2-intake data-enabled="true" data-demo="true" data-endpoint="">
+  <main class="policy2-intake" data-policy2-intake data-enabled="true" data-demo="__POLICY2_DEMO__" data-endpoint="" data-turnstile-site-key="__POLICY2_TURNSTILE_SITEKEY__" data-max-machines="__POLICY2_MAX_MACHINES__">
     <header class="intake-hero">
-      <p class="eyebrow">Isolated local demonstration</p>
+      <p class="eyebrow">Restricted synthetic demonstration</p>
       <h1>Register a machine or ask for support</h1>
+      <p class="demo-warning"><strong>Do not enter real customer or machine information.</strong> This restricted proof accepts controlled synthetic values only.</p>
       <p>Your information is received for private review. Sending a request does not create a warranty decision or authorize continued operation.</p>
     </header>
 
@@ -23,11 +24,11 @@
       <form data-intake-form="REGISTRATION" novalidate>
         <div class="form-error" data-error-summary tabindex="-1" hidden></div>
         <fieldset><legend>How can we reach you?</legend>
-          <label>Email <input name="email" type="email" autocomplete="email" required></label>
-          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Email <input name="email" type="email" autocomplete="off" value="synthetic@example.invalid" required></label>
+          <label>Phone <span>(disabled for this proof)</span><input name="phone" type="tel" disabled></label>
         </fieldset>
         <fieldset><legend>Machines</legend>
-          <p>Add up to five machines. Exact product records are resolved privately.</p>
+          <p>Add the number shown by this proof. If you own more, continue with another registration; this technical limit does not determine eligibility.</p>
           <div data-machine-list></div>
           <button class="secondary" type="button" data-add-machine>Add another machine</button>
         </fieldset>
@@ -41,8 +42,8 @@
       <form data-intake-form="SUPPORT" novalidate>
         <div class="form-error" data-error-summary tabindex="-1" hidden></div>
         <fieldset><legend>How can we reach you?</legend>
-          <label>Email <input name="email" type="email" autocomplete="email" required></label>
-          <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Email <input name="email" type="email" autocomplete="off" required></label>
+          <label>Phone <span>(disabled for this proof)</span><input name="phone" type="tel" disabled></label>
         </fieldset>
         <fieldset><legend>What do you need help with?</legend>
           <label>Topic<select name="category" required>
@@ -51,7 +52,7 @@
             <option value="SHIPPING_CLAIM">Shipping issue</option><option value="MANUFACTURER_REFERRAL">Other manufacturer help</option>
           </select></label>
           <label>Machine <span>(optional)</span><select name="machineKey" data-machine-select><option value="">Select if applicable</option></select></label>
-          <label>Describe what happened<textarea name="summary" rows="6" maxlength="4000" required></textarea></label>
+          <label>Describe what happened<textarea name="summary" rows="6" maxlength="4000" required>SYNTHETIC: </textarea></label>
         </fieldset>
         <fieldset><legend>Could this involve a safety concern?</legend>
           <p>Choose “not sure” if the situation is unclear. The response is reviewed privately.</p>

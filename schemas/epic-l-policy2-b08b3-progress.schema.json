@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rhinolapidary.com/schemas/epic-l-policy2-b08b3-progress.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "batchId", "recordedAt", "engineeringStatus", "operationalStatus", "r3WorkItem", "resources", "completionDimensions", "testEvidence", "measurements", "readinessBlockers", "activationEvidence", "remainingDependencies"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": "1.0.0" },
+    "batchId": { "const": "EPIC-L-POLICY2-B08B-3" },
+    "recordedAt": { "const": "2026-12-01" },
+    "engineeringStatus": { "const": "HOSTED_SYNTHETIC_ACCEPTANCE_AND_RECOVERY_PROOF_IMPLEMENTED" },
+    "operationalStatus": { "const": "BLOCKED_HOSTED_PROOF_ONLY" },
+    "r3WorkItem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["itemId", "status", "historicalBacklogModified"],
+      "properties": {
+        "itemId": { "const": "R3-006" },
+        "status": { "const": "IN_PROGRESS_HOSTED_SYNTHETIC_PROOF_OPERATIONALLY_BLOCKED" },
+        "historicalBacklogModified": { "const": false }
+      }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false,
+      "required": ["accountId", "workerName", "workerHostname", "workerVersionId", "d1Name", "d1Id", "turnstileWidgetName", "turnstileSiteKey", "accessTeamDomain", "accessAudience", "authorizedTesterCount", "cron"],
+      "properties": {
+        "accountId": { "const": "5730081da21c60a5171a41dc792371cd" },
+        "workerName": { "const": "rhino-policy2-intake-proof" },
+        "workerHostname": { "const": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev" },
+        "workerVersionId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+        "d1Name": { "const": "rhino-policy2-intake-proof" },
+        "d1Id": { "const": "b9b9865d-d573-471e-9f6f-7a0ef3c57386" },
+        "turnstileWidgetName": { "const": "Rhino Policy2 Intake Proof" },
+        "turnstileSiteKey": { "const": "0x4AAAAAAGbUhynbH5hFODbA" },
+        "accessTeamDomain": { "const": "wild-math-b79c.cloudflareaccess.com" },
+        "accessAudience": { "const": "3eed3627e0b2d4435def5083b37bd70b1a9a369f3007dc2d3a69f845c167a569" },
+        "authorizedTesterCount": { "const": 1 },
+        "cron": { "const": "*/5 * * * *" }
+      }
+    },
+    "completionDimensions": { "type": "object", "additionalProperties": { "type": "boolean" } },
+    "testEvidence": { "type": "object", "additionalProperties": { "type": ["integer", "boolean"] } },
+    "measurements": { "type": "object", "additionalProperties": { "type": ["integer", "number", "string"] } },
+    "readinessBlockers": { "type": "array", "minItems": 8, "maxItems": 8, "uniqueItems": true, "items": { "type": "string" } },
+    "activationEvidence": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "remainingDependencies": { "type": "array", "minItems": 5, "items": { "type": "string", "minLength": 1 } }
+  }
+}

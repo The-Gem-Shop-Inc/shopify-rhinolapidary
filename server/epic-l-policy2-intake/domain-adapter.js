@@ -34,7 +34,8 @@ function machineEntries() {
       machineKey: `${product.handle}:${String(variant.variantGid).split('/').at(-1)}`,
       productGid: product.productGid,
       variantGid: variant.variantGid,
-      productVersion: product.title,
+      productVersion: 'UNKNOWN_REQUIRES_CLARIFICATION',
+      machineVersionDisposition: 'CATALOG_DOES_NOT_ESTABLISH_HARDWARE_REVISION',
       productTitle: product.title,
       variantTitle: variant.title,
       lifecycleStatus: product.status,
@@ -49,7 +50,8 @@ function listActiveMachineOptions() {
   return ACTIVE_MACHINE_ENTRIES.map((entry) => ({
     machineKey: entry.machineKey,
     title: entry.variantTitle === 'Default Title' ? entry.productTitle : `${entry.productTitle} — ${entry.variantTitle}`,
-    machineVersion: entry.productVersion,
+    machineVersion: null,
+    machineVersionDisposition: entry.machineVersionDisposition,
   }));
 }
 

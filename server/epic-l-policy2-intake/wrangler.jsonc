@@ -25,6 +25,10 @@
     "RATE_LIMIT_WINDOW_SECONDS": "60",
     "PROCESSING_LEASE_MS": "30000",
     "RECOVERY_BATCH_SIZE": "10",
+    "MAX_RECOVERY_ATTEMPTS": "5",
+    "MAX_MACHINES_PER_SUBMISSION": "5",
+    "RECEIPT_TOKEN_TTL_SECONDS": "86400",
+    "ENVIRONMENT_ID": "production-inactive-placeholder",
     "TURNSTILE_MODE": "remote",
     "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
     "TURNSTILE_EXPECTED_HOSTNAMES": "",
@@ -42,6 +46,11 @@
     "local": {
       "workers_dev": false,
       "preview_urls": false,
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+        "run_worker_first": true
+      },
       "vars": {
         "SERVICE_ENABLED": "true",
         "EXECUTION_MODE": "isolated-synthetic",
@@ -51,18 +60,71 @@
         "RATE_LIMIT_WINDOW_SECONDS": "60",
         "PROCESSING_LEASE_MS": "750",
         "RECOVERY_BATCH_SIZE": "10",
+        "MAX_RECOVERY_ATTEMPTS": "5",
+        "MAX_MACHINES_PER_SUBMISSION": "5",
+        "RECEIPT_TOKEN_TTL_SECONDS": "86400",
+        "ENVIRONMENT_ID": "epic-l-policy2-intake-local",
         "TURNSTILE_MODE": "synthetic",
         "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
         "TURNSTILE_EXPECTED_HOSTNAMES": "localhost,127.0.0.1",
         "ATTACHMENTS_ENABLED": "false",
         "RECEIPT_SIGNING_SECRET": "b08b2-local-only-receipt-secret-not-for-deployment",
-        "LOCAL_RECOVERY_TOKEN": "b08b2-local-recovery-only"
+        "LOCAL_RECOVERY_TOKEN": "b08b2-local-recovery-only",
+        "TURNSTILE_SITE_KEY": ""
       },
       "d1_databases": [
         {
           "binding": "INTAKE_DB",
           "database_name": "rhino-policy2-intake-local",
           "database_id": "b08b2000-0000-4000-8000-000000000002",
+          "migrations_dir": "../../migrations/epic-l-policy2-intake"
+        }
+      ]
+    },
+    "proof": {
+      "name": "rhino-policy2-intake-proof",
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+        "run_worker_first": true
+      },
+      "observability": {
+        "enabled": true,
+        "logs": { "enabled": true, "invocation_logs": true, "head_sampling_rate": 1 },
+        "traces": { "enabled": true, "head_sampling_rate": 1 }
+      },
+      "vars": {
+        "SERVICE_ENABLED": "true",
+        "EXECUTION_MODE": "hosted-synthetic-acceptance",
+        "ENVIRONMENT_ID": "epic-l-policy2-intake-hosted-proof",
+        "EXPECTED_HOSTNAME": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "ALLOWED_ORIGINS": "https://rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "MAX_BODY_BYTES": "24576",
+        "RATE_LIMIT_REQUESTS": "20",
+        "RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PROCESSING_LEASE_MS": "30000",
+        "RECOVERY_BATCH_SIZE": "1",
+        "RECOVERY_CRON": "*/5 * * * *",
+        "MAX_RECOVERY_ATTEMPTS": "5",
+        "MAX_MACHINES_PER_SUBMISSION": "5",
+        "RECEIPT_TOKEN_TTL_SECONDS": "86400",
+        "TURNSTILE_MODE": "remote",
+        "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
+        "TURNSTILE_EXPECTED_HOSTNAMES": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGbUhynbH5hFODbA",
+        "ACCESS_TEAM_DOMAIN": "wild-math-b79c.cloudflareaccess.com",
+        "ACCESS_AUD": "3eed3627e0b2d4435def5083b37bd70b1a9a369f3007dc2d3a69f845c167a569",
+        "SYNTHETIC_EMAIL_ALLOWLIST": "synthetic@example.invalid,support@example.invalid,browser@example.invalid",
+        "ATTACHMENTS_ENABLED": "false"
+      },
+      "d1_databases": [
+        {
+          "binding": "INTAKE_DB",
+          "database_name": "rhino-policy2-intake-proof",
+          "database_id": "b9b9865d-d573-471e-9f6f-7a0ef3c57386",
           "migrations_dir": "../../migrations/epic-l-policy2-intake"
         }
       ]

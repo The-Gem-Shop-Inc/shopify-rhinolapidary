@@ -78,11 +78,16 @@ function validateMachine(machine) {
   };
 }
 
-function validateRegistration(body) {
+function validateRegistration(body, maximumMachines = 5) {
   rejectUnknownKeys(body, new Set(['schemaVersion', 'kind', 'idempotencyKey', 'contact', 'machines', 'turnstileToken']), 'Registration');
   const common = validateCommon(body, 'REGISTRATION');
-  if (!Array.isArray(body.machines) || body.machines.length < 1 || body.machines.length > 5) {
-    throw new IntakeValidationError('MACHINE_COUNT_INVALID', 'Add between one and five machines');
+  if (!Number.isInteger(maximumMachines) || maximumMachines < 1 || maximumMachines > 25) {
+    throw new IntakeValidationError('MACHINE_LIMIT_CONFIGURATION_INVALID', 'Registration is temporarily unavailable', 503);
+  }
+  const exceedsConfiguredLimit = Array.isArray(body.machines) && body.machines.length > maximumMachines;
+  const exceedsHistoricalDefault = maximumMachines === 5 && Array.isArray(body.machines) && body.machines.length > 5;
+  if (!Array.isArray(body.machines) || body.machines.length < 1 || exceedsConfiguredLimit || exceedsHistoricalDefault) {
+    throw new IntakeValidationError('MACHINE_COUNT_INVALID', `Add between one and ${maximumMachines} machines. Additional machines can be sent in another registration.`);
   }
   return {
     schemaVersion: '1.0.0', kind: 'REGISTRATION', idempotencyKey: common.idempotencyKey,

@@ -20,13 +20,25 @@ function randomId(prefix) {
   return `${prefix}_${crypto.randomUUID().replaceAll('-', '')}`;
 }
 
-async function deriveReceiptToken(secret, receiptId) {
+async function deriveReceiptToken(secret, receiptId, version = 1, expiresAt = 0) {
   if (!secret || secret.length < 24) throw new Error('RECEIPT_SIGNING_SECRET_REQUIRED');
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(receiptId));
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`${receiptId}:${version}:${expiresAt}`));
   const encoded = btoa(String.fromCharCode(...new Uint8Array(signature)))
     .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
   return `receipt_access_${encoded}`;
+}
+
+async function secureEqual(left, right) {
+  const [leftHash, rightHash] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(String(left || ''))),
+    crypto.subtle.digest('SHA-256', encoder.encode(String(right || ''))),
+  ]);
+  const leftBytes = new Uint8Array(leftHash);
+  const rightBytes = new Uint8Array(rightHash);
+  let difference = 0;
+  for (let index = 0; index < leftBytes.length; index += 1) difference |= leftBytes[index] ^ rightBytes[index];
+  return difference === 0;
 }
 
 function publicReceipt(row) {
@@ -44,11 +56,20 @@ function publicReceipt(row) {
 }
 
 class D1IntakeStore {
-  constructor(db, { clock = () => new Date().toISOString(), epoch = () => Date.now(), tokenSecret } = {}) {
+  constructor(db, { clock = () => new Date().toISOString(), epoch = () => Date.now(), tokenSecret, receiptTtlSeconds = 86400 } = {}) {
     this.db = db;
     this.clock = clock;
     this.epoch = epoch;
     this.tokenSecret = tokenSecret;
+    this.receiptTtlSeconds = receiptTtlSeconds;
+  }
+
+  async verifyDeploymentGuard(environmentId, executionMode) {
+    const row = await this.db.prepare('SELECT * FROM deployment_guards WHERE environment_id = ?').bind(environmentId).first();
+    if (!row || row.execution_mode !== executionMode || row.database_purpose !== 'EPIC_L_POLICY2_PRIVATE_INTAKE_PROOF') {
+      throw new Error('D1_ENVIRONMENT_GUARD_MISMATCH');
+    }
+    return row;
   }
 
   async applyRateLimit(rateKey, limit, windowSeconds) {
@@ -95,23 +116,26 @@ class D1IntakeStore {
     const customerReference = randomId('cus');
     const notificationDestinationReference = randomId('dst');
     const contactReference = randomId('contact');
-    const receiptToken = await deriveReceiptToken(this.tokenSecret, receiptId);
+    const receiptTokenVersion = 1;
+    const receiptTokenExpiresAt = this.epoch() + (this.receiptTtlSeconds * 1000);
+    const receiptToken = await deriveReceiptToken(this.tokenSecret, receiptId, receiptTokenVersion, receiptTokenExpiresAt);
     const receiptTokenHash = await sha256(receiptToken);
     const receipt = {
       receiptId, commandId, correlationId, customerReference, notificationDestinationReference,
       contactReference, receiptToken, payloadDigest,
     };
     try {
-      await this.db.batch([
+      const committed = await this.db.batch([
         this.db.prepare(`
           INSERT INTO intake_receipts
             (receipt_id, idempotency_key, payload_digest, submission_kind, state, command_id,
              correlation_id, customer_reference, notification_destination_reference,
-             contact_reference, receipt_token_hash, received_at, updated_at)
-          VALUES (?, ?, ?, ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?)
+             contact_reference, receipt_token_hash, receipt_token_version, receipt_token_expires_at, received_at, updated_at)
+          VALUES (?, ?, ?, ?, 'RECEIVED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          RETURNING *
         `).bind(receiptId, payload.idempotencyKey, payloadDigest, payload.kind, commandId,
           correlationId, customerReference, notificationDestinationReference, contactReference,
-          receiptTokenHash, now, now),
+          receiptTokenHash, receiptTokenVersion, receiptTokenExpiresAt, now, now),
         this.db.prepare(`
           INSERT INTO private_contact_values
             (contact_reference, receipt_id, email, phone, verification_state, created_at)
@@ -126,7 +150,8 @@ class D1IntakeStore {
           VALUES (?, ?, ?, 'DURABLE_RECEIPT_COMMITTED', ?, ?)
         `).bind(randomId('evt'), receiptId, receiptId, now, JSON.stringify({ authority: 'UNVERIFIED_GUEST_INTAKE', productionAuthority: false })),
       ]);
-      return { created: true, receipt, row: await this.getReceiptRow(receiptId), payload: sanitized };
+      const committedRow = committed[0]?.results?.[0] || await this.getReceiptRow(receiptId);
+      return { created: true, receipt, row: committedRow, payload: sanitized };
     } catch (error) {
       const existing = await this.db.prepare('SELECT * FROM intake_receipts WHERE idempotency_key = ?')
         .bind(payload.idempotencyKey).first();
@@ -134,7 +159,9 @@ class D1IntakeStore {
       if (existing.payload_digest !== payloadDigest) {
         throw new IntakeValidationError('IDEMPOTENCY_CONFLICT', 'That submission key was already used for different information', 409);
       }
-      const replacementToken = await deriveReceiptToken(this.tokenSecret, existing.receipt_id);
+      const replacementToken = await deriveReceiptToken(
+        this.tokenSecret, existing.receipt_id, Number(existing.receipt_token_version), Number(existing.receipt_token_expires_at),
+      );
       const privatePayload = await this.getPayload(existing.receipt_id);
       return {
         created: false,
@@ -160,11 +187,11 @@ class D1IntakeStore {
     return JSON.parse(row.payload_json);
   }
 
-  async claim(receiptId, leaseMilliseconds = 30000) {
+  async claim(receiptId, leaseMilliseconds = 30000, knownRow = null) {
     const now = this.clock();
     const nowEpoch = this.epoch();
     const attemptId = randomId('attempt');
-    const row = await this.getReceiptRow(receiptId);
+    const row = knownRow?.receipt_id === receiptId ? knownRow : await this.getReceiptRow(receiptId);
     if (!row) return null;
     if (row.state === 'COMPLETED' || row.state === 'REJECTED') return { row, alreadyFinal: true };
     if (row.state === 'PROCESSING' && Number(row.lease_expires_at) > nowEpoch) return { row, busy: true };
@@ -177,10 +204,18 @@ class D1IntakeStore {
       RETURNING *
     `).bind(sequence, attemptId, nowEpoch + leaseMilliseconds, now, receiptId, row.version).first();
     if (!updated) return { row: await this.getReceiptRow(receiptId), busy: true };
-    await this.db.prepare(`
+    const attemptStatements = [];
+    if (row.state === 'PROCESSING' && row.current_attempt_id) {
+      attemptStatements.push(this.db.prepare(`
+        UPDATE processing_attempts SET state = 'RETRY_REQUIRED', error_code = 'PROCESSING_LEASE_EXPIRED', completed_at = ?
+        WHERE attempt_id = ? AND receipt_id = ? AND state = 'STARTED'
+      `).bind(now, row.current_attempt_id, receiptId));
+    }
+    attemptStatements.push(this.db.prepare(`
       INSERT INTO processing_attempts (attempt_id, receipt_id, sequence, state, started_at)
       VALUES (?, ?, ?, 'STARTED', ?)
-    `).bind(attemptId, receiptId, sequence, now).run();
+    `).bind(attemptId, receiptId, sequence, now));
+    await this.db.batch(attemptStatements);
     return { row: updated, attemptId, sequence };
   }
 
@@ -221,28 +256,35 @@ class D1IntakeStore {
     statements.push(this.db.prepare(`
       UPDATE processing_attempts SET state = 'COMPLETED', completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'
     `).bind(now, attemptId));
+    const finalReceiptIndex = statements.length;
     statements.push(this.db.prepare(`
       UPDATE intake_receipts
       SET state = 'COMPLETED', version = version + 1, current_attempt_id = NULL, lease_expires_at = 0,
           target_type = ?, target_count = ?, updated_at = ?
       WHERE receipt_id = ? AND current_attempt_id = ? AND state = 'PROCESSING'
+      RETURNING *
     `).bind(result.targetType, result.results.length, now, receipt.receiptId, attemptId));
     statements.push(this.db.prepare(`
       INSERT INTO private_events (event_id, receipt_id, domain_reference, event_type, occurred_at, details_json)
       VALUES (?, ?, ?, 'DOMAIN_PROCESSING_COMMITTED', ?, ?)
     `).bind(randomId('evt'), receipt.receiptId, receipt.receiptId, now, JSON.stringify({ targetType: result.targetType, targetCount: result.results.length })));
-    await this.db.batch(statements);
-    return this.getReceiptRow(receipt.receiptId);
+    const committed = await this.db.batch(statements);
+    return committed[finalReceiptIndex]?.results?.[0] || this.getReceiptRow(receipt.receiptId);
   }
 
-  async markRetry(receiptId, attemptId, code) {
+  async markRetry(receiptId, attemptId, code, maximumAttempts = 5) {
     const now = this.clock();
+    const receipt = await this.getReceiptRow(receiptId);
+    const attempts = Number(receipt?.attempt_count || 0);
+    const attentionRequired = attempts >= maximumAttempts ? 1 : 0;
+    const retryDelay = Math.min(300000, 15000 * (2 ** Math.max(0, attempts - 1)));
     await this.db.batch([
       this.db.prepare(`UPDATE processing_attempts SET state = 'RETRY_REQUIRED', error_code = ?, completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'`)
         .bind(code, now, attemptId),
       this.db.prepare(`UPDATE intake_receipts SET state = 'RETRY_REQUIRED', version = version + 1, current_attempt_id = NULL,
-        lease_expires_at = 0, error_code = ?, updated_at = ? WHERE receipt_id = ? AND current_attempt_id = ?`)
-        .bind(code, now, receiptId, attemptId),
+        lease_expires_at = 0, error_code = ?, retry_after_epoch = ?, attention_required = ?, updated_at = ?
+        WHERE receipt_id = ? AND current_attempt_id = ?`)
+        .bind(code, this.epoch() + retryDelay, attentionRequired, now, receiptId, attemptId),
     ]);
   }
 
@@ -259,19 +301,47 @@ class D1IntakeStore {
 
   async readPublicReceipt(receiptId, token) {
     const row = await this.getReceiptRow(receiptId);
-    if (!row || !token || await sha256(token) !== row.receipt_token_hash) {
+    const digest = token ? await sha256(token) : '';
+    const valid = row && token && !row.receipt_token_revoked_at
+      && Number(row.receipt_token_expires_at) > this.epoch()
+      && await secureEqual(digest, row.receipt_token_hash);
+    if (!valid) {
       throw new IntakeValidationError('RECEIPT_NOT_FOUND', 'Receipt not found', 404);
     }
     return publicReceipt(row);
   }
 
   async listRecoverable(limit = 10) {
-    return this.db.prepare(`
-      SELECT receipt_id FROM intake_receipts
-      WHERE state IN ('RECEIVED', 'RETRY_REQUIRED') OR (state = 'PROCESSING' AND lease_expires_at <= ?)
-      ORDER BY received_at LIMIT ?
-    `).bind(this.epoch(), limit).all();
+    const results = await this.db.batch([
+      this.db.prepare('DELETE FROM intake_rate_windows WHERE expires_at < ?').bind(this.epoch()),
+      this.db.prepare(`
+      SELECT receipts.*, payloads.payload_json
+      FROM intake_receipts AS receipts
+      JOIN private_submission_payloads AS payloads ON payloads.receipt_id = receipts.receipt_id
+      WHERE receipts.attention_required = 0 AND (
+        receipts.state = 'RECEIVED'
+        OR (receipts.state = 'RETRY_REQUIRED' AND receipts.retry_after_epoch <= ?)
+        OR (receipts.state = 'PROCESSING' AND receipts.lease_expires_at <= ?)
+      )
+      ORDER BY receipts.received_at LIMIT ?
+      `).bind(this.epoch(), this.epoch(), limit),
+    ]);
+    return {
+      ...results[1],
+      results: (results[1].results || []).map(({ payload_json: payloadJson, ...receiptRow }) => ({
+        receiptRow,
+        payload: JSON.parse(payloadJson),
+      })),
+    };
   }
+
+  async recordRecoveryRun({ recoveryRunId, scheduledAt, cron, examined, completed, failed, attention, durationMs }) {
+    await this.db.prepare(`INSERT INTO recovery_runs
+      (recovery_run_id, scheduled_at, cron, examined_count, completed_count, failed_count, attention_count, duration_ms)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(recoveryRunId, scheduledAt, cron, examined, completed, failed, attention, durationMs).run();
+  }
+
 }
 
-module.exports = { D1IntakeStore, deriveReceiptToken, publicReceipt, randomId, sha256, stable };
+module.exports = { D1IntakeStore, deriveReceiptToken, publicReceipt, randomId, secureEqual, sha256, stable };

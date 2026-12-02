@@ -2,6 +2,7 @@
   'use strict';
   const roots = document.querySelectorAll('[data-policy2-intake]');
   const randomKey = () => `browser-${crypto.randomUUID()}`;
+  const widgetIds = new WeakMap();
 
   function showError(form, message) {
     const summary = form.querySelector('[data-error-summary]');
@@ -52,7 +53,8 @@
 
   function addMachine(root, machines) {
     const list = root.querySelector('[data-machine-list]');
-    if (list.children.length >= 5) return;
+    const maximum = Number(root.dataset.maxMachines || 5);
+    if (list.children.length >= maximum) return;
     const fragment = root.querySelector('[data-machine-template]').content.cloneNode(true);
     const entry = fragment.querySelector('.machine-entry');
     const select = entry.querySelector('[data-machine-select]');
@@ -77,7 +79,7 @@
       button.hidden = entries.length === 1;
       button.setAttribute('aria-label', `Remove machine ${index + 1}`);
     });
-    root.querySelector('[data-add-machine]').disabled = entries.length >= 5;
+    root.querySelector('[data-add-machine]').disabled = entries.length >= Number(root.dataset.maxMachines || 5);
   }
 
   function turnstileToken(root, form, kind) {
@@ -87,16 +89,24 @@
     return token;
   }
 
+  function resetTurnstile(form) {
+    delete form.dataset.turnstileToken;
+    const widgetId = widgetIds.get(form);
+    if (widgetId !== undefined && window.turnstile) window.turnstile.reset(widgetId);
+  }
+
   function renderTurnstile(root) {
     if (root.dataset.demo === 'true' || !root.dataset.turnstileSiteKey || !window.turnstile) return;
     root.querySelectorAll('[data-intake-form]').forEach((form) => {
       const action = form.dataset.intakeForm === 'REGISTRATION' ? 'private_registration' : 'private_support';
-      window.turnstile.render(form.querySelector('[data-turnstile]'), {
+      const widgetId = window.turnstile.render(form.querySelector('[data-turnstile]'), {
         sitekey: root.dataset.turnstileSiteKey, action,
         callback: (token) => { form.dataset.turnstileToken = token; },
-        'expired-callback': () => { delete form.dataset.turnstileToken; },
-        'error-callback': () => { delete form.dataset.turnstileToken; },
+        'expired-callback': () => resetTurnstile(form),
+        'timeout-callback': () => resetTurnstile(form),
+        'error-callback': () => resetTurnstile(form),
       });
+      widgetIds.set(form, widgetId);
     });
   }
 
@@ -119,17 +129,22 @@
     const kind = form.dataset.intakeForm;
     const data = new FormData(form);
     const payload = {
-      schemaVersion: '1.0.0', kind, idempotencyKey: form.dataset.idempotencyKey || randomKey(),
+      schemaVersion: '1.0.0', kind,
       contact: { email: data.get('email'), ...(data.get('phone') ? { phone: data.get('phone') } : {}) },
-      turnstileToken: turnstileToken(root, form, kind),
     };
-    form.dataset.idempotencyKey = payload.idempotencyKey;
     if (kind === 'REGISTRATION') payload.machines = [...form.querySelectorAll('.machine-entry')].map(machineValue);
     else {
       payload.category = data.get('category'); payload.summary = data.get('summary');
       payload.safetyConcern = data.get('safetyConcern');
       if (data.get('machineKey')) payload.machineKey = data.get('machineKey');
     }
+    const fingerprint = JSON.stringify(payload);
+    if (form.dataset.submissionFingerprint !== fingerprint) {
+      form.dataset.idempotencyKey = randomKey();
+      form.dataset.submissionFingerprint = fingerprint;
+    }
+    payload.idempotencyKey = form.dataset.idempotencyKey;
+    payload.turnstileToken = turnstileToken(root, form, kind);
     const button = form.querySelector('[type=submit]');
     const status = form.querySelector('[data-form-status]');
     button.disabled = true; status.textContent = 'Sending securely…';
@@ -141,11 +156,15 @@
       if (!response.ok) throw new Error(result.error?.message || 'The request could not be sent.');
       status.textContent = `Received for private review. Receipt ${result.receipt.receiptId}.`;
       form.dataset.idempotencyKey = '';
+      form.dataset.submissionFingerprint = '';
       delete form.dataset.turnstileToken;
     } catch (error) {
       status.textContent = '';
       showError(form, error.message || 'The request could not be sent. Your entries are still here.');
-    } finally { button.disabled = false; }
+    } finally {
+      button.disabled = false;
+      resetTurnstile(form);
+    }
   }
 
   async function init(root) {
@@ -154,6 +173,7 @@
     const response = await fetch(`${root.dataset.endpoint}/v1/catalog`);
     if (!response.ok) throw new Error('Machine choices are temporarily unavailable.');
     const catalog = await response.json();
+    root.dataset.maxMachines = String(catalog.maxMachinesPerSubmission || root.dataset.maxMachines || 5);
     root.querySelectorAll('[data-machine-select]').forEach((select) => fillSelect(select, catalog.machines));
     addMachine(root, catalog.machines);
     root.querySelector('[data-add-machine]').addEventListener('click', () => addMachine(root, catalog.machines));
