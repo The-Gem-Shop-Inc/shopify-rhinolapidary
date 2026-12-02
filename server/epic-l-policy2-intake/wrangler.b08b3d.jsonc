@@ -1,0 +1,139 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rhino-policy2-intake",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "SERVICE_ENABLED": "false",
+    "EXECUTION_MODE": "production-authority-unresolved",
+    "ALLOWED_ORIGINS": "",
+    "MAX_BODY_BYTES": "24576",
+    "RATE_LIMIT_REQUESTS": "10",
+    "RATE_LIMIT_WINDOW_SECONDS": "60",
+    "PROCESSING_LEASE_MS": "30000",
+    "RECOVERY_BATCH_SIZE": "10",
+    "MAX_RECOVERY_ATTEMPTS": "5",
+    "MAX_MACHINES_PER_SUBMISSION": "5",
+    "RECEIPT_TOKEN_TTL_SECONDS": "86400",
+    "ENVIRONMENT_ID": "production-inactive-placeholder",
+    "TURNSTILE_MODE": "remote",
+    "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
+    "TURNSTILE_EXPECTED_HOSTNAMES": "",
+    "ATTACHMENTS_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "INTAKE_DB",
+      "database_name": "rhino-policy2-intake",
+      "database_id": "REPLACE_WITH_SEPARATELY_AUTHORIZED_D1_DATABASE_ID",
+      "migrations_dir": "../../migrations/epic-l-policy2-intake"
+    }
+  ],
+  "account_id": "5730081da21c60a5171a41dc792371cd",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/v1/*",
+      "/health",
+      "/__local/*"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  },
+  "env": {
+    "proof": {
+      "name": "rhino-policy2-intake-proof",
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": {
+        "crons": [
+          "*/5 * * * *"
+        ]
+      },
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+        "run_worker_first": true
+      },
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "invocation_logs": true,
+          "head_sampling_rate": 1
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 1
+        }
+      },
+      "vars": {
+        "SERVICE_ENABLED": "true",
+        "EXECUTION_MODE": "hosted-synthetic-acceptance",
+        "ENVIRONMENT_ID": "epic-l-policy2-intake-hosted-proof",
+        "EXPECTED_HOSTNAME": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "ALLOWED_ORIGINS": "https://rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "MAX_BODY_BYTES": "24576",
+        "RATE_LIMIT_REQUESTS": "20",
+        "RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PROCESSING_LEASE_MS": "30000",
+        "RECOVERY_BATCH_SIZE": "1",
+        "RECOVERY_CRON": "*/5 * * * *",
+        "MAX_RECOVERY_ATTEMPTS": "5",
+        "MAX_MACHINES_PER_SUBMISSION": "5",
+        "RECEIPT_TOKEN_TTL_SECONDS": "86400",
+        "TURNSTILE_MODE": "remote",
+        "TURNSTILE_EXPECTED_ACTIONS": "private_registration,private_support",
+        "TURNSTILE_EXPECTED_HOSTNAMES": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGbUhynbH5hFODbA",
+        "ACCESS_TEAM_DOMAIN": "wild-math-b79c.cloudflareaccess.com",
+        "ACCESS_AUD": "3eed3627e0b2d4435def5083b37bd70b1a9a369f3007dc2d3a69f845c167a569",
+        "SYNTHETIC_EMAIL_ALLOWLIST": "synthetic@example.invalid,support@example.invalid,browser@example.invalid",
+        "ATTACHMENTS_ENABLED": "false",
+        "RECOVERY_MODE": "queue",
+        "RECOVERY_DISPATCH_LIMIT": "3"
+      },
+      "d1_databases": [
+        {
+          "binding": "INTAKE_DB",
+          "database_name": "rhino-policy2-intake-proof",
+          "database_id": "b9b9865d-d573-471e-9f6f-7a0ef3c57386",
+          "migrations_dir": "../../migrations/epic-l-policy2-intake"
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "INTAKE_RECOVERY_QUEUE",
+            "queue": "rhino-policy2-intake-recovery-proof"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "rhino-policy2-intake-recovery-proof",
+            "max_batch_size": 1,
+            "max_batch_timeout": 1,
+            "max_retries": 2,
+            "max_concurrency": 1,
+            "retry_delay": 30
+          }
+        ]
+      }
+    }
+  }
+}

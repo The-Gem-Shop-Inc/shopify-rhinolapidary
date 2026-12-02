@@ -187,6 +187,70 @@ class D1IntakeStore {
     return JSON.parse(row.payload_json);
   }
 
+  async leaseRecoveryDispatch(now, leaseUntil, limit, receiptId = null) {
+    const readyAt = `max(dispatch_until_epoch, CASE state
+      WHEN 'PROCESSING' THEN lease_expires_at
+      WHEN 'RETRY_REQUIRED' THEN retry_after_epoch
+      ELSE unixepoch(received_at) * 1000 END)`;
+    const selector = receiptId ? 'AND receipt_id = ?' : '';
+    const indexHint = receiptId ? '' : 'INDEXED BY intake_receipts_dispatch_idx';
+    const args = receiptId ? [receiptId] : [];
+    return this.db.prepare(`
+      UPDATE intake_receipts SET dispatch_until_epoch = ?, dispatched_at_epoch = NULL
+      WHERE receipt_id IN (
+        SELECT receipt_id FROM intake_receipts ${indexHint}
+        WHERE attention_required = 0 AND state IN ('RECEIVED', 'PROCESSING', 'RETRY_REQUIRED')
+          AND ${readyAt} <= ? ${selector}
+        ORDER BY ${readyAt}, received_at, receipt_id LIMIT ?
+      )
+      RETURNING receipt_id
+    `).bind(leaseUntil, now, ...args, limit).all();
+  }
+
+  async reserveImmediateDispatch() {
+    return this.db.prepare(`
+      INSERT INTO intake_immediate_dispatch_budget (singleton, utc_day, reserved)
+      VALUES (1, ?, 1)
+      ON CONFLICT (singleton) DO UPDATE SET utc_day = excluded.utc_day,
+        reserved = CASE WHEN excluded.utc_day > utc_day THEN 1 ELSE reserved + 1 END
+      WHERE excluded.utc_day > utc_day OR (excluded.utc_day = utc_day AND reserved < 64)
+      RETURNING reserved
+    `).bind(Math.floor(this.epoch() / 86_400_000)).first();
+  }
+
+  async recordRecoveryDispatch(receiptIds, leaseUntil) {
+    const placeholders = receiptIds.map(() => '?').join(', ');
+    return this.db.prepare(`
+      UPDATE intake_receipts SET dispatched_at_epoch = ?
+      WHERE dispatch_until_epoch = ? AND receipt_id IN (${placeholders})
+    `).bind(this.epoch(), leaseUntil, ...receiptIds).run();
+  }
+
+  async pruneExpiredRateWindows() {
+    return this.db.prepare(`
+      DELETE FROM intake_rate_windows WHERE rowid IN (
+        SELECT rowid FROM intake_rate_windows WHERE expires_at < ? ORDER BY expires_at LIMIT 256
+      )
+    `).bind(this.epoch()).run();
+  }
+
+  async exhaustRecoveryAttempts(row, now) {
+    const completedAt = this.clock();
+    await this.db.batch([
+      this.db.prepare(`
+        UPDATE processing_attempts SET state = 'RETRY_REQUIRED', completed_at = ?, error_code = 'PROCESSING_LEASE_EXPIRED'
+        WHERE attempt_id = ? AND state = 'STARTED'
+          AND EXISTS (SELECT 1 FROM intake_receipts WHERE receipt_id = ? AND version = ? AND lease_expires_at <= ?)
+      `).bind(completedAt, row.current_attempt_id, row.receipt_id, row.version, now),
+      this.db.prepare(`
+        UPDATE intake_receipts SET state = 'RETRY_REQUIRED', version = version + 1, attention_required = 1,
+          current_attempt_id = NULL, lease_expires_at = 0, updated_at = ?, error_code = 'DOMAIN_PROCESSING_RETRY_REQUIRED'
+        WHERE receipt_id = ? AND version = ? AND lease_expires_at <= ?
+          AND state IN ('RECEIVED', 'PROCESSING', 'RETRY_REQUIRED')
+      `).bind(completedAt, row.receipt_id, row.version, now),
+    ]);
+  }
+
   async claim(receiptId, leaseMilliseconds = 30000, knownRow = null) {
     const now = this.clock();
     const nowEpoch = this.epoch();

@@ -154,7 +154,10 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || 'The request could not be sent.');
-      status.textContent = `Received for private review. Receipt ${result.receipt.receiptId}.`;
+      const message = result.receipt.status === 'PROCESSING' ? 'Received securely and pending processing.'
+        : result.receipt.status === 'NOT_ACCEPTED' ? 'The request was not accepted.'
+          : 'Received for private review.';
+      status.textContent = `${message} Receipt ${result.receipt.receiptId}.`;
       form.dataset.idempotencyKey = '';
       form.dataset.submissionFingerprint = '';
       delete form.dataset.turnstileToken;

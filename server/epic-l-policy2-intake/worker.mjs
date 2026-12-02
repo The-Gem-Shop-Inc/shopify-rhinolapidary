@@ -5,6 +5,7 @@ import validationModule from './validation.js';
 import accessModule from './access-auth.js';
 import requestBodyModule from './request-body.js';
 import supportContract from '../../data/epic-l-policy2-support-safety-contract.json';
+import { RECOVERY_QUEUE, requireQueueProof, dispatchRecovery, consumeRecovery } from './queue-recovery.mjs';
 
 const { listActiveMachineOptions, processGovernedSubmission, resolveMachine } = domainAdapter;
 const { D1IntakeStore, publicReceipt } = storeModule;
@@ -140,6 +141,7 @@ async function processReceipt(store, opened, env, failurePoint = null) {
 
 async function intake(request, env, origin, kind) {
   requireService(env);
+  if (env.RECOVERY_MODE === 'queue') requireQueueProof(env);
   if (!origin) throw new IntakeValidationError('ORIGIN_NOT_ALLOWED', 'This site is not allowed to submit requests', 403);
   const raw = await readJson(request, env);
   const payload = kind === 'REGISTRATION'
@@ -169,6 +171,20 @@ async function intake(request, env, origin, kind) {
   });
   await store.redeemTurnstile(payload.turnstileToken, verification);
   const opened = await store.createOrRecoverReceipt(payload);
+  if (env.RECOVERY_MODE === 'queue') {
+    if (opened.row.state === 'RECEIVED') {
+      try {
+        if (await store.reserveImmediateDispatch()) {
+          const result = await dispatchRecovery(store, env.INTAKE_RECOVERY_QUEUE, 1, opened.receipt.receiptId);
+          console.log(JSON.stringify({ event: 'intake_queue_dispatch', ...result }));
+        }
+      } catch {
+        console.error(JSON.stringify({ event: 'intake_queue_dispatch_deferred' }));
+      }
+    }
+    const status = opened.row.state === 'REJECTED' ? 200 : 202;
+    return json({ receipt: publicReceipt(opened.row), receiptToken: opened.receipt.receiptToken }, status, origin);
+  }
   const injected = env.EXECUTION_MODE === 'isolated-synthetic' ? request.headers.get('X-B08B2-Failure') : null;
   const row = await processReceipt(store, opened, env, injected);
   return json({ receipt: publicReceipt(row), receiptToken: opened.receipt.receiptToken }, row.state === 'COMPLETED' ? 202 : 200, origin);
@@ -290,8 +306,31 @@ export default {
       console.log(JSON.stringify({ event: 'scheduled_recovery_skipped', reason: 'SERVICE_INACTIVE' }));
       return;
     }
+    if (env.RECOVERY_MODE === 'queue') {
+      requireQueueProof(env);
+      const limit = Number(env.RECOVERY_DISPATCH_LIMIT);
+      if (![1, 2, 3].includes(limit)) throw new Error('DISPATCH_LIMIT_NOT_AUTHORIZED');
+      const store = await guardedStore(env);
+      const result = await dispatchRecovery(store, env.INTAKE_RECOVERY_QUEUE, limit);
+      const cleanup = await store.pruneExpiredRateWindows();
+      console.log(JSON.stringify({ event: 'scheduled_queue_dispatch', ...result, rateWindowsPruned: cleanup.meta.changes }));
+      return;
+    }
     const result = await recover(env, controller.cron);
     console.log(JSON.stringify({ event: 'scheduled_recovery_completed', ...result }));
+  },
+  async queue(batch, env) {
+    requireQueueProof(env);
+    if (batch.queue !== RECOVERY_QUEUE || batch.messages.length !== 1) throw new Error('QUEUE_BATCH_NOT_AUTHORIZED');
+    const [message] = batch.messages;
+    try {
+      const store = await guardedStore(env);
+      const result = await consumeRecovery(message, store, (opened) => processReceipt(store, opened, env), 5);
+      console.log(JSON.stringify({ event: 'queue_recovery', ...result }));
+    } catch {
+      message.retry({ delaySeconds: 30 });
+      console.error(JSON.stringify({ event: 'queue_recovery_retry', reason: 'DURABLE_DISPOSITION_UNAVAILABLE' }));
+    }
   },
 };
 

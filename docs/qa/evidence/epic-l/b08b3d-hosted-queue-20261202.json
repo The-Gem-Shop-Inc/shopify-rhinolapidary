@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B08B-3D",
+  "recordedAt": "2026-12-02",
+  "repositoryBaseline": "3928590bdfe7fa21dc2fcf1f01b7689ecba49bea",
+  "accountId": "5730081da21c60a5171a41dc792371cd",
+  "workerName": "rhino-policy2-intake-proof",
+  "databaseId": "b9b9865d-d573-471e-9f6f-7a0ef3c57386",
+  "queue": {
+    "name": "rhino-policy2-intake-recovery-proof",
+    "id": "73a54b6c7edd474087b19d5d0345f5e0",
+    "consumerId": "75c885d2563845d0bad01828529d1b9a",
+    "binding": "INTAKE_RECOVERY_QUEUE",
+    "deliveryPaused": true,
+    "messageRetentionSeconds": 86400,
+    "maxBatchSize": 1,
+    "maxConcurrency": 1,
+    "maxWaitMs": 1000,
+    "maxQueueRetries": 2,
+    "retryDelaySeconds": 30,
+    "maxDomainAttempts": 5,
+    "cron": "*/5 * * * *"
+  },
+  "versions": {
+    "prior": {
+      "versionId": "cc888e6c-51db-4ac0-b51c-18cbb2c87bd7",
+      "deploymentId": "34cf81bb-c52f-4a1e-ae03-28b59293a7a0"
+    },
+    "single": {
+      "versionId": "3382fe33-6c57-4ad8-8abe-66cac67417a0",
+      "deploymentId": "685e1817-d030-416d-9842-74bca60101cc"
+    },
+    "bounded": {
+      "versionId": "d9f20642-c97d-4d8b-82c6-d625a0ad9ca1",
+      "deploymentId": "b01595f2-ed3f-4126-8a85-b945a13c544e"
+    },
+    "restored": {
+      "versionId": "cc888e6c-51db-4ac0-b51c-18cbb2c87bd7",
+      "deploymentId": "b1412446-9e36-4a09-b7f3-afda0445f01b",
+      "at": "2026-12-02T20:41:25.852990Z",
+      "trafficPercent": 100
+    }
+  },
+  "measurements": {
+    "basis": "Cloudflare tail events joined by UTC second to one-invocation Analytics buckets. CPU and wall values from Analytics microseconds divided by 1000.",
+    "comparisonCpuMs": 10,
+    "dispatcherOrdinaryTargetMs": 7,
+    "configuredCpuOverride": false,
+    "higherFreeConsumerLimitVerified": false,
+    "dispatch": [
+      { "at": "20:30:55Z", "version": "single", "sent": 1, "cpuMs": 6.485, "wallMs": 830.854, "dispatchMs": 582, "d1RowsRead": 16, "d1RowsWritten": 3 },
+      { "at": "20:35:55Z", "version": "bounded", "sent": 3, "cpuMs": 6.804, "wallMs": 708.650, "dispatchMs": 412, "d1RowsRead": 24, "d1RowsWritten": 9 },
+      { "at": "20:40:55Z", "version": "bounded", "sent": 0, "cpuMs": 2.877, "wallMs": 332.683, "dispatchMs": 103, "d1RowsRead": 4, "d1RowsWritten": 0 }
+    ],
+    "consume": [
+      { "at": "20:30:57Z", "version": "single", "scenario": "scheduled-registration", "cpuMs": 7.935, "wallMs": 653.430, "queueLagMs": 1882, "receiptAgeMs": 171936 },
+      { "at": "20:32:03Z", "version": "bounded", "scenario": "duplicate-terminal-registration", "cpuMs": 3.575, "wallMs": 159.173, "queueLagMs": 1962, "receiptAgeMs": 236800 },
+      { "at": "20:35:58Z", "version": "bounded", "scenario": "scheduled-safety-after-deployment", "cpuMs": 18.947, "wallMs": 724.453, "queueLagMs": 2724, "receiptAgeMs": 472594 },
+      { "at": "20:35:59Z", "version": "bounded", "scenario": "scheduled-expired-lease-after-deployment", "cpuMs": 7.274, "wallMs": 708.336, "queueLagMs": 3830, "receiptAgeMs": 278620 },
+      { "at": "20:36:00Z", "version": "bounded", "scenario": "scheduled-permanent-failure-attempt-five", "cpuMs": 6.821, "wallMs": 833.209, "queueLagMs": 4907, "receiptAgeMs": 279808 },
+      { "at": "20:36:43Z", "version": "bounded", "scenario": "direct-queue-support", "cpuMs": 7.044, "wallMs": 769.432, "queueLagMs": 3240, "receiptAgeMs": 517946 },
+      { "at": "20:36:44Z", "version": "bounded", "scenario": "direct-queue-maximum-five-machines", "cpuMs": 11.404, "wallMs": 680.808, "queueLagMs": 3970, "receiptAgeMs": 323789 },
+      { "at": "20:36:45Z", "version": "bounded", "scenario": "direct-queue-registration", "cpuMs": 5.714, "wallMs": 694.586, "queueLagMs": 4693, "receiptAgeMs": 7920 },
+      { "at": "20:36:46Z", "version": "bounded", "scenario": "direct-queue-support", "cpuMs": 5.721, "wallMs": 620.526, "queueLagMs": 5424, "receiptAgeMs": 8791 },
+      { "at": "20:36:47Z", "version": "bounded", "scenario": "direct-queue-safety", "cpuMs": 8.605, "wallMs": 600.130, "queueLagMs": 6026, "receiptAgeMs": 9621 }
+    ],
+    "consumerMedianCpuMs": 7.159,
+    "consumerMaximumCpuMs": 18.947,
+    "consumerAboveTenMs": 2,
+    "cpuTerminations": 0,
+    "consumerMedianQueueLagMs": 3900,
+    "consumerMaximumQueueLagMs": 6026
+  },
+  "correctness": {
+    "completedReceipts": 8,
+    "staffAttentionReceiptsAtFiveAttempts": 1,
+    "uniqueDomainCommands": 12,
+    "duplicateCommands": 0,
+    "privateSafetyHolds": 2,
+    "expiredLeasesRecovered": 1,
+    "duplicateDeliveriesExercised": 1
+  },
+  "authenticatedPriorVersion": {
+    "invocationAt": "2026-12-02T20:05:48Z",
+    "receiptCreatedAt": "2026-12-02T20:05:49.529Z",
+    "receiptCompletedAt": "2026-12-02T20:05:49.933Z",
+    "cpuMs": 26.102,
+    "wallMs": 1354.009,
+    "successfulRedemptionsAtExpectedActionAndHostname": 1,
+    "completedRegistrationCommands": 1,
+    "lifecycleNegativeCases": "Local simulation only"
+  },
+  "authenticatedQueueVersionReceiptCount": 0,
+  "allowanceSnapshot": {
+    "proofWorkerInvocations": 13,
+    "accountWorkerInvocationsAt2039Z": 293,
+    "accountD1RowsReadAt2039Z": 4814,
+    "accountD1RowsWrittenAt2039Z": 1250,
+    "proofD1RowsRead": 282,
+    "proofD1RowsWritten": 448,
+    "proofD1Scope": "20:27:35Z–20:41:20Z, includes fixture and verification queries",
+    "queueAnalyticsWrites": 8,
+    "queueAnalyticsReads": 10,
+    "queueAnalyticsDeletes": 12,
+    "queueAnalyticsTotalOperations": 30,
+    "queueObservedSends": 10,
+    "queueObservedDeliveries": 10,
+    "queueObservedAcknowledgements": 10,
+    "queueAnalyticsCaveat": "Adaptive counters do not match the per-action invocation ledger, though the two total counts agree.",
+    "queueFreeOperationsPerDay": 10000,
+    "billingEndpointAvailable": false,
+    "addedPaidSubscriptions": 0
+  },
+  "disposition": "QUEUE_PAUSED_AND_PRIOR_PROOF_WORKER_RESTORED",
+  "productionActivations": 0
+}
