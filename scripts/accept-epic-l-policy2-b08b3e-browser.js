@@ -2,6 +2,7 @@
   'use strict';
 
   const PROOF = 'https://rhino-policy2-intake-proof.mayhemmojomeister.workers.dev';
+  const EXPECTED_ASSET_SHA256 = '64310c2f5e26506e0694e33699373da8dda812cc2356dd35c636687f02f71cd3';
   const OTHER_PROOF_RECEIPT = 'rcpt_fb500024c1444183996a351edccdec7a';
   const REPORTABLE_CODES = new Set([
     'TURNSTILE_REJECTED', 'TURNSTILE_EXPIRED_OR_REPLAYED', 'TURNSTILE_ACTION_MISMATCH',
@@ -111,7 +112,7 @@
     };
   }
 
-  function showChecklist() {
+  async function showChecklist() {
     if (location.origin !== PROOF || location.pathname !== '/' || !document.querySelector('.machine-entry')) {
       throw new Error('Open the initialized proof form after signing in through Access');
     }
@@ -131,7 +132,25 @@
     panel.append(title, instruction, next, stop, output);
     document.querySelector('[data-policy2-intake]').prepend(panel);
 
-    const report = {};
+    next.hidden = true;
+    stop.hidden = true;
+    instruction.textContent = 'Checking the deployed verification script…';
+    let deployedAsset;
+    try {
+      const response = await fetch('/intake.js', { cache: 'no-store', redirect: 'error' });
+      if (!response.ok) throw new Error('Asset unavailable');
+      const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+      deployedAsset = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    } catch {
+      instruction.textContent = 'The protected verification script could not be read. Open a fresh proof tab after signing in and run the checklist again.';
+      return;
+    }
+    if (deployedAsset !== EXPECTED_ASSET_SHA256) {
+      instruction.textContent = 'The verification script did not match the approved deployment. Stop here and report an asset mismatch.';
+      return;
+    }
+    stop.hidden = false;
+    const report = { deployedAssetSha256: deployedAsset };
     let advance;
     const prompt = (message, label, action) => {
       instruction.textContent = message;
@@ -202,6 +221,6 @@
     prompt('Choose one machine model using the prefilled synthetic email. Complete registration verification and click Send registration. The checklist sends a deliberately invalid response for this first check, so the form will show an error.');
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { installHarness, PROOF };
+  if (typeof module === 'object' && module.exports) module.exports = { installHarness, showChecklist, PROOF };
   else showChecklist();
 })();

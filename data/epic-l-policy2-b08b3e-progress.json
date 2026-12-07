@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "batchId": "EPIC-L-POLICY2-B08B-3E",
   "evidenceDate": "2026-12-07",
-  "status": "HOSTED_SUBMISSIONS_VERIFIED_TECHNICAL_BROWSER_CHECKS_PENDING",
+  "status": "CORRECTED_PROOF_DEPLOYED_MANUAL_SECURITY_CHECKS_PENDING",
   "baselineCommit": "52d77648b7b74bbd560f6793ad5aa4ac77221832",
   "billing": {
     "plan": "Workers Paid",
@@ -226,6 +226,7 @@
     }
   ],
   "remainingHostedChecks": [
+    "Authenticated served JavaScript SHA-256 from the manual checklist",
     "Visible durable pending response",
     "Receipt capability missing, matching, and foreign",
     "Siteverify invalid, consumed, expired, and wrong-action outcomes",
@@ -240,12 +241,41 @@
     "manualChecklist": "scripts/accept-epic-l-policy2-b08b3e-browser.js",
     "automatedTestCredentialScope": "Isolated tests only",
     "candidateWidgetRecovery": "One reset per explicit retry or completed submission attempt",
-    "externalDeploymentChanged": false
+    "externalDeploymentChanged": true
+  },
+  "correctedDeployment": {
+    "sourceCommit": "fad65abe723bb2607a629cd90c700114232f054b",
+    "workerId": "be4aac37896249aab5ae7c52b9572746",
+    "versionId": "0e600400-f1fb-4aec-a650-75f0c0227165",
+    "deploymentId": "f68f0f62-d92e-46fb-956f-84b4367b92ad",
+    "deployedAt": "2026-12-07T15:27:24.771048Z",
+    "trafficPercent": 100,
+    "uploadedAsset": "/intake.js",
+    "uploadedAssetSha256": "64310c2f5e26506e0694e33699373da8dda812cc2356dd35c636687f02f71cd3",
+    "authenticatedAssetReadback": "Pending manual checklist",
+    "identicalWorkerModuleSha256": "bd95e028aa546a636a510460b797deb3f7b338f703e18a076fb90185072d5cde",
+    "candidateBindingsMatchedPriorVersion": 30,
+    "queueConsumerId": "75c885d2563845d0bad01828529d1b9a",
+    "queueDelivery": "active",
+    "d1Guard": "hosted-synthetic-acceptance / EPIC_L_POLICY2_PRIVATE_INTAKE_PROOF",
+    "scheduledDiscoveryObserved": {
+      "at": "2026-12-07T15:30:55.349Z",
+      "sent": 0,
+      "outcome": "ok"
+    },
+    "previewUrlsEnabled": false,
+    "accessRedirectStatus": 302,
+    "accessRedirectTeam": "wild-math-b79c.cloudflareaccess.com",
+    "accessAudienceVerifiedInRedirect": true,
+    "accessProtectedRoutes": ["/", "/intake.js", "/v1/catalog", "/v1/receipts/<known synthetic receipt>"],
+    "turnstileSiteKey": "0x4AAAAAAGbUhynbH5hFODbA",
+    "turnstileMode": "managed",
+    "priorQueueVersionId": "f3f1af00-7812-4129-87a6-715821ede37f"
   },
   "boundaries": {
     "readinessBlockersActive": 8,
     "r3006": "OPERATIONALLY_BLOCKED",
     "productionActivations": 0,
-    "externalMutationsInClosure": 0
+    "externalMutationsInClosure": 2
   }
 }

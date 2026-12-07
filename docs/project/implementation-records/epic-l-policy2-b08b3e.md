@@ -75,12 +75,20 @@ Workers Analytics returned single-invocation UTC-second buckets matched by time 
 | Queue consumer | 4 | 10.158 | 20.383 | 520.568 | 719.555 |
 | Scheduled discovery | 2 | 4.046 | 5.259 | 219.896 | 364.607 |
 
+## Corrected proof deployment
+
+On December 7 at 15:27:24.771 UTC, version `0e600400-f1fb-4aec-a650-75f0c0227165` received 100% of proof traffic in deployment `f68f0f62-d92e-46fb-956f-84b4367b92ad`. Wrangler uploaded `/intake.js` as the only changed static asset from commit `fad65abe723bb2607a629cd90c700114232f054b`. Its upload source SHA-256 was `64310c2f5e26506e0694e33699373da8dda812cc2356dd35c636687f02f71cd3`. The source contains the manual retry, expiry and timeout handling, and stable submission identity. The checklist verifies those exact served bytes inside the authorized tab before enabling form tests.
+
+Cloudflare identified the proof Worker as `be4aac37896249aab5ae7c52b9572746`. The two versions' downloaded Worker modules were byte-identical, with SHA-256 `bd95e028aa546a636a510460b797deb3f7b338f703e18a076fb90185072d5cde`. All 30 bindings and the runtime settings matched. The effective settings remained 100 ms CPU, 50 subrequests, 5% trace sampling, and one five-minute recovery trigger. Preview URLs were disabled. The existing D1 and Queue IDs and the D1 proof-only deployment guard were confirmed. The Queue consumer remained active at its prior limits, and the corrected version completed an empty scheduled dispatch at 15:30:55.349 UTC. The Worker retained hosted synthetic mode, the exact synthetic contact allowlist, disabled attachments, and the real managed widget `0x4AAAAAAGbUhynbH5hFODbA` restricted to the proof hostname. The homepage, asset, catalog, and known receipt redirected unauthenticated requests with HTTP 302 to the expected Access team and audience. The account Access listing returned no app record. The matched Worker binding and edge redirects supplied the Access identity evidence.
+
+The two proof mutations were the corrected version upload and the traffic switch. To roll back this asset change, restore 100% traffic to the previously verified Queue-mode version `f3f1af00-7812-4129-87a6-715821ede37f` and recheck the Access redirects and Queue settings. Both versions use the same D1 schema and Queue consumer.
+
 ## Remaining browser verification
 
 The Product Owner reported that verification works in an ordinary browser. The four reconciled submissions above already establish fresh provider success, hostname binding, and correct registration and support actions on this deployment. The focused checklist below needs one new synthetic registration to test pending acknowledgement, receipt capability, and unchanged retry. It uses the support widget solely to obtain a human-verified challenge for the wrong-action check.
 
 1. Open the [isolated proof](https://rhino-policy2-intake-proof.mayhemmojomeister.workers.dev) in an ordinary supported Chrome or Edge window. Sign in through Cloudflare Access and wait for the machine selector to load.
-2. In DevTools, open **Sources → Snippets → New snippet**. Copy the repository's [manual checklist source](../../../scripts/accept-epic-l-policy2-b08b3e-browser.js) into the snippet editor and run it with **Ctrl+Enter**. Close DevTools and follow the checklist that appears above the forms. Solve any challenges in that browser normally.
+2. In DevTools, open **Sources → Snippets → New snippet**. Copy the repository's [manual checklist source](../../../scripts/accept-epic-l-policy2-b08b3e-browser.js) into the snippet editor and run it with **Ctrl+Enter**. Close DevTools and follow the checklist that appears above the forms after the asset check. Solve any challenges in that browser normally.
 3. When prompted, wait the displayed number of seconds and select **Check expiry**. The checklist waits at least 305 seconds before sending the unused token. Copy only the results displayed in the checklist, then close the tab. Keep DevTools network capture, screenshots, and browser traces off during the session.
 
 The browser-local checklist checks missing and matching receipt capabilities for the new receipt. It presents that same capability against a different, known synthetic receipt to check foreign access. It tests invalid, consumed, expired, and wrong-action tokens. After the first real durable acknowledgement it simulates response loss inside the tab, allowing the unchanged form to retry with a fresh token and recover the same receipt. The checklist contains its request state in memory and displays only receipt IDs, timestamps, status codes, verification outcomes, and identity comparisons. A D1 check of the new receipt still needs to confirm the single processing outcome. The real negative provider and receipt access cases remain pending.
@@ -91,9 +99,9 @@ The earlier Playwright-launched hosted checklist was retired. Run `npm run test:
 
 The hosted and theme scripts previously called `reset` directly inside expiry, timeout, and error callbacks while Cloudflare retry was enabled. Both now clear stale tokens, show a verification message and restricted diagnostic code, and wait for an explicit retry. Each click triggers one reset. A completed submission attempt still resets its own widget once. Fields and the unchanged submission identity survive verification rejection. [Cloudflare client-side error guidance](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/) · [Widget retry and refresh options](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/)
 
-The widget changes were validated locally. The selected hosted version remains active with resumed Queue delivery. The existing rollback pauses this Queue and restores the prior inline Worker while retaining D1 receipts and leases, then verifies the traffic split and Access settings. The five-minute reconciliation objective remains experimental.
+The widget changes passed the isolated regressions before deployment. The authenticated asset readback, real negative provider results, receipt capabilities, and same-receipt retry require the manual checklist results. The five-minute reconciliation objective remains experimental.
 
-All eight readiness blockers remain active. R3-006 remains operationally blocked. Production activations and new infrastructure changes for this closure total zero.
+All eight readiness blockers remain active. R3-006 remains operationally blocked. Production activations and newly provisioned services total zero.
 
 Sources
 

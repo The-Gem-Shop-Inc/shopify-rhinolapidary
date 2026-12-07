@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { installHarness, PROOF } = require('./accept-epic-l-policy2-b08b3e-browser.js');
+const { installHarness, showChecklist, PROOF } = require('./accept-epic-l-policy2-b08b3e-browser.js');
 
 test('browser harness exercises the proof routes and returns only sanitized evidence', async (t) => {
   const received = [];
@@ -87,4 +87,28 @@ test('browser harness exercises the proof routes and returns only sanitized evid
   assert.doesNotMatch(JSON.stringify({ report, checks, expired }), /mock-|synthetic@example|idempotencyKey|receiptToken/);
   harness.dispose();
   assert.equal(window.fetch, originalFetch);
+});
+
+test('the manual checklist stops before form tests if the protected asset differs', async (t) => {
+  const children = [];
+  const panel = { append: (...items) => children.push(...items) };
+  const formRoot = { prepend: () => {} };
+  const originalFetch = t.mock.method(global, 'fetch', async () => new Response('prior intake script'));
+  t.after(() => {
+    delete global.location;
+    delete global.document;
+  });
+  global.location = new URL(PROOF);
+  global.document = {
+    getElementById: () => null,
+    querySelector: () => formRoot,
+    createElement: (tag) => tag === 'section' ? panel : { setAttribute: () => {} },
+  };
+  await showChecklist();
+  assert.deepEqual(originalFetch.mock.calls.map((call) => call.arguments), [
+    ['/intake.js', { cache: 'no-store', redirect: 'error' }],
+  ]);
+  const [, instruction, next] = children;
+  assert.match(instruction.textContent, /did not match the approved deployment/);
+  assert.equal(next.hidden, true);
 });
