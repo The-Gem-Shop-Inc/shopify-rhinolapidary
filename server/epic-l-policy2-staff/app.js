@@ -12,6 +12,7 @@ const publicFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/workspace.js', ['workspace.js', 'text/javascript; charset=utf-8']],
+  ['/presentation.js', ['presentation.js', 'text/javascript; charset=utf-8']],
 ]);
 const exactReference = /^[a-z]+_[A-Za-z0-9_-]{8,80}$/;
 

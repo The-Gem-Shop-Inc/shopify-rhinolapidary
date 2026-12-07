@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B09B-UX",
+  "baseline": "945dbdd59ff426f8afdc70bd9ca3cef8ee34c1d2",
+  "status": "LOCAL_SYNTHETIC_USABILITY_ACCEPTANCE",
+  "acceptedStorage": ["B09A_SQLITE", "B09B_LOCAL_WORKERD_D1"],
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "r3": { "R3-006": "BLOCKED", "R3-007": "BLOCKED_EXTERNAL" },
+  "workspace": {
+    "demoCommand": "npm run demo:epic-l-policy2-b09b",
+    "demoUrl": "http://127.0.0.1:4185",
+    "screenshotsSyntheticOnly": true,
+    "screenshots": [
+      ["before-desktop.png", 1440, 1060],
+      ["before-mobile.png", 390, 844],
+      ["after-desktop.png", 1440, 1060],
+      ["after-tablet.png", 820, 1000],
+      ["after-mobile.png", 390, 844]
+    ],
+    "draftScope": "CURRENT_PAGE_SESSION",
+    "recordVersionConflicts": "EXPLICIT_REVIEW_PRESERVES_DRAFT",
+    "ambiguousCaseSave": "RETRY_IDENTICAL_COMMAND"
+  },
+  "worksheet": "docs/project/epic-l-policy2-staff-access-worksheet.md",
+  "implementationRecord": "docs/project/implementation-records/epic-l-policy2-b09b-ux.md",
+  "validationCommand": "npm run validate:epic-l-policy2-b09b-ux",
+  "browserAcceptance": "tests/epic-l-policy2-b09b-ux.spec.js",
+  "hostedProofChanged": false,
+  "productionReady": false,
+  "externalInfrastructureMutations": 0,
+  "productionActivations": 0,
+  "operationalStaffGrants": 0
+}

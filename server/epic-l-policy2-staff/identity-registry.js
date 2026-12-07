@@ -10,6 +10,8 @@ const ACTIVE_GRANTS = `SELECT b.staff_ref AS id, b.role_label AS label, b.versio
   g.operation, g.record_scope, g.state AS grant_state, g.version AS grant_version, g.decision_evidence
   FROM staff_bindings b LEFT JOIN staff_grants g ON g.staff_ref = b.staff_ref`;
 const administrativeActions = new Map([['approve', 'APPROVE'], ['revoke-grant', 'REVOKE_GRANT'], ['revoke-binding', 'REVOKE_BINDING']]);
+const BINDING_FIELDS = `SELECT staff_ref AS id,role_label AS label,principal_type AS type,state,verification,
+  version,identity_evidence AS identityEvidence,approval_evidence AS approvalEvidence FROM staff_bindings`;
 
 function inScope(scope, actor, record) {
   if (!record || scope === 'all') return true;
@@ -77,23 +79,33 @@ function createIdentityRegistry(store, clock = () => new Date().toISOString()) {
     };
   }
 
-  async function review(auth, after = '') {
+  async function withGrants(binding) {
+    return { ...binding, grants: await store.all(`SELECT operation,record_scope AS scope,state,version,decision_evidence AS decisionEvidence
+      FROM staff_grants WHERE staff_ref = ? ORDER BY operation`, binding.id) };
+  }
+
+  async function review(auth, after = '', state = '') {
     auth.requireAllowed(auth.actor, 'identity-admin');
-    const bindings = await store.all(`SELECT b.staff_ref AS id,b.role_label AS label,b.principal_type AS type,b.state,b.verification,
-      b.version,b.identity_evidence AS identityEvidence,b.approval_evidence AS approvalEvidence
-      FROM staff_bindings b WHERE b.staff_ref > ? ORDER BY b.staff_ref LIMIT 21`, after);
-    const items = await Promise.all(bindings.slice(0, 20).map(async (binding) => ({
-      ...binding, grants: await store.all(`SELECT operation,record_scope AS scope,state,version,decision_evidence AS decisionEvidence
-        FROM staff_grants WHERE staff_ref = ? ORDER BY operation`, binding.id),
-    })));
+    if (state && !['PENDING', 'ACTIVE', 'REVOKED'].includes(state)) throw new StaffError(422, 'AUTHORIZATION_INPUT_INVALID', 'Choose an access status.');
+    const bindings = await store.all(`${BINDING_FIELDS} WHERE staff_ref > ? AND (? = '' OR state = ?) ORDER BY staff_ref LIMIT 21`,
+      after, state, state);
+    const items = await Promise.all(bindings.slice(0, 20).map(withGrants));
     return { items, next: bindings.length > 20 ? items.at(-1).id : null };
   }
 
   async function history(auth, id) {
     auth.requireAllowed(auth.actor, 'identity-admin');
-    return store.all(`SELECT event_id AS id, actor_ref AS actor, target_version AS priorVersion, action, operation,
-      evidence_ref AS evidence, reason, occurred_at AS at FROM staff_authorization_events
-      WHERE target_ref = ? ORDER BY rowid DESC LIMIT 40`, id);
+    return store.all(`SELECT e.event_id AS id, e.actor_ref AS actor, b.role_label AS actorLabel, e.target_version AS priorVersion,
+      e.action, e.operation, e.evidence_ref AS evidence, e.reason, e.occurred_at AS at
+      FROM staff_authorization_events e JOIN staff_bindings b ON b.staff_ref = e.actor_ref
+      WHERE e.target_ref = ? ORDER BY e.rowid DESC LIMIT 40`, id);
+  }
+
+  async function details(auth, id) {
+    auth.requireAllowed(auth.actor, 'identity-admin');
+    const binding = await store.get(`${BINDING_FIELDS} WHERE staff_ref = ?`, id);
+    if (!binding) throw new StaffError(404, 'WORKSPACE_RECORD_NOT_FOUND', 'This employee record is unavailable.');
+    return { ...await withGrants(binding), events: await history(auth, id) };
   }
 
   async function administer(auth, target, body) {
@@ -123,7 +135,7 @@ function createIdentityRegistry(store, clock = () => new Date().toISOString()) {
     await store.batch(writes);
     return { saved: true };
   }
-  return { observe, forPrincipal, review, history, administer };
+  return { observe, forPrincipal, review, history, administer, details };
 }
 
 module.exports = { createIdentityRegistry };

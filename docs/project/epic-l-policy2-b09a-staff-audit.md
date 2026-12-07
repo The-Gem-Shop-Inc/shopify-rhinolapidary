@@ -27,12 +27,8 @@ No customer records, secret values, contact destinations, or Product Owner regis
 | Apps | Connected app has `read_apps`. |
 | Secrets and integration administration | Operational roles for app administration and secret management remain unverified. |
 
-## Product Owner worksheet for unresolved decisions
+## Outstanding verification
 
-| Decision | Inspected | Unknown and why it matters | Minimum evidence |
-| --- | --- | --- | --- |
-| Bind the named people and assignments | R3 business-role decisions, connected Shopify app scopes, and Cloudflare membership count | Exact current provider principals for Avery, Veronica, Kevin, Stephanie, assigned employees, and designated backups. Scope and revocation depend on a verified principal. | An administrator-reviewed identity-to-role mapping from the approved identity provider. Supply stable private evidence references or a read-only export through an approved channel. |
-| Confirm staffing and fallback routing | R3 case ownership, failed-delivery, and serious-incident routing decisions | Authorized Warehouse receiver, shared mailbox and delegates, ordinary backups, and confirmation of who may receive each type of escalation. Queue receipt and decision authority require separate evidence. | A named, approved primary/fallback roster with private destination references and authority boundaries for each route. |
-| Approve least privilege and offboarding | Observed app scopes and established R3 role proposals | Effective staff privileges for the listed Shopify surfaces, and which separate staff operations the workspace may grant. A provider role alone cannot establish case access or Kevin authority. | Sanitized effective-role evidence for each category in scope, plus Product Owner approval of assigned-case access, Kevin authority evidence, and the revocation and reassignment procedure. |
+An authorized administrator still needs to verify the employee sign-in bindings, record scoped approval evidence, and assess effective Shopify privileges for the listed surfaces. Verify shared delivery destinations and delegates through an approved private channel. Record Kevin's decision authority and the independent access and offboarding approvals separately. The Product Owner can confirm staffing and responsibilities in the [staff workspace worksheet](epic-l-policy2-staff-access-worksheet.md).
 
 R3-007 remains externally blocked. B09A grants authority only to its isolated synthetic fixtures.

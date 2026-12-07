@@ -86,7 +86,8 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     const notificationPending = await pendingNotification(record);
     const unavailableOwner = !!record.data.assignedOwnerReference && !!auth.unavailable?.(record.data.assignedOwnerReference);
     return {
-      id: row.case_reference, title: record.data.workspaceFixtureLabel || `Support · ${machineTitle(intake.machineIdentity?.variantGid)}`, category: intake.category,
+      id: row.case_reference, title: record.data.workspaceFixtureLabel || `Support · ${machineTitle(intake.machineIdentity?.variantGid)}`,
+      subject: record.data.workspaceFixtureLabel || null, category: intake.category,
       state: row.state, version: record.version, owner: auth.label(record.data.assignedOwnerReference),
       unavailableOwner,
       machine: machineTitle(intake.machineIdentity?.variantGid),
@@ -112,9 +113,12 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       conditions.push(`${CATEGORY} = ?`); params.push(category);
     }
     const assignment = query.get('assignment');
+    if (assignment === 'mine') { conditions.push(`${ASG} = ?`); params.push(actor.id); }
     if (assignment === 'assigned') conditions.push(`${ASG} IS NOT NULL`);
     if (assignment === 'unassigned') conditions.push(`${ASG} IS NULL`);
     if (assignment === 'unavailable') conditions.push(store.persistentIdentity ? UNAVAILABLE : '0');
+    if (query.get('safety') === 'true') conditions.push(`(${SAFETY}
+      OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED')`);
     if (query.get('attention') === 'true') conditions.push(`(${SAFETY} OR c.state = 'RECOVERY_REQUIRED'
       OR json_array_length(c.record_json, '$.data.unresolvedNotificationIds') > 0
       OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED'
@@ -123,24 +127,26 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     const search = (query.get('search') || '').trim().slice(0, 120);
     if (search) {
       const variantMatches = [...LEGACY_MACHINE_TITLES].filter(([, title]) => title.toLowerCase().includes(search.toLowerCase())).map(([variant]) => variant);
+      const categoryMatches = categories.filter((item) => query.getAll('searchCategory').includes(item));
       const matchMachine = variantMatches.length
         ? `OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.machineIdentity.variantGid') IN (${variantMatches.map(() => '?').join(',')})` : '';
+      const matchCategory = categoryMatches.length ? `OR ${CATEGORY} IN (${categoryMatches.map(() => '?').join(',')})` : '';
       conditions.push(`(instr(lower(COALESCE(${FIXTURE_LABEL},'')), lower(?)) > 0 OR instr(lower(c.case_reference),lower(?)) > 0
-        OR instr(lower(${CATEGORY}),lower(?)) > 0 ${matchMachine})`);
-      params.push(search, search, search, ...variantMatches);
+        OR instr(lower(${CATEGORY}),lower(?)) > 0 ${matchMachine} ${matchCategory})`);
+      params.push(search, search, search, ...variantMatches, ...categoryMatches);
     }
     const rows = await store.all(`SELECT c.* FROM private_support_cases c WHERE ${conditions.join(' AND ')} ORDER BY c.case_reference LIMIT 9`, ...params);
     const result = page(rows, (row) => caseSummary(row), 'case_reference');
     return { ...result, items: await Promise.all(result.items) };
   }
-  async function timeline(actor, reference, receipt, query) {
+  async function timeline(actor, reference, receipt, query, record) {
     const sequence = Number(query.get('before') || Number.MAX_SAFE_INTEGER);
     if (!Number.isSafeInteger(sequence) || sequence < 1) invalid('INVALID_HISTORY_CURSOR', 'Reload the latest activity.');
     const rows = await store.all(`SELECT rowid AS sequence, event_id, event_type, occurred_at, details_json, staff_actor_reference
       FROM private_events WHERE receipt_id = ? AND domain_reference IN (?,?) AND rowid < ?
       ORDER BY rowid DESC LIMIT 25`, receipt, reference, receipt, sequence);
-    const restricted = auth.can(actor, 'restricted');
-    const context = auth.can(actor, 'context');
+    const restricted = auth.can(actor, 'restricted', record);
+    const context = auth.can(actor, 'context', record);
     return {
       older: rows.length > 24 ? rows[23].sequence : null,
       events: rows.slice(0, 24).reverse().map((row) => {
@@ -152,7 +158,9 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
           id: row.event_id, type: row.event_type, at: row.occurred_at, actor: row.staff_actor_reference ? auth.label(row.staff_actor_reference) : 'Intake system',
           text: text || null, state: details.toState || null, priorState: details.fromState || null,
           owner: details.ownerReference ? auth.label(details.ownerReference) : null,
-          evidence: row.event_type === 'STAFF_EVIDENCE_REFERENCE' && restricted ? details.reference : null,
+          evidence: restricted ? (row.event_type === 'STAFF_EVIDENCE_REFERENCE' ? details.reference
+            : row.event_type === 'STAFF_COMMAND_RECORDED' ? details.evidence : null) : null,
+          decision: restricted && row.event_type === 'STAFF_COMMAND_RECORDED' && details.evidence ? details.operation : null,
         };
       }),
     };
@@ -176,24 +184,28 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       && (operation !== 'safety-interrupt' || stateMachine.globalSafetyInterruption.relevantNonterminalStates.includes(record.state))
       && (operation !== 'safety-disposition' || (summary.safetyHold && !summary.notificationPending)));
     const blocked = [];
-    if (summary.safetyHold) blocked.push('Ordinary transitions are locked during a private safety hold.');
-    if (summary.notificationPending) blocked.push('An unresolved notification obligation blocks resolution, closure, and release of a safety hold.');
-    if (summary.unavailableOwner) blocked.push('The assigned identity is unavailable. A queue coordinator can reassign the case.');
-    if (auth.can(actor, 'reopen', record) && !actor.evidence) blocked.push('Verified decision-authority evidence is required for reopening or safety disposition.');
-    if (record.data.assignedOwnerReference && !owner) blocked.push('Only the assigned owner may confirm resolution.');
-    if (!allowed.length && !blocked.length) blocked.push('This identity can inspect the case with read-only access.');
+    if (summary.safetyHold) blocked.push('SAFETY_HOLD');
+    if (summary.notificationPending) blocked.push('NOTIFICATION_PENDING');
+    if (summary.unavailableOwner) blocked.push('ASSIGNEE_UNAVAILABLE');
+    if (['reopen', 'safety-disposition'].some((operation) => auth.can(actor, operation, record)
+      && !(auth.decisionAllowed?.(actor, operation) ?? actor.evidence))) blocked.push('DECISION_AUTHORITY_REQUIRED');
+    if (!summary.safetyHold && !summary.notificationPending && !owner
+      && stateMachine.ordinaryTransitions.some(({ from, to }) => from === record.state && to === 'RESOLVED')) blocked.push('ASSIGNED_EMPLOYEE_REQUIRED');
+    if (!allowed.length) blocked.push('READ_ONLY');
     const restricted = auth.can(actor, 'restricted', record);
+    const context = auth.can(actor, 'context', record);
     const evidence = restricted ? await store.all(`SELECT json_extract(details_json, '$.reference') AS id,
-      json_extract(details_json, '$.text') AS label FROM private_events
+      json_extract(details_json, '$.text') AS label, occurred_at AS at FROM private_events
       WHERE domain_reference = ? AND event_type = 'STAFF_EVIDENCE_REFERENCE' ORDER BY rowid DESC LIMIT 30`, reference) : [];
     return {
       ...summary, receipt: auth.can(actor, 'receipt', record) ? row.receipt_id : null,
-      issue: auth.can(actor, 'context', record) ? row.summary : null,
-      reportedSafety: intake.safetyDisclosure, machineIdentity: intake.machineIdentity,
+      issue: context ? row.summary : null,
+      version: context || allowed.length ? record.version : null,
+      reportedSafety: intake.safetyDisclosure, machineIdentity: context ? intake.machineIdentity : null,
       originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
-      allowed, transitions, blocked, evidence,
+      allowed, transitions, blocked, evidence, mayViewEvidence: restricted,
       owners: allowed.includes('assign') ? auth.assignees() : [],
-      ...await timeline(actor, reference, row.receipt_id, query),
+      ...await timeline(actor, reference, row.receipt_id, query, record),
     };
   }
   function registrationSummary(row) {

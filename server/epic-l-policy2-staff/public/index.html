@@ -5,45 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Private staff workspace | Rhino Lapidary</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/presentation.js" defer></script>
   <script src="/workspace.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to workspace</a>
   <header class="masthead">
-    <div class="brand"><span aria-hidden="true" class="mark">RL</span><div>Rhino Lapidary <span>Private staff workspace</span></div></div>
-    <form id="identity-form">
-      <label for="identity">Synthetic identity</label>
-      <select id="identity" required></select>
-      <button type="submit">Switch identity</button>
-    </form>
+    <div class="brand"><span aria-hidden="true" class="mark">RL</span><div>Rhino Lapidary<span>Private staff workspace</span></div></div>
+    <details id="demo-controls" open>
+      <summary>Synthetic demo</summary>
+      <form id="identity-form">
+        <label for="identity">Synthetic identity</label>
+        <select id="identity" required></select>
+        <button type="submit">Switch identity</button>
+      </form>
+    </details>
   </header>
-  <div class="boundary">Local demonstration · Use synthetic records and observations only.</div>
-  <main id="main">
-    <header class="page-heading"><div><h1>Staff workspace</h1><p id="access-summary">Choose a synthetic identity to open the workspace.</p></div>
-      <button id="sign-out" class="secondary" hidden>Sign out</button></header>
-    <p id="notice" role="status" aria-live="polite"></p>
-    <p id="error" role="alert" hidden></p>
-    <nav id="sections" aria-label="Workspace sections" hidden>
-      <button type="button" data-area="cases">Cases</button>
-      <button type="button" data-area="registrations">Registrations</button>
-      <button type="button" data-area="recovery">Recovery</button>
-      <button type="button" data-area="identities" hidden>Identity registry</button>
+  <main id="main" tabindex="-1">
+    <header class="page-heading">
+      <div><h1 id="page-title">Staff workspace</h1><p id="access-summary">Choose a synthetic identity to begin.</p></div>
+      <button id="sign-out" type="button" class="secondary" hidden>Sign out</button>
+    </header>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="error" role="alert" tabindex="-1" hidden></div>
+    <nav id="sections" class="primary-nav" aria-label="Workspace sections" hidden>
+      <button type="button" data-area="cases">Support requests</button>
+      <button type="button" data-area="registrations">Machine registrations</button>
+      <button type="button" data-area="recovery">Processing attention</button>
+      <button type="button" data-area="identities">Staff access</button>
     </nav>
     <div id="workspace" class="workspace" hidden>
       <section class="list-panel" aria-labelledby="records-heading">
-        <h2 id="records-heading">Cases</h2>
-        <form id="filters" class="filters">
-          <label class="search">Search cases <input name="search" type="search" placeholder="Machine, category, or case reference"></label>
-          <label>State <select name="state"></select></label>
-          <label>Category <select name="category"></select></label>
-          <label>Assignment <select name="assignment"><option value="">All cases</option><option value="assigned">Assigned</option><option value="unassigned">Unassigned</option><option value="unavailable" hidden>Unavailable assignee</option></select></label>
-          <label class="check"><input type="checkbox" name="attention" value="true"> Requires attention</label>
-          <button type="submit" class="secondary">Apply filters</button>
-        </form>
+        <div class="list-header">
+          <h2 id="records-heading" tabindex="-1">Request list</h2>
+          <nav id="work-views" class="view-nav" aria-label="Work views"></nav>
+          <form id="filters" class="filters">
+            <label for="request-search">Search requests</label>
+            <div class="search-row">
+              <input id="request-search" name="search" maxlength="120" type="search" placeholder="Machine or request category">
+              <button type="submit" class="secondary">Search</button>
+            </div>
+            <details id="filter-options">
+              <summary>More filters</summary>
+              <div class="filter-fields">
+                <label>Status <select name="state"></select></label>
+                <label>Category <select name="category"></select></label>
+                <label id="assignee-filter">Assignment
+                  <select name="assignment">
+                    <option value="">Any assignment</option><option value="assigned">Assigned</option>
+                    <option value="unassigned">Unassigned</option><option value="unavailable">Unavailable employee</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="secondary">Apply filters</button>
+            </details>
+          </form>
+        </div>
+        <p id="list-status" class="sr-only" role="status"></p>
         <ul id="records" class="records"></ul>
-        <div class="pages"><button id="previous" type="button" class="secondary" disabled>Previous</button><button id="next" type="button" class="secondary" disabled>Next</button></div>
+        <div class="pages" hidden>
+          <button id="previous" type="button" class="secondary" disabled>Previous page</button>
+          <button id="next" type="button" class="secondary" disabled>Next page</button>
+        </div>
       </section>
-      <section id="detail" class="detail-panel" aria-label="Record details"><p class="empty">Select a record to see its details.</p></section>
+      <section id="detail" class="detail-panel" aria-label="Record details"></section>
     </div>
   </main>
 </body>

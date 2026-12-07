@@ -31,11 +31,7 @@ The integration command exercises the actual local D1 binding with applied intak
 
 The B09A audit recorded app installation scopes and limited infrastructure metadata. The Shopify installation lacked `read_users`. Effective human privileges for Customers, Content and metaobjects, Forms, Flow, Files, Export, Deletion, Apps, and secrets and integration administration remain unverified. No current employee/provider binding or case authority has been established. [B09A staff audit](../epic-l-policy2-b09a-staff-audit.md)
 
-| Decision | Earlier evidence reviewed | Minimum confirmation |
-| --- | --- | --- |
-| Named employee roster | R3 business roles and read-only Shopify and Cloudflare results | Confirm the people eligible for the workspace and identify shared mailboxes and departments as routing destinations. Enrollment later captures and records a verified provider subject. |
-| Responsibilities and fallback | R3 case ownership, notification escalation, and private safety obligations | Name primary and fallback owners for assignment, recovery and receipt of escalations. Identify separate decision responsibilities where applicable. |
-| Approval and offboarding | B09A proposed responsibilities and the B09B binding and grant lifecycle | Identify who may approve each grant, verify Kevin's restricted authority, and revoke access and reassign work on departure or change of duties. |
+Confirm the employee roster, responsibilities, backup coverage, and decision and access authorities in the [staff workspace worksheet](../epic-l-policy2-staff-access-worksheet.md).
 
 ## Operational status
 

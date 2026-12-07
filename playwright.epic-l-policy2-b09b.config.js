@@ -10,7 +10,7 @@ const directory = path.join(os.tmpdir(), `rhino-b09b-browser-${randomUUID()}`);
 
 module.exports = defineConfig({
   testDir: './tests',
-  testMatch: 'epic-l-policy2-b09b.spec.js',
+  testMatch: ['epic-l-policy2-b09b.spec.js', 'epic-l-policy2-b09b-ux.spec.js'],
   workers: 1,
   outputDir: path.join(os.tmpdir(), `rhino-b09b-browser-results-${randomUUID()}`),
   timeout: 30_000,

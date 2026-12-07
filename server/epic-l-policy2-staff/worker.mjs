@@ -14,7 +14,7 @@ const { createD1StaffStore } = persistence;
 const { createStaffWorkspace, states, categories } = services;
 const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, signFixture } = localIdentity;
 const localCookie = 'b09b_staff_fixture';
-const assets = new Set(['/', '/workspace.js', '/styles.css']);
+const assets = new Set(['/', '/workspace.js', '/presentation.js', '/styles.css']);
 const intakeRoutes = /^\/v1\/(catalog|intake\/(registration|support)|receipts\/rcpt_[a-zA-Z0-9_-]{8,80})$/;
 const referenceFormat = /^[a-z]+_[A-Za-z0-9_-]{8,80}$/;
 const baseHeaders = {
@@ -108,7 +108,7 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
             return json({ actor: session(await identities.forPrincipal(principal)) }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
           } catch (error) {
             if (error.status !== 403) throw error;
-            return json({ actor: null, message: error.message }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
+            return json({ actor: null, error: { code: error.code } }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
           }
         }
         if (local && pathname === '/api/sign-out' && request.method === 'POST') return json({ signedOut: true }, 200, { 'Set-Cookie': cookie('', 0) });
@@ -118,7 +118,7 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
             return json({ actor: session(await identities.forPrincipal(await verify(token))), choices, states, categories, local });
           } catch (error) {
             if (!local || ![401, 403].includes(error.status)) throw error;
-            return json({ actor: null, choices, states, categories, local, message: error.message });
+            return json({ actor: null, choices, states, categories, local, error: { code: error.code } });
           }
         }
         const auth = await identities.forPrincipal(await verify(token));
@@ -127,9 +127,10 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
         const [, api, area, reference, action, ...extra] = pathname.split('/');
         if (api === 'api' && !extra.length && (!reference || referenceFormat.test(reference))) {
           if (area === 'identities') {
-            if (request.method === 'GET' && !action) return json(reference
-              ? await identities.history(auth, reference)
-              : await identities.review(auth, url.searchParams.get('after') || ''));
+            if (request.method === 'GET' && !action) {
+              if (!reference) return json(await identities.review(auth, url.searchParams.get('after') || '', url.searchParams.get('state') || ''));
+              return json(await (url.searchParams.get('view') === 'details' ? identities.details(auth, reference) : identities.history(auth, reference)));
+            }
             if (request.method === 'POST' && reference && action === 'actions') {
               return json(await identities.administer(auth, reference, await readBody(request)));
             }

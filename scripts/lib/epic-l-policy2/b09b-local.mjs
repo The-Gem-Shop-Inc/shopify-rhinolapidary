@@ -19,7 +19,7 @@ const migrations = [
   'epic-l-policy2-staff/0005_staff_identity_and_d1.sql',
 ];
 const fixtureDbId = 'b09b0000-0000-4000-8000-000000000005';
-const contentTypes = { '/': 'text/html', '/styles.css': 'text/css', '/workspace.js': 'text/javascript' };
+const contentTypes = { '/': 'text/html', '/styles.css': 'text/css', '/workspace.js': 'text/javascript', '/presentation.js': 'text/javascript' };
 
 async function receiptKey(directory) {
   if (!directory) return randomBytes(32).toString('base64url');
