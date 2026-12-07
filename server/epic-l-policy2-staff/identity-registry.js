@@ -1,0 +1,129 @@
+'use strict';
+
+const { randomUUID } = require('node:crypto');
+const { StaffError } = require('./authorization');
+
+const EVENT_INSERT = `INSERT INTO staff_authorization_events
+  (event_id,actor_ref,target_ref,actor_version,target_version,action,operation,evidence_ref,reason,occurred_at,session_expires)
+  VALUES (?,?,?,?,?,?,?,?,?,?,?)`;
+const ACTIVE_GRANTS = `SELECT b.staff_ref AS id, b.role_label AS label, b.version, b.state, b.verification, b.principal_type,
+  g.operation, g.record_scope, g.state AS grant_state, g.version AS grant_version, g.decision_evidence
+  FROM staff_bindings b LEFT JOIN staff_grants g ON g.staff_ref = b.staff_ref`;
+const administrativeActions = new Map([['approve', 'APPROVE'], ['revoke-grant', 'REVOKE_GRANT'], ['revoke-binding', 'REVOKE_BINDING']]);
+
+function inScope(scope, actor, record) {
+  if (!record || scope === 'all') return true;
+  if (scope === 'assigned') return record.data.assignedOwnerReference === actor.id;
+  return scope === 'safety' && record.data.safetyHoldActive === true;
+}
+
+function createIdentityRegistry(store, clock = () => new Date().toISOString()) {
+  async function observe(principal) {
+    if (principal.type !== 'human') return;
+    const binding = await store.get(`SELECT staff_ref, version FROM staff_bindings
+      WHERE issuer = ? AND subject = ? AND principal_type = 'human' AND state = 'PENDING' AND verification = 'UNVERIFIED'`,
+    principal.issuer, principal.subject);
+    if (!binding) return;
+    const evidence = `identity_${randomUUID()}`;
+    try {
+      await store.batch([
+        [EVENT_INSERT, `auth_evt_${randomUUID()}`, binding.staff_ref, binding.staff_ref, binding.version, binding.version,
+          'IDENTITY_VERIFIED', null, evidence, 'Verified provider assertion', clock(), principal.expiresAt],
+        [`UPDATE staff_bindings SET verification = 'VERIFIED', identity_evidence = ?, version = version + 1
+          WHERE staff_ref = ? AND version = ?`, evidence, binding.staff_ref, binding.version],
+      ]);
+    } catch (error) {
+      if (error.code !== 'BINDING_CHANGED') throw error;
+    }
+  }
+
+  async function forPrincipal(principal) {
+    if (principal.type !== 'human') throw new StaffError(403, 'INTERACTIVE_HUMAN_REQUIRED', 'This application requires a bound human identity.');
+    const rows = await store.all(`${ACTIVE_GRANTS} WHERE b.issuer = ? AND b.subject = ? AND b.principal_type = 'human'`,
+      principal.issuer, principal.subject);
+    if (!rows.length || rows[0].state !== 'ACTIVE' || rows[0].verification !== 'VERIFIED') {
+      throw new StaffError(403, 'STAFF_BINDING_REQUIRED', 'This authenticated identity has no active staff binding.');
+    }
+    const operations = new Map(rows.filter((r) => r.grant_state === 'ACTIVE').map((r) =>
+      [r.operation, { version: r.grant_version, scope: r.record_scope, decision_evidence: r.decision_evidence }]));
+    const actor = {
+      id: rows[0].id, label: rows[0].label, version: rows[0].version, expiresAt: principal.expiresAt,
+      scope: operations.get('case')?.scope, operations, evidence: ['reopen', 'safety-disposition']
+        .some((operation) => operations.get(operation)?.decision_evidence),
+    };
+    const directory = await store.all(`SELECT b.staff_ref AS id, b.role_label AS label,
+      EXISTS(SELECT 1 FROM staff_assignable a WHERE a.staff_ref = b.staff_ref) AS available
+      FROM staff_bindings b ORDER BY b.staff_ref LIMIT 101`);
+    if (directory.length > 100) throw new StaffError(503, 'STAFF_DIRECTORY_LIMIT', 'The isolated staff directory limit was reached.');
+    const names = new Map(directory.map((row) => [row.id, row]));
+    const can = (candidate, operation, record) => candidate === actor && Date.now() < actor.expiresAt * 1000
+      && operations.has(operation) && inScope(operations.get(operation).scope, actor, record);
+    const requireAllowed = (candidate, operation, record) => {
+      if (!can(candidate, operation, record)) throw new StaffError(403, 'STAFF_PERMISSION_DENIED', 'The current staff grant does not permit this operation.');
+    };
+    return {
+      actor, can, requireAllowed,
+      authorityEvidence(candidate, operation, record) {
+        requireAllowed(candidate, operation, record);
+        const evidence = operations.get(operation).decision_evidence;
+        if (!evidence) throw new StaffError(403, 'AUTHORITY_EVIDENCE_REQUIRED', 'Verified decision authority is required for this action.');
+        return evidence;
+      },
+      commandEvidence: (candidate, operation) => candidate === actor ? operations.get(operation)?.decision_evidence : null,
+      decisionAllowed: (candidate, operation) => candidate === actor && !!operations.get(operation)?.decision_evidence,
+      assignees: () => directory.filter(({ available }) => available).map(({ id, label }) => ({ id, label })),
+      unavailable: (id) => !names.get(id)?.available,
+      label: (id) => id ? names.get(id)?.label || 'Unavailable identity' : 'Unassigned',
+    };
+  }
+
+  async function review(auth, after = '') {
+    auth.requireAllowed(auth.actor, 'identity-admin');
+    const bindings = await store.all(`SELECT b.staff_ref AS id,b.role_label AS label,b.principal_type AS type,b.state,b.verification,
+      b.version,b.identity_evidence AS identityEvidence,b.approval_evidence AS approvalEvidence
+      FROM staff_bindings b WHERE b.staff_ref > ? ORDER BY b.staff_ref LIMIT 21`, after);
+    const items = await Promise.all(bindings.slice(0, 20).map(async (binding) => ({
+      ...binding, grants: await store.all(`SELECT operation,record_scope AS scope,state,version,decision_evidence AS decisionEvidence
+        FROM staff_grants WHERE staff_ref = ? ORDER BY operation`, binding.id),
+    })));
+    return { items, next: bindings.length > 20 ? items.at(-1).id : null };
+  }
+
+  async function history(auth, id) {
+    auth.requireAllowed(auth.actor, 'identity-admin');
+    return store.all(`SELECT event_id AS id, actor_ref AS actor, target_version AS priorVersion, action, operation,
+      evidence_ref AS evidence, reason, occurred_at AS at FROM staff_authorization_events
+      WHERE target_ref = ? ORDER BY rowid DESC LIMIT 40`, id);
+  }
+
+  async function administer(auth, target, body) {
+    const { actor } = auth;
+    auth.requireAllowed(actor, 'identity-admin');
+    if (actor.id === target) throw new StaffError(403, 'SELF_ADMINISTRATION_DENIED', 'An identity administrator cannot approve or change their own grants.');
+    const action = administrativeActions.get(body.action);
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!action || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 || !reason || reason.length > 500
+      || Object.keys(body).some((key) => !['action', 'reason', 'expectedVersion', ...(action === 'REVOKE_GRANT' ? ['operation'] : [])].includes(key))
+      || (action === 'REVOKE_GRANT' && (typeof body.operation !== 'string' || !body.operation || body.operation.length > 40))) {
+      throw new StaffError(422, 'AUTHORIZATION_INPUT_INVALID', 'Select an available registry action and supply a reason.');
+    }
+    const evidence = `approval_${randomUUID()}`;
+    const now = clock();
+    const writes = [[EVENT_INSERT, `auth_evt_${randomUUID()}`, actor.id, target, actor.version, body.expectedVersion, action,
+      body.operation || null, evidence, reason, now, actor.expiresAt]];
+    if (action === 'APPROVE') {
+      writes.push([`UPDATE staff_bindings SET state = 'ACTIVE', approval_evidence = ?, version = version + 1 WHERE staff_ref = ?`, evidence, target]);
+      writes.push([`UPDATE staff_grants SET state = 'ACTIVE', version = version + 1 WHERE staff_ref = ? AND state = 'PROPOSED'`, target]);
+    } else if (action === 'REVOKE_GRANT') {
+      writes.push([`UPDATE staff_grants SET state = 'REVOKED', version = version + 1 WHERE staff_ref = ? AND operation = ?`, target, body.operation]);
+    } else {
+      writes.push([`UPDATE staff_bindings SET state = 'REVOKED', version = version + 1 WHERE staff_ref = ?`, target]);
+      writes.push([`UPDATE staff_grants SET state = 'REVOKED', version = version + 1 WHERE staff_ref = ? AND state <> 'REVOKED'`, target]);
+    }
+    await store.batch(writes);
+    return { saved: true };
+  }
+  return { observe, forPrincipal, review, history, administer };
+}
+
+module.exports = { createIdentityRegistry };

@@ -84,4 +84,4 @@ function createStaffAuthorization(mode) {
   };
 }
 
-module.exports = { createStaffAuthorization, ISOLATION, STAFF, StaffError };
+module.exports = { createStaffAuthorization, ISOLATION, STAFF, StaffError, profiles: Object.freeze(profiles) };

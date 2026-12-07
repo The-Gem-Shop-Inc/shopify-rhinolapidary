@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B09B",
+  "reviewedBaseline": "2167a14934cd69aaaf593e4a12d35bd30ccfe216",
+  "status": "LOCAL_D1_SYNTHETIC_ENGINEERING_COMPLETE",
+  "productionReady": false,
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "publishedProductScope": 31,
+  "r3": {
+    "R3-006": "BLOCKED",
+    "R3-007": "BLOCKED_EXTERNAL"
+  },
+  "identity": {
+    "candidate": "CLOUDFLARE_ACCESS",
+    "localVerification": "SIGNED_SYNTHETIC_ASSERTIONS",
+    "liveStaffVerification": "UNVERIFIED",
+    "history": "APPEND_ONLY",
+    "shopifyReadUsers": "ABSENT_ON_AUDITED_INSTALLATION",
+    "historicalAudit": "data/epic-l-policy2-b09a-staff-audit.json",
+    "verifiedOperationalBindings": 0,
+    "operationalGrants": 0
+  },
+  "storage": {
+    "governedOperationsSharedWithB09A": true,
+    "localRuntime": "WORKERD_D1_BINDING",
+    "authorityAndVersionCheckedInBatch": true,
+    "receiptAndCaseUseSameDatabase": true,
+    "migration": "migrations/epic-l-policy2-staff/0005_staff_identity_and_d1.sql"
+  },
+  "acceptance": {
+    "validationCommand": "npm run validate:epic-l-policy2-b09b",
+    "integrationSuite": "scripts/test-epic-l-policy2-b09b.mjs",
+    "browserSuite": "tests/epic-l-policy2-b09b.spec.js",
+    "configuration": "server/epic-l-policy2-staff/wrangler.b09b.jsonc",
+    "candidateMode": "inactive",
+    "hostedProof": "NOT_AUTHORIZED_OR_PERFORMED",
+    "nextProposal": "docs/project/epic-l-policy2-b09c-proposal.md"
+  },
+  "historicalDecisionReceiptChanged": false,
+  "historicalBacklogChanged": false,
+  "b08HostedProofChanged": false,
+  "externalMutations": 0,
+  "newResources": 0,
+  "productionActivations": 0
+}

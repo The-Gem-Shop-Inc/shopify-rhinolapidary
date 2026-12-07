@@ -1,0 +1,41 @@
+'use strict';
+
+const { StaffError } = require('./authorization');
+
+const COMMAND_COLUMNS = 'command_id,case_reference,actor_reference,fingerprint,expected_version,committed_version,operation,committed_at';
+
+function databaseError(error) {
+  const message = String(error?.message || '');
+  if (message.includes('B09B_AUTHORIZATION_CHANGED')) return new StaffError(403, 'AUTHORIZATION_CHANGED', 'Staff authority changed before this operation could commit.');
+  if (message.includes('B09B_CASE_CHANGED')) return new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed before the action could be saved.');
+  if (message.includes('B09B_ASSIGNEE_CHANGED')) return new StaffError(409, 'ASSIGNEE_UNAVAILABLE', 'The replacement staff identity is no longer eligible.');
+  if (message.includes('B09B_BINDING_CHANGED')) return new StaffError(409, 'BINDING_CHANGED', 'The identity or grant changed. Reload the registry.');
+  return error;
+}
+
+function createD1StaffStore(db, executeBatch = (statements) => db.batch(statements)) {
+  const bind = (query, ...params) => db.prepare(query).bind(...params);
+  async function batch(writes) {
+    try {
+      return await executeBatch(writes.map(([query, ...params]) => bind(query, ...params)));
+    } catch (error) {
+      throw databaseError(error);
+    }
+  }
+  return {
+    persistentIdentity: true,
+    get: (query, ...params) => bind(query, ...params).first(),
+    all: async (query, ...params) => (await bind(query, ...params).all()).results,
+    batch,
+    async commit({ command, updates, actor, operation, assignee }) {
+      const grant = actor.operations.get(operation);
+      await batch([[
+        `INSERT INTO staff_commands (${COMMAND_COLUMNS},binding_version,grant_version,session_expires,assignee_reference,authority_evidence)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        ...command, actor.version, grant.version, actor.expiresAt, assignee, grant.decision_evidence,
+      ], ...updates]);
+    },
+  };
+}
+
+module.exports = { createD1StaffStore };

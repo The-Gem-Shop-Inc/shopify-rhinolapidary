@@ -30,6 +30,23 @@ function transaction(sql, operation) {
   }
 }
 
+function createSQLiteStaffStore(sql, beforeCommit = () => {}) {
+  return {
+    get: (query, ...params) => sql.prepare(query).get(...params),
+    all: (query, ...params) => sql.prepare(query).all(...params),
+    commit({ command, updates }) {
+      return transaction(sql, () => {
+        sql.prepare('INSERT INTO staff_commands VALUES (?,?,?,?,?,?,?,?)').run(...command);
+        for (const [index, [query, ...params]] of updates.entries()) {
+          const { changes } = sql.prepare(query).run(...params);
+          if (index === 0 && changes !== 1) throw new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed before the action could be saved.');
+        }
+        beforeCommit();
+      });
+    },
+  };
+}
+
 function migration(sql) {
   if (sql.prepare('PRAGMA user_version').get().user_version === migrations.length) return;
   transaction(sql, () => {
@@ -88,7 +105,7 @@ async function writeFixtures(sql, clock) {
   const { createStaffWorkspace } = require('./workspace');
   const authorization = createStaffAuthorization(ISOLATION);
   const seedActor = authorization.authenticate(authorization.issue(STAFF.dispatch));
-  const staff = createStaffWorkspace({ sql, authorization, clock });
+  const staff = createStaffWorkspace({ store: createSQLiteStaffStore(sql), authorization, clock });
   const intake = new D1IntakeStore(sqliteIntakeBinding(sql), {
     clock, tokenSecret: randomUUID() + randomUUID(),
   });
@@ -144,7 +161,7 @@ async function writeFixtures(sql, clock) {
       VALUES (?,?,?,'SYNTHETIC_STAFF_FIXTURE_LOADED',?,?)`)
       .run(`evt_${randomUUID()}`, result.receipt.receiptId, result.item.targetReference, clock(),
         JSON.stringify({ fixture: true, state, ownerReference: owner, simulatedWarningConfirmation: name === 'safety-exercise' }));
-    if (name === 'assigned') staff.mutate(seedActor, result.item.targetReference, {
+    if (name === 'assigned') await staff.mutate(seedActor, result.item.targetReference, {
       operation: 'acknowledge', expectedVersion: record.version, commandId: randomUUID(),
     });
   }
@@ -179,4 +196,4 @@ async function openStaffDatabase({ mode, directory, clock = () => new Date().toI
   }
 }
 
-module.exports = { openStaffDatabase, transaction };
+module.exports = { openStaffDatabase, createSQLiteStaffStore };

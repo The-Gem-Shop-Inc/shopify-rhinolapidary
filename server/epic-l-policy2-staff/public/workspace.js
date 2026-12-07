@@ -8,7 +8,7 @@ const notice = $('#notice');
 const error = $('#error');
 const panel = $('#workspace');
 const labels = {
-  cases: 'Cases', registrations: 'Registrations', recovery: 'Recovery',
+  cases: 'Cases', registrations: 'Registrations', recovery: 'Recovery', identities: 'Identity registry',
   assign: 'Assign case', note: 'Add private note', evidence: 'Record evidence reference',
   acknowledge: 'Record acknowledgement', transition: 'Change case state', reopen: 'Reopen case',
   'safety-interrupt': 'Apply safety hold', 'safety-disposition': 'Record safety disposition',
@@ -24,6 +24,13 @@ let pendingCommand = null;
 let requestVersion = 0;
 let sessionVersion = 0;
 let detailVersion = 0;
+let localSelection = true;
+
+function permittedAreas(profile) {
+  return profile ? {
+    cases: profile.cases !== false, registrations: profile.registration, recovery: profile.recovery, identities: profile.registry,
+  } : {};
+}
 
 function element(tag, text = '', className = '') {
   const node = document.createElement(tag);
@@ -78,24 +85,27 @@ function updateSession(value) {
   selected = null;
   cursors = [''];
   pendingCommand = null;
-  activeArea = 'cases';
+  const available = Object.entries(permittedAreas(actor)).find(([, allowed]) => allowed)?.[0];
+  activeArea = available || 'cases';
   requestVersion++;
   sessionVersion++;
   detailVersion++;
   records.replaceChildren();
-  $('#sections').hidden = !actor;
-  $('#sign-out').hidden = !actor;
-  panel.hidden = !actor;
+  const hasWorkspace = !!available;
+  $('#sections').hidden = !hasWorkspace;
+  $('#sign-out').hidden = !actor || !localSelection;
+  panel.hidden = !hasWorkspace;
   $('#access-summary').textContent = actor
-    ? `${actor.label} · ${{ all: 'Workspace case access', assigned: 'Assigned cases only', safety: 'Private safety queue only' }[actor.scope]}`
+    ? `${actor.label} · ${actor.registry ? 'Identity administration' : { all: 'Workspace case access', assigned: 'Assigned cases only', safety: 'Private safety queue only' }[actor.scope] || 'No active case grant'}`
     : 'Choose a synthetic identity to open the workspace.';
   detail.replaceChildren(element('p', 'Select a record to see its details.', 'empty'));
   clearError();
-  if (actor) return loadList();
+  if (hasWorkspace) return loadList();
 }
 function updateNavigation() {
+  const visible = permittedAreas(actor);
   for (const tab of document.querySelectorAll('[data-area]')) {
-    tab.hidden = tab.dataset.area !== 'cases' && !actor[tab.dataset.area === 'registrations' ? 'registration' : 'recovery'];
+    tab.hidden = !visible[tab.dataset.area];
     if (tab.dataset.area === activeArea) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
@@ -106,7 +116,7 @@ function recordRows(items) {
   records.replaceChildren();
   for (const record of items) {
     const li = element('li');
-    const title = activeArea === 'cases' ? record.title : activeArea === 'registrations' ? record.machine
+    const title = activeArea === 'cases' ? record.title : activeArea === 'registrations' ? record.machine : activeArea === 'identities' ? record.label
       : record.attention ? 'Failed receipt · Staff attention' : `${label(record.kind)} receipt`;
     const row = button('', () => openRecord(record), false);
     row.className = 'record';
@@ -114,6 +124,8 @@ function recordRows(items) {
     row.setAttribute('aria-pressed', String(selected === record.id));
     row.append(element('strong', title));
     if (record.safetyHold) row.append(element('span', 'Private safety hold', 'status safety'));
+    if (record.unavailableOwner) row.append(element('span', 'Reassignment needed', 'status safety'));
+    if (record.attention && !record.safetyHold && activeArea === 'cases') row.append(element('span', 'Requires attention', 'status'));
     row.append(element('span', activeArea === 'cases' ? `${label(record.state)} · ${record.owner}`
       : activeArea === 'recovery' ? `${label(record.state)} · ${record.attempts} attempts` : label(record.state), 'meta'));
     if (activeArea === 'cases') row.append(element('span', `${record.machine} · ${date(record.lastActivity)}`, 'meta'));
@@ -272,6 +284,67 @@ function renderRecovery(record) {
   ]), element('p', record.attention ? 'The processing ceiling was reached. A staff investigation is required.' : 'The intake service owns processing and recovery.', 'blocked'),
   element('h3', 'Processing attempt history'), attempts);
 }
+function renderIdentity(record, events) {
+  const overview = facts([
+    ['Binding state', label(record.state)], ['Verification', label(record.verification)], ['Principal type', label(record.type)],
+    ['Binding version', record.version], ['Identity evidence', record.identityEvidence], ['Approval evidence', record.approvalEvidence],
+  ]);
+  const grants = element('ul', '', 'timeline');
+  for (const grant of record.grants) {
+    grants.append(element('li', `${label(grant.operation)} · ${label(grant.scope)} scope · ${label(grant.state)} · v${grant.version}`));
+  }
+  if (!record.grants.length) grants.append(element('li', 'No proposed or active grants.', 'empty'));
+  detail.replaceChildren(element('h2', record.label), overview, element('h3', 'Operation grants'), grants);
+  if (record.id !== actor.id && record.type === 'human' && record.state !== 'REVOKED') {
+    const form = element('form', '', 'action-form');
+    const action = element('select');
+    const all = [{ id: 'revoke-binding', label: 'Revoke binding' }];
+    if (record.state === 'PENDING' && record.verification === 'VERIFIED') all.unshift({ id: 'approve', label: 'Approve verified binding' });
+    const active = record.grants.filter((item) => item.state === 'ACTIVE');
+    if (active.length) all.unshift({ id: 'revoke-grant', label: 'Revoke individual grant' });
+    optionList(action, all, 'Choose an identity action');
+    action.required = true;
+    field(form, 'Identity action', action, 'action');
+    const grant = element('select');
+    optionList(grant, active.map(({ operation }) => ({ id: operation, label: label(operation) })), 'Choose a grant');
+    const grantField = field(form, 'Grant to revoke', grant, 'operation');
+    grantField.hidden = true;
+    grant.disabled = true;
+    action.addEventListener('change', () => {
+      grantField.hidden = action.value !== 'revoke-grant';
+      grant.required = !grantField.hidden;
+      grant.disabled = grantField.hidden;
+    });
+    const reason = element('textarea');
+    reason.required = true;
+    reason.maxLength = 500;
+    field(form, 'Approval or revocation reason', reason, 'reason');
+    const save = element('button', 'Save identity action');
+    save.type = 'submit';
+    form.append(save);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearError();
+      const currentSession = sessionVersion;
+      save.disabled = true;
+      try {
+        await api(`/api/identities/${record.id}/actions`, { ...Object.fromEntries(new FormData(form)), expectedVersion: record.version });
+        if (sessionVersion !== currentSession || activeArea !== 'identities' || selected !== record.id) return;
+        await loadList();
+        const query = new URLSearchParams({ after: cursors.at(-1) });
+        const updated = (await api(`/api/identities?${query}`)).items.find(({ id }) => id === record.id);
+        if (updated) await openRecord(updated, true);
+        notice.textContent = 'Identity action saved';
+      } catch (failure) {
+        if (sessionVersion === currentSession) showError(failure);
+      } finally { save.disabled = false; }
+    });
+    detail.append(element('h3', 'Identity actions'), form);
+  }
+  detail.append(element('h3', 'Authorization history'), history(events.slice().reverse().map((event) => ({
+    ...event, type: event.action, text: [event.reason, event.evidence].filter(Boolean).join(' · '),
+  }))));
+}
 async function openRecord(row, refresh = false) {
   if (!refresh) pendingCommand = null;
   selected = row.id;
@@ -284,6 +357,7 @@ async function openRecord(row, refresh = false) {
     if (version !== detailVersion) return;
     if (area === 'cases') renderCase(record);
     else if (area === 'registrations') renderRegistration(record);
+    else if (area === 'identities') renderIdentity(row, record);
     else renderRecovery(record);
     for (const item of records.querySelectorAll('.record')) item.setAttribute('aria-pressed', String(item.dataset.record === row.id));
     focusHeading();
@@ -296,6 +370,7 @@ $('#identity-form').addEventListener('submit', async (event) => {
     const result = await api('/api/session', { identity: $('#identity').value });
     notice.textContent = '';
     await updateSession(result.actor);
+    if (result.message) showError(new Error(result.message));
   } catch (failure) { showError(failure); }
 });
 $('#sign-out').addEventListener('click', async () => {
@@ -317,9 +392,15 @@ $('#sections').addEventListener('click', (event) => {
 });
 filters.addEventListener('submit', (event) => { event.preventDefault(); cursors = ['']; loadList(); });
 $('#previous').addEventListener('click', () => { if (cursors.length > 1) { cursors.pop(); loadList(); } });
-api('/api/session').then(({ actor: current, choices, states, categories }) => {
+api('/api/session').then(({ actor: current, choices, states, categories, local, message }) => {
+  localSelection = local !== false;
+  $('#identity-form').hidden = !localSelection;
+  if (!localSelection) $('.boundary').textContent = 'Isolated staff proof · Use synthetic records and observations only.';
+  filters.elements.assignment.querySelector('[value=unavailable]').hidden = local === undefined;
   optionList($('#identity'), choices, 'Choose a fixture');
   optionList(filters.elements.state, states.map((id) => ({ id, label: label(id) })), 'All states');
   optionList(filters.elements.category, categories.map((id) => ({ id, label: label(id) })), 'All categories');
-  return updateSession(current);
+  const updated = updateSession(current);
+  if (message) showError(new Error(message));
+  return updated;
 }).catch(showError);

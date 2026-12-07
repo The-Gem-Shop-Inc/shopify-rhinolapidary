@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rhino-policy2-staff-candidate",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "vars": {
+    "STAFF_MODE": "inactive",
+    "STAFF_ISSUER": "",
+    "STAFF_AUDIENCE": "",
+    "STAFF_ORIGIN": ""
+  },
+  "d1_databases": [{
+    "binding": "STAFF_DB",
+    "database_name": "rhino-policy2-staff-unbound",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
+}

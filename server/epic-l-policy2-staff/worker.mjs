@@ -1,0 +1,157 @@
+import intake from '../epic-l-policy2-intake/worker.mjs';
+import requestBody from '../epic-l-policy2-intake/request-body.js';
+import authentication from './authorization.js';
+import provider from './provider.js';
+import registry from './identity-registry.js';
+import persistence from './d1-administration.js';
+import services from './workspace.js';
+import localIdentity from './synthetic-identity.js';
+
+const { StaffError } = authentication;
+const { createStaffProvider } = provider;
+const { createIdentityRegistry } = registry;
+const { createD1StaffStore } = persistence;
+const { createStaffWorkspace, states, categories } = services;
+const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, signFixture } = localIdentity;
+const localCookie = 'b09b_staff_fixture';
+const assets = new Set(['/', '/workspace.js', '/styles.css']);
+const intakeRoutes = /^\/v1\/(catalog|intake\/(registration|support)|receipts\/rcpt_[a-zA-Z0-9_-]{8,80})$/;
+const referenceFormat = /^[a-z]+_[A-Za-z0-9_-]{8,80}$/;
+const baseHeaders = {
+  'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+};
+
+function json(value, status = 200, headers = {}) {
+  return Response.json(value, { status, headers: { ...baseHeaders, ...headers } });
+}
+function cookie(value, age) {
+  return `${localCookie}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}`;
+}
+function tokenFrom(request, local) {
+  const assertion = request.headers.get('Cf-Access-Jwt-Assertion');
+  if (assertion || !local) return assertion;
+  return request.headers.get('Cookie')?.split(/;\s*/).find((entry) => entry.startsWith(`${localCookie}=`))?.slice(localCookie.length + 1);
+}
+function session(auth) {
+  const { actor } = auth;
+  return {
+    id: actor.id, label: actor.label, scope: actor.scope, cases: auth.can(actor, 'case'), registry: auth.can(actor, 'identity-admin'),
+    registration: auth.can(actor, 'registration'), recovery: auth.can(actor, 'recovery'),
+  };
+}
+async function readBody(request) {
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') throw new StaffError(415, 'JSON_REQUIRED', 'A JSON request is required.');
+  const body = await requestBody.readBoundedJson(request, 12_288);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new StaffError(400, 'INVALID_BODY', 'A JSON object is required.');
+  return body;
+}
+function syntheticIntake(env, origin) {
+  return {
+    INTAKE_DB: env.STAFF_DB, SERVICE_ENABLED: 'true', EXECUTION_MODE: 'isolated-synthetic',
+    ENVIRONMENT_ID: 'epic-l-policy2-intake-local', ALLOWED_ORIGINS: origin,
+    TURNSTILE_MODE: 'synthetic', TURNSTILE_EXPECTED_ACTIONS: 'private_registration,private_support',
+    TURNSTILE_EXPECTED_HOSTNAMES: '127.0.0.1', RECEIPT_SIGNING_SECRET: env.LOCAL_RECEIPT_KEY, ATTACHMENTS_ENABLED: 'false',
+  };
+}
+function routeAccess(request, url, env) {
+  const local = env.STAFF_MODE === LOCAL_MODE && url.protocol === 'http:' && url.hostname === '127.0.0.1'
+    && env.LOCAL_FIXTURE_KEY && env.LOCAL_PUBLIC_JWK && env.LOCAL_RECEIPT_KEY;
+  const hosted = env.STAFF_MODE === 'hosted-synthetic-staff-proof' && url.protocol === 'https:'
+    && url.origin === env.STAFF_ORIGIN && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
+  if (!local && !hosted) throw new StaffError(403, 'STAFF_WORKSPACE_DISABLED', 'This staff workspace is inactive.');
+  const origin = request.headers.get('Origin');
+  if ((origin && origin !== url.origin) || (request.method === 'POST' && origin !== url.origin)
+    || request.headers.get('Sec-Fetch-Site') === 'cross-site') throw new StaffError(403, 'ORIGIN_DENIED', 'Use the exact workspace origin.');
+  return !!local;
+}
+
+export function createStaffWorker({ executeCaseBatch } = {}) {
+  return {
+    async fetch(request, env) {
+      try {
+        const url = new URL(request.url);
+        const local = routeAccess(request, url, env);
+        const store = createD1StaffStore(env.STAFF_DB,
+          executeCaseBatch ? (statements) => executeCaseBatch(env, request, statements) : undefined);
+        const guard = await store.get('SELECT purpose FROM staff_workspace_guard WHERE singleton = 1');
+        if (guard?.purpose !== (local ? 'LOCAL_SYNTHETIC' : 'HOSTED_SYNTHETIC')) throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff database is outside the approved proof scope.');
+        if (local && url.pathname === '/health' && request.method === 'GET') return json({ mode: LOCAL_MODE });
+        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin));
+        const verify = createStaffProvider(local ? {
+          issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
+          fetchKeys: async () => Response.json({ keys: [JSON.parse(env.LOCAL_PUBLIC_JWK)] }),
+        } : {
+          issuer: env.STAFF_ISSUER, audience: env.STAFF_AUDIENCE,
+          fetchKeys: (url, options) => fetch(url, { ...options, redirect: 'error' }),
+        });
+        const identities = createIdentityRegistry(store);
+        const token = tokenFrom(request, local);
+        const { pathname } = url;
+        const choices = local ? fixtures.map(({ id, label }) => ({ id, label })) : [];
+        if (request.method === 'GET' && assets.has(pathname)) {
+          if (!local) await identities.forPrincipal(await verify(token));
+          const asset = await env.ASSETS.fetch(request);
+          const headers = new Headers(asset.headers);
+          for (const [name, value] of Object.entries(baseHeaders)) headers.set(name, value);
+          return new Response(asset.body, { status: asset.status, headers });
+        }
+        if (local && pathname === '/api/session' && request.method === 'POST') {
+          const body = await readBody(request);
+          if (Object.keys(body).length !== 1 || !choices.some(({ id }) => id === body.identity)) {
+            throw new StaffError(400, 'FIXTURE_UNKNOWN', 'Choose a known local fixture.');
+          }
+          const assertion = await signFixture(JSON.parse(env.LOCAL_FIXTURE_KEY), body.identity);
+          const principal = await verify(assertion);
+          await identities.observe(principal);
+          try {
+            return json({ actor: session(await identities.forPrincipal(principal)) }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
+          } catch (error) {
+            if (error.status !== 403) throw error;
+            return json({ actor: null, message: error.message }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
+          }
+        }
+        if (local && pathname === '/api/sign-out' && request.method === 'POST') return json({ signedOut: true }, 200, { 'Set-Cookie': cookie('', 0) });
+        if (pathname === '/api/session' && request.method === 'GET') {
+          if (local && !token) return json({ actor: null, choices, states, categories, local });
+          try {
+            return json({ actor: session(await identities.forPrincipal(await verify(token))), choices, states, categories, local });
+          } catch (error) {
+            if (!local || ![401, 403].includes(error.status)) throw error;
+            return json({ actor: null, choices, states, categories, local, message: error.message });
+          }
+        }
+        const auth = await identities.forPrincipal(await verify(token));
+        const { actor } = auth;
+        const workspace = createStaffWorkspace({ store, authorization: auth });
+        const [, api, area, reference, action, ...extra] = pathname.split('/');
+        if (api === 'api' && !extra.length && (!reference || referenceFormat.test(reference))) {
+          if (area === 'identities') {
+            if (request.method === 'GET' && !action) return json(reference
+              ? await identities.history(auth, reference)
+              : await identities.review(auth, url.searchParams.get('after') || ''));
+            if (request.method === 'POST' && reference && action === 'actions') {
+              return json(await identities.administer(auth, reference, await readBody(request)));
+            }
+          }
+          if (request.method === 'GET' && !action) {
+            if (area === 'cases') return json(await (reference ? workspace.detail(actor, reference, url.searchParams) : workspace.listCases(actor, url.searchParams)));
+            if (area === 'registrations') return json(await (reference ? workspace.registration(actor, reference) : workspace.registrations(actor, url.searchParams)));
+            if (area === 'recovery' && !reference) return json(await workspace.recovery(actor, url.searchParams));
+          }
+          if (request.method === 'POST' && area === 'cases' && reference && action === 'commands') {
+            return json(await workspace.mutate(actor, reference, await readBody(request)));
+          }
+        }
+        throw new StaffError(404, 'WORKSPACE_ROUTE_NOT_FOUND', 'This workspace route is unavailable.');
+      } catch (error) {
+        const status = error.status || (error.name === 'AuthorizationError' ? 403 : error.name === 'ConflictError' ? 409
+          : ['ValidationError', 'TransitionError'].includes(error.name) ? 422 : 500);
+        return json({ error: { code: status === 500 ? 'WORKSPACE_UNAVAILABLE' : error.code,
+          message: status === 500 ? 'The workspace could not save or read the record.' : error.message } }, status);
+      }
+    },
+  };
+}
+
+export default createStaffWorker();

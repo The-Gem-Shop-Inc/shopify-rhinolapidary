@@ -45,7 +45,8 @@ for (const identity of audit.identities) {
   assert.deepEqual(identity.grantedWorkspaceOperations, []);
   assert.ok(identity.excludedOperations.length && identity.fallback && identity.approvalOwner && identity.offboarding);
 }
-assert.deepEqual(successor.continuations.map(({ itemId, operationalStatus }) => [itemId, operationalStatus]), [
+assert.deepEqual(successor.continuations.filter(({ batchId }) => batchId === 'EPIC-L-POLICY2-B09A')
+  .map(({ itemId, operationalStatus }) => [itemId, operationalStatus]), [
   ['R3-006', 'BLOCKED'], ['R3-007', 'BLOCKED_EXTERNAL'],
 ]);
 assert.equal(successor.m1OperationallyReady, false);

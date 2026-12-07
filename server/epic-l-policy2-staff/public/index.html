@@ -27,15 +27,16 @@
       <button type="button" data-area="cases">Cases</button>
       <button type="button" data-area="registrations">Registrations</button>
       <button type="button" data-area="recovery">Recovery</button>
+      <button type="button" data-area="identities" hidden>Identity registry</button>
     </nav>
     <div id="workspace" class="workspace" hidden>
       <section class="list-panel" aria-labelledby="records-heading">
         <h2 id="records-heading">Cases</h2>
         <form id="filters" class="filters">
-          <label class="search">Search cases <input name="search" type="search" placeholder="Title, category, or case reference"></label>
+          <label class="search">Search cases <input name="search" type="search" placeholder="Machine, category, or case reference"></label>
           <label>State <select name="state"></select></label>
           <label>Category <select name="category"></select></label>
-          <label>Assignment <select name="assignment"><option value="">All cases</option><option value="assigned">Assigned</option><option value="unassigned">Unassigned</option></select></label>
+          <label>Assignment <select name="assignment"><option value="">All cases</option><option value="assigned">Assigned</option><option value="unassigned">Unassigned</option><option value="unavailable" hidden>Unavailable assignee</option></select></label>
           <label class="check"><input type="checkbox" name="attention" value="true"> Requires attention</label>
           <button type="submit" class="secondary">Apply filters</button>
         </form>

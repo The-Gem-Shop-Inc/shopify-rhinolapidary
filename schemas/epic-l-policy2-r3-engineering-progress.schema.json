@@ -40,17 +40,41 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
+      "maxItems": 4,
+      "uniqueItems": true,
       "items": {
         "type": "object",
         "required": ["itemId", "batchId", "engineeringStatus", "operationalStatus", "evidence"],
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007"] },
-          "batchId": { "const": "EPIC-L-POLICY2-B09A" },
-          "engineeringStatus": { "enum": ["DURABLE_LOCAL_SYNTHETIC_STAFF_ADMINISTRATION", "READ_ONLY_APP_SCOPE_AND_INFRASTRUCTURE_AUDIT_RECORDED"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B"] },
+          "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
-          "evidence": { "enum": ["data/epic-l-policy2-b09a-progress.json", "data/epic-l-policy2-b09a-staff-audit.json"] }
-        }
+          "evidence": { "type": "string" }
+        },
+        "oneOf": [
+          { "properties": {
+            "itemId": { "const": "R3-006" }, "batchId": { "const": "EPIC-L-POLICY2-B09A" },
+            "engineeringStatus": { "const": "DURABLE_LOCAL_SYNTHETIC_STAFF_ADMINISTRATION" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b09a-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09A" },
+            "engineeringStatus": { "const": "READ_ONLY_APP_SCOPE_AND_INFRASTRUCTURE_AUDIT_RECORDED" },
+            "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09a-staff-audit.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-006" }, "batchId": { "const": "EPIC-L-POLICY2-B09B" },
+            "engineeringStatus": { "const": "ATOMIC_STAFF_ADMINISTRATION_PROVEN_IN_LOCAL_D1" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b09b-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09B" },
+            "engineeringStatus": { "const": "VERIFIED_PROVIDER_AND_PERSISTENT_GRANTS_PROVEN_SYNTHETIC_ONLY" },
+            "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09b-progress.json" }
+          } }
+        ]
       }
     },
     "pbiStatus": { "type": "object", "required": ["L-PBI-014", "L-PBI-009", "L-PBI-007"], "additionalProperties": { "type": "string" } },

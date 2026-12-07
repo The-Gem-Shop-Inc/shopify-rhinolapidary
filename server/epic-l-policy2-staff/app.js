@@ -5,6 +5,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { createStaffAuthorization, StaffError, ISOLATION } = require('./authorization');
 const { createStaffWorkspace, states, categories } = require('./workspace');
+const { createSQLiteStaffStore } = require('./database');
 
 const COOKIE_NAME = 'b09a_staff_session';
 const publicFiles = new Map([
@@ -49,7 +50,7 @@ function actorSummary(actor, auth) {
 
 function createStaffServer({ mode, sql, clock, beforeCommit }) {
   const auth = createStaffAuthorization(mode);
-  const workspace = createStaffWorkspace({ sql, authorization: auth, clock, beforeCommit });
+  const workspace = createStaffWorkspace({ store: createSQLiteStaffStore(sql, beforeCommit), authorization: auth, clock });
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -96,12 +97,12 @@ function createStaffServer({ mode, sql, clock, beforeCommit }) {
       const [, api, area, reference, action, ...extra] = url.pathname.split('/');
       if (api === 'api' && !extra.length && (!reference || exactReference.test(reference))) {
         if (req.method === 'GET' && !action) {
-          if (area === 'cases') return reply(res, 200, reference ? workspace.detail(actor, reference, url.searchParams) : workspace.listCases(actor, url.searchParams));
-          if (area === 'registrations') return reply(res, 200, reference ? workspace.registration(actor, reference) : workspace.registrations(actor, url.searchParams));
-          if (area === 'recovery' && !reference) return reply(res, 200, workspace.recovery(actor, url.searchParams));
+          if (area === 'cases') return reply(res, 200, await (reference ? workspace.detail(actor, reference, url.searchParams) : workspace.listCases(actor, url.searchParams)));
+          if (area === 'registrations') return reply(res, 200, await (reference ? workspace.registration(actor, reference) : workspace.registrations(actor, url.searchParams)));
+          if (area === 'recovery' && !reference) return reply(res, 200, await workspace.recovery(actor, url.searchParams));
         }
         if (req.method === 'POST' && area === 'cases' && reference && action === 'commands') {
-          return reply(res, 200, workspace.mutate(actor, reference, await readBody(req)));
+          return reply(res, 200, await workspace.mutate(actor, reference, await readBody(req)));
         }
       }
       throw new StaffError(404, 'WORKSPACE_ROUTE_NOT_FOUND', 'This workspace route is unavailable.');
