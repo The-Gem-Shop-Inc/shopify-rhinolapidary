@@ -1,0 +1,242 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B08B-3E",
+  "evidenceDate": "2026-12-07",
+  "status": "HOSTED_SUBMISSIONS_VERIFIED_TECHNICAL_BROWSER_CHECKS_PENDING",
+  "baselineCommit": "52d77648b7b74bbd560f6793ad5aa4ac77221832",
+  "billing": {
+    "plan": "Workers Paid",
+    "status": "Active",
+    "baseMonthlyUsd": 5,
+    "renewalDate": "2027-01-01",
+    "evidence": "Product Owner attestation"
+  },
+  "environment": {
+    "accountId": "5730081da21c60a5171a41dc792371cd",
+    "worker": "rhino-policy2-intake-proof",
+    "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+    "d1Id": "b9b9865d-d573-471e-9f6f-7a0ef3c57386",
+    "queue": "rhino-policy2-intake-recovery-proof",
+    "queueId": "73a54b6c7edd474087b19d5d0345f5e0",
+    "queueDelivery": "resumed",
+    "versionId": "f3f1af00-7812-4129-87a6-715821ede37f",
+    "deploymentId": "c101b108-5383-47e6-af1f-097cbe1c978c",
+    "trafficPercent": 100,
+    "cpuCeilingMs": 100,
+    "ordinaryCpuTargetMs": 40,
+    "subrequestLimit": 50,
+    "traceSampling": 0.05,
+    "schedule": "*/5 * * * *",
+    "unauthenticatedAccess": {
+      "pageStatus": 302,
+      "receiptStatus": 302,
+      "redirect": "Cloudflare Access sign-in"
+    }
+  },
+  "correlation": {
+    "redemptions": "D1 records successful Siteverify action and hostname. The receipt foreign key is null. Each redemption was matched by action and timestamp, 42–45 ms before receipt creation.",
+    "invocations": "Proof Worker Analytics single-invocation UTC-second buckets were matched by time and D1 phase on the active deployment. Browser status and response wording were not supplied.",
+    "dispatch": "D1 records enqueue acknowledgement shortly after receipt creation and before the processing claim. The times fall outside the scheduled dispatch samples."
+  },
+  "submissions": [
+    {
+      "scenario": "Single-machine registration",
+      "receiptId": "rcpt_fb500024c1444183996a351edccdec7a",
+      "siteverify": {
+        "redeemedAt": "2026-12-07T14:28:48.119Z",
+        "action": "private_registration",
+        "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "redemptionBeforeReceiptMs": 43
+      },
+      "receivedAt": "2026-12-07T14:28:48.162Z",
+      "dispatchAcknowledgedAt": "2026-12-07T14:28:49.570Z",
+      "claimedAt": "2026-12-07T14:28:50.472Z",
+      "completedAt": "2026-12-07T14:28:50.595Z",
+      "receiptToDispatchAcknowledgementMs": 1408,
+      "dispatchAcknowledgementToClaimMs": 902,
+      "receiptToCompletionMs": 2433,
+      "state": "COMPLETED",
+      "attemptCount": 1,
+      "commandId": "cmd_e67294bccaf8474eb19292856f3ba331",
+      "targetCommands": [
+        "cmd_e67294bccaf8474eb19292856f3ba331:registration:1"
+      ],
+      "registrations": 1,
+      "cases": 0,
+      "outcome": "RECEIVED_FOR_VERIFICATION",
+      "safety": null,
+      "productionAuthority": false,
+      "http": {
+        "invocationSecond": "2026-12-07T14:28:47Z",
+        "cpuMs": 11.473,
+        "wallMs": 2100.837,
+        "outcome": "success",
+        "bucketCount": 1
+      },
+      "consumer": {
+        "invocationSecond": "2026-12-07T14:28:50Z",
+        "cpuMs": 12.039,
+        "wallMs": 387.988,
+        "outcome": "success",
+        "bucketCount": 1
+      }
+    },
+    {
+      "scenario": "Multiple-machine registration",
+      "receiptId": "rcpt_0997dec7159b4cd083ad41c07062d6e3",
+      "siteverify": {
+        "redeemedAt": "2026-12-07T14:34:03.171Z",
+        "action": "private_registration",
+        "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "redemptionBeforeReceiptMs": 45
+      },
+      "receivedAt": "2026-12-07T14:34:03.216Z",
+      "dispatchAcknowledgedAt": "2026-12-07T14:34:03.570Z",
+      "claimedAt": "2026-12-07T14:34:06.198Z",
+      "completedAt": "2026-12-07T14:34:06.305Z",
+      "receiptToDispatchAcknowledgementMs": 354,
+      "dispatchAcknowledgementToClaimMs": 2628,
+      "receiptToCompletionMs": 3089,
+      "state": "COMPLETED",
+      "attemptCount": 1,
+      "commandId": "cmd_57599a136b42421b840567b403581df9",
+      "targetCommands": [
+        "cmd_57599a136b42421b840567b403581df9:registration:1",
+        "cmd_57599a136b42421b840567b403581df9:registration:2"
+      ],
+      "registrations": 2,
+      "cases": 0,
+      "outcome": "RECEIVED_FOR_VERIFICATION",
+      "safety": null,
+      "productionAuthority": false,
+      "http": {
+        "invocationSecond": "2026-12-07T14:34:02Z",
+        "cpuMs": 11.785,
+        "wallMs": 777.62,
+        "outcome": "success",
+        "bucketCount": 1
+      },
+      "consumer": {
+        "invocationSecond": "2026-12-07T14:34:06Z",
+        "cpuMs": 8.276,
+        "wallMs": 343.254,
+        "outcome": "success",
+        "bucketCount": 1
+      }
+    },
+    {
+      "scenario": "Ordinary support",
+      "receiptId": "rcpt_4d8e32b8f4d34d76b81ab863498eebd4",
+      "siteverify": {
+        "redeemedAt": "2026-12-07T14:35:40.093Z",
+        "action": "private_support",
+        "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "redemptionBeforeReceiptMs": 42
+      },
+      "receivedAt": "2026-12-07T14:35:40.135Z",
+      "dispatchAcknowledgedAt": "2026-12-07T14:35:40.420Z",
+      "claimedAt": "2026-12-07T14:35:42.007Z",
+      "completedAt": "2026-12-07T14:35:42.208Z",
+      "receiptToDispatchAcknowledgementMs": 285,
+      "dispatchAcknowledgementToClaimMs": 1587,
+      "receiptToCompletionMs": 2073,
+      "state": "COMPLETED",
+      "attemptCount": 1,
+      "commandId": "cmd_7ff9a358c6a9448ab043aace74fd623d",
+      "targetCommands": [
+        "cmd_7ff9a358c6a9448ab043aace74fd623d:support"
+      ],
+      "registrations": 0,
+      "cases": 1,
+      "outcome": "RECEIVED",
+      "safety": "NO_HAZARD_REPORTED",
+      "productionAuthority": false,
+      "http": {
+        "invocationSecond": "2026-12-07T14:35:39Z",
+        "cpuMs": 10.58,
+        "wallMs": 898.734,
+        "outcome": "success",
+        "bucketCount": 1
+      },
+      "consumer": {
+        "invocationSecond": "2026-12-07T14:35:41Z",
+        "cpuMs": 7.489,
+        "wallMs": 653.148,
+        "outcome": "success",
+        "bucketCount": 1
+      }
+    },
+    {
+      "scenario": "Safety-relevant support",
+      "receiptId": "rcpt_bdaeee06a3844be1b29d120c9546c729",
+      "siteverify": {
+        "redeemedAt": "2026-12-07T14:36:26.711Z",
+        "action": "private_support",
+        "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev",
+        "redemptionBeforeReceiptMs": 45
+      },
+      "receivedAt": "2026-12-07T14:36:26.756Z",
+      "dispatchAcknowledgedAt": "2026-12-07T14:36:27.043Z",
+      "claimedAt": "2026-12-07T14:36:32.451Z",
+      "completedAt": "2026-12-07T14:36:32.670Z",
+      "receiptToDispatchAcknowledgementMs": 287,
+      "dispatchAcknowledgementToClaimMs": 5408,
+      "receiptToCompletionMs": 5914,
+      "state": "COMPLETED",
+      "attemptCount": 1,
+      "commandId": "cmd_421502a5197843d2ae2757290b14636b",
+      "targetCommands": [
+        "cmd_421502a5197843d2ae2757290b14636b:support"
+      ],
+      "registrations": 0,
+      "cases": 1,
+      "outcome": "SAFETY_HOLD",
+      "safety": "PRIVATE_SAFETY_HOLD",
+      "productionAuthority": false,
+      "http": {
+        "invocationSecond": "2026-12-07T14:36:26Z",
+        "cpuMs": 13.752,
+        "wallMs": 817.45,
+        "outcome": "success",
+        "bucketCount": 1
+      },
+      "consumer": {
+        "invocationSecond": "2026-12-07T14:36:32Z",
+        "cpuMs": 20.383,
+        "wallMs": 719.555,
+        "outcome": "success",
+        "bucketCount": 1
+      }
+    }
+  ],
+  "scheduledDiscovery": [
+    {
+      "invocationSecond": "2026-12-07T14:30:55Z",
+      "cpuMs": 5.259,
+      "wallMs": 364.607,
+      "outcome": "success",
+      "bucketCount": 1
+    },
+    {
+      "invocationSecond": "2026-12-07T14:35:55Z",
+      "cpuMs": 2.832,
+      "wallMs": 75.185,
+      "outcome": "success",
+      "bucketCount": 1
+    }
+  ],
+  "remainingHostedChecks": [
+    "Visible durable pending response",
+    "Receipt capability missing, matching, and foreign",
+    "Siteverify invalid, consumed, expired, and wrong-action outcomes",
+    "Widget reset and fresh token replacement",
+    "Stable identity and same durable receipt across a fresh-token retry after simulated response loss",
+    "D1 duplicate check against the harness receipt IDs"
+  ],
+  "boundaries": {
+    "readinessBlockersActive": 8,
+    "r3006": "OPERATIONALLY_BLOCKED",
+    "productionActivations": 0,
+    "externalMutationsInClosure": 0
+  }
+}

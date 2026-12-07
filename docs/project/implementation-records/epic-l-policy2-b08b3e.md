@@ -50,16 +50,38 @@ The sample window ran from deployment at 22:55:17 UTC through 23:07 UTC. Cloudfl
 
 The seven accepted sends, seven first deliveries, and seven acknowledgements imply 21 Queue operations at one operation per action. The 23:09 UTC aggregate query had returned 12 Queue operations, 138 D1 rows read, and 167 rows written since deployment. Queue analytics had yet to account for all seven confirmed deliveries, so the aggregate counts are a collection-time snapshot. D1 storage after processing the fixtures was 544,768 bytes.
 
-The unauthenticated request for an existing synthetic receipt redirected to Access. No newly authenticated browser receipt had arrived by the end of the infrastructure run. Authorized receipt-capability checks, fresh Siteverify lifecycle evidence, durable pending response observation, immediate HTTP dispatch, and HTTP performance therefore remain pending. The proof stays available for the single authorized tester session.
+An unauthenticated request for an existing synthetic receipt redirected to Access during the December 2 infrastructure run.
 
-## Hosted acceptance checklist
+## December 7 authenticated browser results
 
-1. Entitlement attestation, proof deployment, Queue resumption, and synthetic fixture recovery are recorded above.
-2. In one authorized browser session, submit a single-machine registration, a multiple-machine registration, ordinary support, and safety support using synthetic data. Confirm pending receipt wording. For a capability check in that same browser, request `GET /v1/receipts/<id>` first without an Authorization header and then with the matching `Authorization: Receipt <capability>` header from the submission response. Keep the capability in the browser and retain only UTC times, receipt IDs, and status or visible results.
-3. In the same session, exercise invalid, expired, and previously consumed Turnstile tokens, action mismatch, widget reset, and a fresh-token retry for an unchanged submission. Keep tokens entirely inside the authorized browser. Record only sanitized status, action or hostname outcome, and receipt identity correlation. Use Siteverify-backed evidence for each claimed provider result.
-4. Compare fresh HTTP measurements against the target and configured limits. If the candidate fails, pause only this Queue, restore the prior inline Worker, and verify the restored traffic split and Access settings. Leave D1 data and leases intact.
+The Product Owner supplied four receipt IDs and local times. The active version and deployment matched the December 2 proof identities at 100% traffic. Read-only checks reconfirmed 100 ms CPU, 50 subrequests, 5% trace sampling, and active delivery on the existing Queue. Requests to the proof homepage and an existing receipt without an Access session each returned HTTP 302 to Access sign-in. No external configuration changed during closure.
 
-All eight readiness blockers remain active. R3-006 remains operationally blocked. The B08B-3D authenticated success is historical evidence. B08B-3E acceptance requires a fresh hosted session on its verified deployment.
+The authenticated Worker route verifies Access and then validates actual Siteverify success, action, and hostname before writing a D1 redemption and creating a receipt. In each submission window, D1 recorded a successful redemption for the proof hostname and the expected `private_registration` or `private_support` action 42–45 ms before the receipt. The redemption rows have a null receipt reference. Timestamp and action provide the correlation. Each receipt has a dispatch acknowledgement before its single processing attempt and completed outside the scheduled dispatch windows.
+
+| Receipt | Created UTC | D1 result | Receipt to dispatch acknowledgement | Dispatch acknowledgement to claim | Receipt to completion |
+| --- | --- | --- | ---: | ---: | ---: |
+| `rcpt_fb500024c1444183996a351edccdec7a` | 14:28:48.162 | 1 registration, `RECEIVED_FOR_VERIFICATION` | 1,408 ms | 902 ms | 2,433 ms |
+| `rcpt_0997dec7159b4cd083ad41c07062d6e3` | 14:34:03.216 | 2 registrations, `RECEIVED_FOR_VERIFICATION` | 354 ms | 2,628 ms | 3,089 ms |
+| `rcpt_4d8e32b8f4d34d76b81ab863498eebd4` | 14:35:40.135 | 1 support case, `RECEIVED` | 285 ms | 1,587 ms | 2,073 ms |
+| `rcpt_bdaeee06a3844be1b29d120c9546c729` | 14:36:26.756 | 1 support case, `SAFETY_HOLD` and `PRIVATE_SAFETY_HOLD` | 287 ms | 5,408 ms | 5,914 ms |
+
+D1 recorded exactly five distinct target commands and the expected counts for these receipts. The immediate-dispatch path persisted all four receipts before recording enqueue acknowledgement. Four sends, first deliveries, and acknowledgements imply 12 Queue operations at one operation per action. This is an operation count inferred from the receipt sequence, with no per-receipt billing measurement. The [progress record](../../../data/epic-l-policy2-b08b3e-progress.json) lists exact command IDs, UTC timestamps, and invocation measurements.
+
+Workers Analytics returned single-invocation UTC-second buckets matched by time to the receipt and processing phases. All ten matched invocations had a successful runtime outcome, zero samples above 40 ms or 100 ms CPU, and zero CPU or subrequest terminations. HTTP response codes and rendered receipt wording are still unobserved. The cron rows are surrounding discovery samples and did not dispatch these receipts. The scheduled non-empty dispatch samples are in the December 2 evidence above.
+
+| December 7 path | Samples | Median CPU ms | Max CPU ms | Median wall ms | Max wall ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Authenticated Queue-mode HTTP | 4 | 11.629 | 13.752 | 858.092 | 2,100.837 |
+| Queue consumer | 4 | 10.158 | 20.383 | 520.568 | 719.555 |
+| Scheduled discovery | 2 | 4.046 | 5.259 | 219.896 | 364.607 |
+
+## Remaining browser verification
+
+Run `node scripts/accept-epic-l-policy2-b08b3e-browser.cjs` from the repository in a local terminal. Sign in through Access in the temporary browser it opens at the proof hostname and follow its registration and support prompts. The harness exercises receipt access with missing, matching, and foreign capabilities. It separately tests actual invalid, consumed, expired, and wrong-action Turnstile tokens, widget reset, and a fresh-token retry with unchanged fields. It simulates response loss in the browser after a real durable acknowledgement so the existing form can recover the same receipt with its own original idempotency identity. The expiry check waits up to five minutes. Share only the sanitized terminal JSON. Confirm the exact D1 outcome counts for the two harness receipt IDs after the session.
+
+The harness regression uses simulated browser fetch responses. Fresh hosted results from the harness are pending. The December 7 browser evidence establishes successful hostname and action binding, with the negative provider cases and receipt access checks still outstanding. The five-minute reconciliation objective remains experimental. The selected version is active with resumed Queue delivery. The existing rollback pauses this Queue and restores the prior inline Worker while retaining D1 receipts and leases, then verifies the traffic split and Access settings.
+
+All eight readiness blockers remain active. R3-006 remains operationally blocked. Production activations and new infrastructure changes for this closure total zero.
 
 Sources
 
