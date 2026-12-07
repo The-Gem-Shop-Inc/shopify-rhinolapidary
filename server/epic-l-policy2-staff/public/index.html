@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private staff workspace | Rhino Lapidary</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/workspace.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header class="masthead">
+    <div class="brand"><span aria-hidden="true" class="mark">RL</span><div>Rhino Lapidary <span>Private staff workspace</span></div></div>
+    <form id="identity-form">
+      <label for="identity">Synthetic identity</label>
+      <select id="identity" required></select>
+      <button type="submit">Switch identity</button>
+    </form>
+  </header>
+  <div class="boundary">Local demonstration · Use synthetic records and observations only.</div>
+  <main id="main">
+    <header class="page-heading"><div><h1>Staff workspace</h1><p id="access-summary">Choose a synthetic identity to open the workspace.</p></div>
+      <button id="sign-out" class="secondary" hidden>Sign out</button></header>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <p id="error" role="alert" hidden></p>
+    <nav id="sections" aria-label="Workspace sections" hidden>
+      <button type="button" data-area="cases">Cases</button>
+      <button type="button" data-area="registrations">Registrations</button>
+      <button type="button" data-area="recovery">Recovery</button>
+    </nav>
+    <div id="workspace" class="workspace" hidden>
+      <section class="list-panel" aria-labelledby="records-heading">
+        <h2 id="records-heading">Cases</h2>
+        <form id="filters" class="filters">
+          <label class="search">Search cases <input name="search" type="search" placeholder="Title, category, or case reference"></label>
+          <label>State <select name="state"></select></label>
+          <label>Category <select name="category"></select></label>
+          <label>Assignment <select name="assignment"><option value="">All cases</option><option value="assigned">Assigned</option><option value="unassigned">Unassigned</option></select></label>
+          <label class="check"><input type="checkbox" name="attention" value="true"> Requires attention</label>
+          <button type="submit" class="secondary">Apply filters</button>
+        </form>
+        <ul id="records" class="records"></ul>
+        <div class="pages"><button id="previous" type="button" class="secondary" disabled>Previous</button><button id="next" type="button" class="secondary" disabled>Next</button></div>
+      </section>
+      <section id="detail" class="detail-panel" aria-label="Record details"><p class="empty">Select a record to see its details.</p></section>
+    </div>
+  </main>
+</body>
+</html>

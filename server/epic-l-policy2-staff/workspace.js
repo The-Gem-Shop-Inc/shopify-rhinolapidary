@@ -1,0 +1,359 @@
+'use strict';
+
+const { createHash, randomUUID } = require('node:crypto');
+const contract = require('../../data/epic-l-policy2-support-safety-contract.json');
+const { stableStringify, DisabledOperationalActivationGate } = require('../../scripts/lib/epic-l-policy2/common');
+const { READINESS_BLOCKERS } = require('../../scripts/lib/epic-l-policy2/foundation');
+const { InMemoryPrivateRecordStore } = require('../../scripts/lib/epic-l-policy2/private-records');
+const { InMemoryNotificationOutbox } = require('../../scripts/lib/epic-l-policy2/notifications');
+const { GovernedSupportIntakeService } = require('../../scripts/lib/epic-l-policy2/support-intake');
+const { SupportSafetyService } = require('../../scripts/lib/epic-l-policy2/support-safety');
+const { resolveMachine, listActiveMachineOptions } = require('../epic-l-policy2-intake/domain-adapter');
+const { StaffError } = require('./authorization');
+const { transaction } = require('./database');
+
+const { stateMachine } = contract;
+const categories = contract.routes.map(({ category }) => category);
+const opaque = /^[a-z]+_[a-zA-Z0-9_-]{8,80}$/;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const system = Object.freeze({ actorId: 'B09A_SYNTHETIC_WORKSPACE', permissions: [
+  'PRIVATE_RECORD_READ', 'PRIVATE_RECORD_UPDATE', 'NOTIFICATION_QUEUE', 'NOTIFICATION_ATTEMPT', 'NOTIFICATION_RECOVERY',
+] });
+const unavailableTargets = new Set(['MANUFACTURER_ESCALATED', 'CARRIER_CLAIM_ASSISTANCE']);
+const fields = Object.freeze({
+  assign: ['owner', 'reason'], note: ['text'], evidence: ['text'], acknowledge: [],
+  transition: ['toState', 'evidence'], reopen: ['reason', 'evidence'],
+  'safety-interrupt': ['text'], 'safety-disposition': ['reason', 'evidence'],
+});
+const safetyPermissions = {
+  SUPPORT_CASE_ASSIGN_OWNER: 'assign', SUPPORT_ACKNOWLEDGE: 'acknowledge', SUPPORT_CASE_TRANSITION: 'transition',
+  SUPPORT_CASE_REOPEN: 'reopen', SAFETY_INTERRUPT: 'safety-interrupt', SAFETY_DISPOSITION: 'safety-disposition',
+};
+const LEGACY_MACHINE_TITLES = new Map(listActiveMachineOptions().map(({ machineKey, title }) => {
+  const m = resolveMachine(machineKey);
+  return [m.variantGid, title];
+}));
+const ASG = "json_extract(c.record_json, '$.data.assignedOwnerReference')";
+const CATEGORY = "json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.category')";
+const FIXTURE_LABEL = "json_extract(c.record_json, '$.data.workspaceFixtureLabel')";
+const SAFETY = "json_extract(c.record_json, '$.data.safetyHoldActive') = 1";
+const CASE_SELECT = `SELECT c.*, json_extract(p.payload_json, '$.summary') AS summary,
+  json_extract(p.payload_json, '$.machineKey') AS machine_key FROM private_support_cases c
+  JOIN private_submission_payloads p ON p.receipt_id = c.receipt_id`;
+
+function invalid(code, message) { throw new StaffError(422, code, message); }
+function missing() { throw new StaffError(404, 'WORKSPACE_RECORD_NOT_FOUND', 'This record is unavailable.'); }
+function readText(value, name, max = 800) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) invalid('INVALID_STAFF_INPUT', `Enter ${name} of 1–${max} characters.`);
+  return value.trim();
+}
+function caseRecord(row) {
+  const record = JSON.parse(row.record_json);
+  if (record.state !== row.state || !Number.isSafeInteger(record.version)) throw new Error('Inconsistent case projection');
+  return record;
+}
+function machineTitle(variantGid) { return LEGACY_MACHINE_TITLES.get(variantGid) || 'Machine context unavailable'; }
+
+function page(rows, project, key) {
+  return {
+    items: rows.slice(0, 8).map((row) => project(row)),
+    next: rows.length > 8 ? rows[7][key] : null,
+  };
+}
+function cursor(query) {
+  const after = query.get('after') || '';
+  if (after && !opaque.test(after)) invalid('INVALID_PAGE_CURSOR', 'Open the first page and try again.');
+  return after;
+}
+
+function createStaffWorkspace({ sql, authorization: auth, clock = () => new Date().toISOString(), beforeCommit = () => {} }) {
+  function getCase(actor, reference) {
+    auth.requireAllowed(actor, 'case');
+    const row = sql.prepare(`${CASE_SELECT} WHERE c.case_reference = ?`).get(reference);
+    if (!row) missing();
+    const record = caseRecord(row);
+    if (!auth.can(actor, 'case', record)) missing();
+    return { row, record };
+  }
+  function pendingNotification(record) {
+    if (record.data.unresolvedNotificationIds.length) return true;
+    return !!sql.prepare('SELECT 1 FROM staff_notification_obligations WHERE case_reference = ? LIMIT 1')
+      .get(record.data.syntheticFacts.supportIntake.caseReference);
+  }
+  function caseSummary(row, record = caseRecord(row)) {
+    const intake = record.data.syntheticFacts.supportIntake;
+    const safetyHold = record.data.safetyHoldActive === true;
+    const notificationPending = pendingNotification(record);
+    return {
+      id: row.case_reference, title: record.data.workspaceFixtureLabel || `Support · ${machineTitle(intake.machineIdentity?.variantGid)}`, category: intake.category,
+      state: row.state, version: record.version, owner: auth.label(record.data.assignedOwnerReference),
+      machine: machineTitle(intake.machineIdentity?.variantGid),
+      lastActivity: record.modifiedAt, safetyHold, notificationPending,
+      attention: safetyHold || notificationPending || record.state === 'RECOVERY_REQUIRED'
+        || intake.safetyDisclosure === 'AMBIGUOUS_REVIEW_REQUIRED',
+    };
+  }
+  function listCases(actor, query) {
+    auth.requireAllowed(actor, 'case');
+    const params = [cursor(query)];
+    const conditions = ['c.case_reference > ?'];
+    if (actor.scope === 'assigned') { conditions.push(`${ASG} = ?`); params.push(actor.id); }
+    if (actor.scope === 'safety') conditions.push(SAFETY);
+    const state = query.get('state');
+    if (state) {
+      if (!stateMachine.states.includes(state)) invalid('INVALID_STATE_FILTER', 'Select a supported case state.');
+      conditions.push('c.state = ?'); params.push(state);
+    }
+    const category = query.get('category');
+    if (category) {
+      if (!categories.includes(category)) invalid('INVALID_CATEGORY_FILTER', 'Select a supported case category.');
+      conditions.push(`${CATEGORY} = ?`); params.push(category);
+    }
+    const assignment = query.get('assignment');
+    if (assignment === 'assigned') conditions.push(`${ASG} IS NOT NULL`);
+    if (assignment === 'unassigned') conditions.push(`${ASG} IS NULL`);
+    if (query.get('attention') === 'true') conditions.push(`(${SAFETY} OR c.state = 'RECOVERY_REQUIRED'
+      OR json_array_length(c.record_json, '$.data.unresolvedNotificationIds') > 0
+      OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED'
+      OR EXISTS (SELECT 1 FROM staff_notification_obligations n WHERE n.case_reference = c.case_reference))`);
+    const search = (query.get('search') || '').trim().slice(0, 120);
+    if (search) {
+      conditions.push(`(instr(lower(COALESCE(${FIXTURE_LABEL},'')), lower(?)) > 0 OR instr(lower(c.case_reference),lower(?)) > 0 OR instr(lower(${CATEGORY}),lower(?)) > 0)`);
+      params.push(search, search, search);
+    }
+    const rows = sql.prepare(`SELECT c.* FROM private_support_cases c WHERE ${conditions.join(' AND ')} ORDER BY c.case_reference LIMIT 9`).all(...params);
+    return page(rows, caseSummary, 'case_reference');
+  }
+  function timeline(actor, reference, receipt, query) {
+    const sequence = Number(query.get('before') || Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(sequence) || sequence < 1) invalid('INVALID_HISTORY_CURSOR', 'Reload the latest activity.');
+    const rows = sql.prepare(`SELECT rowid AS sequence, event_id, event_type, occurred_at, details_json, staff_actor_reference
+      FROM private_events WHERE receipt_id = ? AND domain_reference IN (?,?) AND rowid < ?
+      ORDER BY rowid DESC LIMIT 25`).all(receipt, reference, receipt, sequence);
+    const restricted = auth.can(actor, 'restricted');
+    const context = auth.can(actor, 'context');
+    return {
+      older: rows.length > 24 ? rows[23].sequence : null,
+      events: rows.slice(0, 24).reverse().map((row) => {
+        const details = JSON.parse(row.details_json);
+        const text = row.event_type === 'STAFF_PRIVATE_NOTE' && context ? details.text
+          : row.event_type === 'STAFF_EVIDENCE_REFERENCE' && restricted ? details.text
+            : row.event_type === 'STAFF_COMMAND_RECORDED' && context ? details.reason : null;
+        return {
+          id: row.event_id, type: row.event_type, at: row.occurred_at, actor: row.staff_actor_reference ? auth.label(row.staff_actor_reference) : 'Intake system',
+          text: text || null, state: details.toState || null, priorState: details.fromState || null,
+          owner: details.ownerReference ? auth.label(details.ownerReference) : null,
+          evidence: row.event_type === 'STAFF_EVIDENCE_REFERENCE' && restricted ? details.reference : null,
+        };
+      }),
+    };
+  }
+  function detail(actor, reference, query = new URLSearchParams()) {
+    const { row, record } = getCase(actor, reference);
+    const summary = caseSummary(row, record);
+    const intake = record.data.syntheticFacts.supportIntake;
+    const transition = auth.can(actor, 'transition', record);
+    const owner = record.data.assignedOwnerReference === actor.id;
+    const transitions = stateMachine.ordinaryTransitions.filter(({ from, to }) => transition && !summary.safetyHold
+      && from === record.state && to !== 'ACKNOWLEDGED' && !unavailableTargets.has(to)
+      && (!stateMachine.transitionGuards.notificationDeliveryFailureBlocks.includes(to) || !summary.notificationPending)
+      && (to !== 'RESOLVED' || owner)).map(({ to }) => to);
+    const allowed = Object.keys(fields).filter((operation) => auth.can(actor, operation, record)
+      && (!['reopen', 'safety-disposition'].includes(operation) || actor.evidence)
+      && (operation !== 'assign' || record.state !== 'CLOSED')
+      && (operation !== 'acknowledge' || (record.state === 'SUBMITTED' && !summary.safetyHold))
+      && (operation !== 'transition' || transitions.length > 0)
+      && (operation !== 'reopen' || (stateMachine.reopening.fromStates.includes(record.state) && !summary.safetyHold))
+      && (operation !== 'safety-interrupt' || stateMachine.globalSafetyInterruption.relevantNonterminalStates.includes(record.state))
+      && (operation !== 'safety-disposition' || (summary.safetyHold && !summary.notificationPending)));
+    const blocked = [];
+    if (summary.safetyHold) blocked.push('Ordinary transitions are locked during a private safety hold.');
+    if (summary.notificationPending) blocked.push('An unresolved notification obligation blocks resolution, closure, and release of a safety hold.');
+    if (auth.can(actor, 'reopen', record) && !actor.evidence) blocked.push('Verified decision-authority evidence is required for reopening or safety disposition.');
+    if (record.data.assignedOwnerReference && !owner) blocked.push('Only the assigned owner may confirm resolution.');
+    if (!allowed.length && !blocked.length) blocked.push('This identity can inspect the case with read-only access.');
+    const restricted = auth.can(actor, 'restricted', record);
+    const evidence = restricted ? sql.prepare(`SELECT json_extract(details_json, '$.reference') AS id,
+      json_extract(details_json, '$.text') AS label FROM private_events
+      WHERE domain_reference = ? AND event_type = 'STAFF_EVIDENCE_REFERENCE' ORDER BY rowid DESC LIMIT 30`).all(reference) : [];
+    return {
+      ...summary, receipt: auth.can(actor, 'receipt', record) ? row.receipt_id : null,
+      issue: auth.can(actor, 'context', record) ? row.summary : null,
+      reportedSafety: intake.safetyDisclosure, machineIdentity: intake.machineIdentity,
+      originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
+      allowed, transitions, blocked, evidence,
+      owners: allowed.includes('assign') ? auth.assignees() : [],
+      ...timeline(actor, reference, row.receipt_id, query),
+    };
+  }
+  function registrationSummary(row) {
+    return { id: row.registration_id, machine: machineTitle(row.variant_gid), product: row.product_gid, variant: row.variant_gid,
+      machineVersion: row.machine_version, state: row.state, createdAt: row.created_at };
+  }
+  function registrations(actor, query) {
+    auth.requireAllowed(actor, 'registration');
+    const rows = sql.prepare('SELECT * FROM private_registrations WHERE registration_id > ? ORDER BY registration_id LIMIT 9').all(cursor(query));
+    return page(rows, registrationSummary, 'registration_id');
+  }
+  function registration(actor, reference) {
+    auth.requireAllowed(actor, 'registration');
+    const row = sql.prepare('SELECT * FROM private_registrations WHERE registration_id = ?').get(reference);
+    if (!row) missing();
+    const record = JSON.parse(row.record_json);
+    return { ...registrationSummary(row), version: record.version, receipt: auth.can(actor, 'receipt') ? row.receipt_id : null,
+      historicSerial: auth.can(actor, 'restricted') ? record.data.legacyPhysicalSerialEvidence : null,
+      firstUse: record.data.firstUseDeclaration, ownership: record.data.ownershipVerification.status,
+      history: timeline(actor, reference, row.receipt_id, new URLSearchParams()).events };
+  }
+  function recovery(actor, query) {
+    auth.requireAllowed(actor, 'recovery');
+    const rows = sql.prepare(`SELECT receipt_id AS id, submission_kind AS kind, state, attempt_count AS attempts,
+      attention_required AS attention, updated_at AS updatedAt, error_code AS error FROM intake_receipts
+      WHERE receipt_id > ? AND (state IN ('RECEIVED','PROCESSING','RETRY_REQUIRED') OR attention_required = 1)
+      ORDER BY receipt_id LIMIT 9`).all(cursor(query));
+    return page(rows, (row) => ({ ...row, history: sql.prepare(`SELECT sequence,state,error_code AS error,started_at AS startedAt,completed_at AS completedAt
+      FROM processing_attempts WHERE receipt_id = ? ORDER BY sequence`).all(row.id) }), 'id');
+  }
+  function authorityReference(record, actor, input) {
+    if (!auth.can(actor, 'restricted', record)) invalid('CASE_EVIDENCE_REQUIRED', 'Restricted evidence access is required for this decision.');
+    const row = sql.prepare(`SELECT 1 FROM private_events WHERE domain_reference = ? AND event_type = 'STAFF_EVIDENCE_REFERENCE'
+      AND json_extract(details_json, '$.reference') = ?`).get(record.data.syntheticFacts.supportIntake.caseReference, input.evidence || '');
+    if (!row) invalid('CASE_EVIDENCE_REQUIRED', 'Select a recorded evidence reference for this case.');
+    return input.evidence;
+  }
+  function runDomain({ actor, record, commandId, input }) {
+    const reference = record.data.syntheticFacts.supportIntake.caseReference;
+    const domainActor = { actorId: actor.id, permissions: ['PRIVATE_RECORD_READ', 'PRIVATE_RECORD_UPDATE'] };
+    const domainAuthorize = (candidate, permission) => candidate === system || (
+      candidate?.actorId === actor.id && (candidate.permissions.includes(permission)
+        || auth.can(actor, safetyPermissions[permission], record))
+    );
+    const privateRecords = new InMemoryPrivateRecordStore({ authorize: domainAuthorize, clock });
+    privateRecords.records.set(record.recordId, record);
+    const notifications = new InMemoryNotificationOutbox({
+      authorize: domainAuthorize, clock, transport: { deliver: () => ({ outcome: 'UNCERTAIN', reasonCode: 'B09A_DELIVERY_DISABLED' }) },
+    });
+    const safety = new SupportSafetyService({ contract, privateRecords, notifications, authorize: domainAuthorize, systemActor: system, clock });
+    const intake = new GovernedSupportIntakeService({
+      contract, privateRecords, safety, notifications, authorize: domainAuthorize, systemActor: system, clock,
+      // Staff rehydrates existing cases. Registration and catalog creation ports have no staff entry point.
+      registration: Object.freeze({}), catalog: Object.freeze({}), activationGate: new DisabledOperationalActivationGate(READINESS_BLOCKERS),
+    });
+    intake.recordIdsByCase.set(reference, record.recordId);
+    const args = { actor: domainActor, commandId, caseReference: reference, expectedVersion: record.version };
+    switch (input.operation) {
+      case 'assign':
+        if (!auth.assignees().some(({ id }) => id === input.owner)) invalid('INVALID_ASSIGNEE', 'Choose an eligible synthetic case owner.');
+        intake.assignCaseOwner({ ...args, ownerReference: input.owner, assignmentEvidenceReference: `assignment_${commandId}` });
+        break;
+      case 'acknowledge':
+        if (record.state !== 'SUBMITTED' || record.data.safetyHoldActive) invalid('ACKNOWLEDGEMENT_BLOCKED', 'Only submitted cases without a safety hold can be acknowledged.');
+        intake.createAcknowledgement(args);
+        break;
+      case 'transition': {
+        if (unavailableTargets.has(input.toState)) invalid('EXTERNAL_WORKFLOW_BLOCKED', 'This transition requires a separately approved operational capability.');
+        if (input.toState === 'ACKNOWLEDGED') invalid('USE_CASE_ACKNOWLEDGEMENT', 'Record acknowledgement through the acknowledgement action.');
+        if (stateMachine.transitionGuards.notificationDeliveryFailureBlocks.includes(input.toState) && pendingNotification(record)) {
+          invalid('UNRESOLVED_NOTIFICATION_BLOCKS_CASE_COMPLETION', 'An unresolved notification obligation blocks resolution or closure.');
+        }
+        let authorityProof = null;
+        if (input.toState === 'RESOLVED') {
+          if (record.data.assignedOwnerReference !== actor.id) invalid('ASSIGNED_OWNER_RESOLUTION_REQUIRED', 'The assigned case owner must confirm resolution.');
+          authorityProof = { action: 'CONFIRM_RESOLUTION', verified: true, actorId: actor.id,
+            ownerReference: actor.id, evidenceReference: authorityReference(record, actor, input) };
+        }
+        intake.transitionCase({ ...args, toState: input.toState, authorityProof });
+        break;
+      }
+      case 'reopen': {
+        const binding = auth.authorityEvidence(actor, input.operation, record);
+        const evidence = authorityReference(record, actor, input);
+        intake.reopenCase({ ...args, authorityProof: { authorityName: 'Kevin', verificationStatus: 'VERIFIED_IDENTITY_BINDING',
+          actorId: actor.id, evidenceReference: evidence, bindingReference: binding } });
+        break;
+      }
+      case 'safety-interrupt':
+        safety.interruptForHazard({ ...args, caseRecordId: record.recordId,
+          hazard: { reportedAt: clock(), sourceChannel: 'SYNTHETIC_STAFF_WORKSPACE', reportedSymptoms: input.text } });
+        break;
+      case 'safety-disposition': {
+        const binding = auth.authorityEvidence(actor, input.operation, record);
+        const evidence = authorityReference(record, actor, input);
+        if (pendingNotification(record)) invalid('WARNING_DELIVERY_UNRESOLVED', 'The unresolved warning keeps the hold active.');
+        intake.authorizedSafetyDisposition({ ...args, toState: 'TRIAGED', dispositionRecord: {
+          responsibleAuthority: actor.id, authorityRole: 'SYNTHETIC_TECHNICAL_AUTHORITY', authorityName: 'Kevin',
+          authorityBindingStatus: 'VERIFIED_IDENTITY_BINDING', authorityEvidenceReference: binding,
+          reason: input.reason, evidenceRefs: [evidence], disposition: 'CLEARED_FOR_GOVERNED_SUPPORT', dispositionAt: clock(),
+        } });
+        break;
+      }
+      case 'note':
+      case 'evidence':
+        privateRecords.update({ actor: domainActor, commandId, recordId: record.recordId, expectedVersion: record.version,
+          eventType: input.operation === 'note' ? 'STAFF_PRIVATE_NOTE' : 'STAFF_EVIDENCE_REFERENCE',
+          eventDetails: { text: input.text, ...(input.operation === 'evidence' ? { reference: `evidence_${randomUUID()}` } : {}) } });
+        break;
+    }
+    return {
+      record: privateRecords.requireRecord(record.recordId),
+      events: (privateRecords.audit.get(record.recordId) || []).filter(({ eventType }) => eventType !== 'RECORD_ACCESSED'),
+      notifications: [...notifications.notifications.values()],
+    };
+  }
+  function mutate(actor, reference, body) {
+    if (!body || !Object.hasOwn(fields, body.operation) || !Number.isSafeInteger(body.expectedVersion)
+      || body.expectedVersion < 1 || typeof body.commandId !== 'string' || !uuid.test(body.commandId)) {
+      invalid('INVALID_STAFF_COMMAND', 'Reload the current case and select an authorized action.');
+    }
+    const allowedFields = fields[body.operation];
+    if (Object.keys(body).some((key) => !['operation', 'commandId', 'expectedVersion', ...allowedFields].includes(key))) {
+      invalid('INVALID_STAFF_COMMAND_FIELDS', 'The action contains unsupported fields.');
+    }
+    const input = { operation: body.operation, expectedVersion: body.expectedVersion };
+    for (const key of allowedFields) {
+      if (key === 'evidence' && body[key] === undefined) continue;
+      input[key] = readText(body[key], { text: 'an observation', reason: 'a reason', owner: 'an owner', toState: 'a state', evidence: 'an evidence reference' }[key]);
+    }
+    const commandId = `staff_cmd_${body.commandId}`;
+    const fingerprint = createHash('sha256').update(stableStringify({ reference, actor: actor?.id || null, input })).digest('hex');
+    return transaction(sql, () => {
+      const { row, record } = getCase(actor, reference);
+      auth.requireAllowed(actor, input.operation, record);
+      const prior = sql.prepare('SELECT * FROM staff_commands WHERE command_id = ?').get(commandId);
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) throw new StaffError(409, 'STAFF_COMMAND_REUSE', 'The command was already used with different input.');
+        return { commandId, version: prior.committed_version, replayed: true };
+      }
+      if (record.version !== input.expectedVersion) throw new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed. Reload it before repeating your decision.');
+      const result = runDomain({ actor, record, commandId, input });
+      if (result.record.version <= record.version) invalid('STAFF_ACTION_ALREADY_RECORDED', 'This action is already recorded for the case.');
+      const next = result.record;
+      const written = sql.prepare(`UPDATE private_support_cases SET state = ?, safety_disposition = ?, record_json = ?
+        WHERE case_reference = ? AND json_extract(record_json, '$.version') = ?`)
+        .run(next.state, next.data.safetyHoldActive ? 'PRIVATE_SAFETY_HOLD'
+          : record.data.safetyHoldActive ? 'PRIVATE_AUTHORIZED_DISPOSITION' : row.safety_disposition,
+        JSON.stringify(next), reference, record.version);
+      if (written.changes !== 1) throw new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed before the action could be saved.');
+      sql.prepare('INSERT INTO staff_commands VALUES (?,?,?,?,?,?,?,?)')
+        .run(commandId, reference, actor.id, fingerprint, record.version, next.version, input.operation, clock());
+      const addEvent = sql.prepare(`INSERT INTO private_events
+        (event_id,receipt_id,domain_reference,event_type,occurred_at,details_json,staff_command_id,staff_actor_reference)
+        VALUES (?,?,?,?,?,?,?,?)`);
+      for (const event of result.events) {
+        addEvent.run(event.auditEventId, row.receipt_id, reference, event.eventType, event.occurredAt, JSON.stringify(event.details), commandId, actor.id);
+      }
+      addEvent.run(`evt_${randomUUID()}`, row.receipt_id, reference, 'STAFF_COMMAND_RECORDED', clock(),
+        JSON.stringify({ operation: input.operation, version: next.version, reason: input.reason || null,
+          evidence: input.evidence || null, authority: actor.evidence || null }), commandId, actor.id);
+      const obligation = sql.prepare('INSERT INTO staff_notification_obligations VALUES (?,?,?,?,?)');
+      for (const notification of result.notifications) {
+        obligation.run(notification.notificationId, reference, commandId, notification.state, JSON.stringify(notification));
+      }
+      beforeCommit();
+      return { commandId, version: next.version, replayed: false };
+    });
+  }
+  return { listCases, detail, registrations, registration, recovery, mutate };
+}
+
+module.exports = { createStaffWorkspace, states: stateMachine.states, categories };

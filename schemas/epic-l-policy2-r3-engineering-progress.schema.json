@@ -37,6 +37,22 @@
       ],
       "items": false
     },
+    "continuations": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["itemId", "batchId", "engineeringStatus", "operationalStatus", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "itemId": { "enum": ["R3-006", "R3-007"] },
+          "batchId": { "const": "EPIC-L-POLICY2-B09A" },
+          "engineeringStatus": { "enum": ["DURABLE_LOCAL_SYNTHETIC_STAFF_ADMINISTRATION", "READ_ONLY_APP_SCOPE_AND_INFRASTRUCTURE_AUDIT_RECORDED"] },
+          "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
+          "evidence": { "enum": ["data/epic-l-policy2-b09a-progress.json", "data/epic-l-policy2-b09a-staff-audit.json"] }
+        }
+      }
+    },
     "pbiStatus": { "type": "object", "required": ["L-PBI-014", "L-PBI-009", "L-PBI-007"], "additionalProperties": { "type": "string" } },
     "m1OperationallyReady": { "const": false }
   }

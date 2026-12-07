@@ -1,0 +1,384 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B09A",
+  "recordedAt": "2026-12-07",
+  "operationalStatus": "BLOCKED_EXTERNAL",
+  "observations": [
+    {
+      "source": "Shopify Admin currentAppInstallation",
+      "status": "VERIFIED_CONNECTED_APP",
+      "readUsersScopePresent": false,
+      "customerRecordsRetrieved": 0,
+      "staffBindingsVerified": 0
+    },
+    {
+      "source": "Cloudflare account members and Access application lists",
+      "status": "RETRIEVED_SCOPED_COUNTS",
+      "accountMembersReturned": 1,
+      "accessAppsReturned": 0,
+      "staffBindingsVerified": 0
+    },
+    {
+      "source": "B08B-3E progress and historical R3 decision receipt",
+      "status": "VERIFIED_COMMITTED_CONTEXT",
+      "namedResponsibilitiesAreIdentityEvidence": false
+    }
+  ],
+  "permissions": [
+    {
+      "category": "Customers",
+      "observedAppScopes": [
+        "read_customers",
+        "write_customers"
+      ],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "App capability observed. No customer data queried. No private workspace grant."
+    },
+    {
+      "category": "Content and metaobjects",
+      "observedAppScopes": [
+        "read_content",
+        "write_content",
+        "read_metaobjects",
+        "write_metaobjects",
+        "read_metaobject_definitions",
+        "write_metaobject_definitions"
+      ],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "App capability observed. No private case or resource registry grant."
+    },
+    {
+      "category": "Forms",
+      "observedAppScopes": [],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Connected app scopes do not establish effective Forms privileges."
+    },
+    {
+      "category": "Flow",
+      "observedAppScopes": [],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Connected app scopes do not establish effective Flow privileges."
+    },
+    {
+      "category": "Files",
+      "observedAppScopes": [
+        "read_files",
+        "write_files"
+      ],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "App capability observed. Attachments and file access are excluded from B09A."
+    },
+    {
+      "category": "Export",
+      "observedAppScopes": [],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Export entitlement per staff role remains unverified. Workspace export excluded."
+    },
+    {
+      "category": "Deletion",
+      "observedAppScopes": [],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Effective deletion authority remains unverified. Workspace deletion excluded."
+    },
+    {
+      "category": "Apps",
+      "observedAppScopes": [
+        "read_apps"
+      ],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Read capability observed for the connected app. App management remains outside the workspace."
+    },
+    {
+      "category": "Secrets and integration administration",
+      "observedAppScopes": [],
+      "observedHumanPrivileges": "UNVERIFIED",
+      "disposition": "Neither staff secret authority nor integration administration is established. No secret values inspected."
+    }
+  ],
+  "identities": [
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_14c7e0d36425",
+      "label": "Avery",
+      "identityKind": "human_role",
+      "responsibility": "Business coverage mapping",
+      "primary": "Exact Product and Variant mapping",
+      "fallback": "Veronica for business mapping",
+      "recordScope": "Authorized coverage evidence only",
+      "proposedWorkspaceOperations": [
+        "record approved coverage mapping in its governed workflow"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "staff case authority",
+        "safety disposition"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_53b1cb1e6f80",
+      "label": "Veronica",
+      "identityKind": "human_role",
+      "responsibility": "Business coverage mapping",
+      "primary": "Exact Product and Variant mapping",
+      "fallback": "Avery for business mapping",
+      "recordScope": "Authorized coverage evidence only",
+      "proposedWorkspaceOperations": [
+        "record approved coverage mapping in its governed workflow"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "staff case authority",
+        "safety disposition"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_0a765cf40c83",
+      "label": "Kevin",
+      "identityKind": "human_role",
+      "responsibility": "Technical review and designated safety and reopening authority",
+      "primary": "Safety notification recipient and separately evidenced dispositions or reopening",
+      "fallback": "Warehouse notification fallback only",
+      "recordScope": "Authorized case and decision under active evidence binding",
+      "proposedWorkspaceOperations": [
+        "inspect scoped safety case",
+        "authorize evidenced reopening",
+        "record evidenced safety disposition"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "automatic warranty authority",
+        "unverified safety disposition"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_bec81d08293a",
+      "label": "Warehouse",
+      "identityKind": "department_or_group",
+      "responsibility": "Fallback notification and proposed custody responsibilities",
+      "primary": "Receive authorized safety notification fallback",
+      "fallback": "Exact staffed identity and backup unresolved",
+      "recordScope": "Only verified individual or service scopes after approval",
+      "proposedWorkspaceOperations": [
+        "receive authorized fallback alert",
+        "review separately approved records"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "safety disposition",
+        "reopening from fallback role",
+        "implicit export or deletion"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_90786a64a0e4",
+      "label": "Stephanie",
+      "identityKind": "human_role",
+      "responsibility": "Failed-delivery oversight and ordinary contact fallback",
+      "primary": "Oversee failed-delivery recovery when approved",
+      "fallback": "Ordinary contact fallback for assigned employees",
+      "recordScope": "Approved recovery and assigned case scope",
+      "proposedWorkspaceOperations": [
+        "inspect scoped recovery history",
+        "perform separately approved follow-up"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "implicit export or deletion",
+        "safety disposition"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_495a6df3b84c",
+      "label": "Assigned employees",
+      "identityKind": "case_assignment_role",
+      "responsibility": "Assigned support case handling",
+      "primary": "Handle assigned cases and locally evidenced resolution",
+      "fallback": "Stephanie for ordinary contact failures",
+      "recordScope": "Active case assignment only",
+      "proposedWorkspaceOperations": [
+        "read assigned cases",
+        "record scoped notes and evidence",
+        "confirm an assigned resolution with evidence"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "cross-case reads",
+        "reopening",
+        "safety disposition"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_a123c5a4f87b",
+      "label": "Designated staff mailbox",
+      "identityKind": "shared_mailbox",
+      "responsibility": "Proposed intake and routing address",
+      "primary": "Receive an approved routed item",
+      "fallback": "Authorized delegate and backup unresolved",
+      "recordScope": "No interactive staff session or case assignment",
+      "proposedWorkspaceOperations": [
+        "receive approved routed communications"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "authentication as a human",
+        "case decisions",
+        "export",
+        "deletion"
+      ]
+    },
+    {
+      "provider": "Unconfirmed operational identity provider",
+      "bindingEvidence": null,
+      "verification": "UNRESOLVED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Revoke the provider binding, remove workspace grants and active sessions, reassign open work, and retain the historical audit reference.",
+      "reference": "principal_286f0af7c91d",
+      "label": "Designated backups",
+      "identityKind": "designation",
+      "responsibility": "Coverage during primary absence",
+      "primary": "Scope must be explicitly delegated",
+      "fallback": "Exact fallback rotation unresolved",
+      "recordScope": "Time-bounded delegated scope",
+      "proposedWorkspaceOperations": [
+        "perform only verified delegated tasks"
+      ],
+      "excludedOperations": [
+        "warranty decision",
+        "refund",
+        "public release",
+        "live notification delivery",
+        "operational authority before verification",
+        "inheriting primary decision authority",
+        "unrestricted record visibility"
+      ]
+    },
+    {
+      "provider": "Shopify Admin GraphQL",
+      "bindingEvidence": "scope-query/currentAppInstallation and principal fingerprint",
+      "verification": "APP_INSTALLATION_VERIFIED",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Authorized administrator revokes the app installation or credentials and reviews dependent integrations.",
+      "reference": "principal_650a9cf31522",
+      "label": "Connected Shopify application",
+      "identityKind": "service_principal",
+      "responsibility": "Authorized Shopify integration",
+      "primary": "Read-only inspection used in this audit",
+      "fallback": "None established",
+      "recordScope": "No private workspace scope",
+      "proposedWorkspaceOperations": [],
+      "excludedOperations": [
+        "private case authorization",
+        "staff identity attestation",
+        "customer record retrieval for audit",
+        "Shopify mutation"
+      ],
+      "installationFingerprint": "e7eca938376961ca38d09112",
+      "appFingerprint": "d73cea80c646ce706077f960"
+    },
+    {
+      "provider": "Cloudflare Workers",
+      "bindingEvidence": "B08B-3E committed accepted proof deployment",
+      "verification": "B08_PROOF_ONLY",
+      "observedStaffPrivileges": [],
+      "grantedWorkspaceOperations": [],
+      "approvalOwner": "Product Owner with the relevant system administrator",
+      "offboarding": "Keep proof bindings scoped. Any change or disablement requires separate authorization.",
+      "reference": "principal_f0d189eac407",
+      "label": "Cloudflare intake proof Worker",
+      "identityKind": "service_principal",
+      "responsibility": "Isolated synthetic ingestion and bounded Queue recovery",
+      "primary": "Persist synthetic receipts and process opaque Queue references",
+      "fallback": "Five-minute scheduled proof recovery",
+      "recordScope": "Existing hosted synthetic proof bindings",
+      "proposedWorkspaceOperations": [],
+      "excludedOperations": [
+        "B09A staff session",
+        "production record access",
+        "human decision authority"
+      ]
+    }
+  ],
+  "worksheet": "docs/project/epic-l-policy2-b09a-staff-audit.md",
+  "operationalStaffGrants": 0,
+  "externalMutations": 0
+}

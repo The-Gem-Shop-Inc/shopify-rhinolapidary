@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B09A",
+  "recordedAt": "2026-12-07",
+  "baseline": "6fafff938370e9ef0667bf0a2655b9a3d26d1a39",
+  "engineeringStatus": "DURABLE_LOCAL_SYNTHETIC_STAFF_ADMINISTRATION",
+  "operationalStatus": "BLOCKED",
+  "identityAudit": {
+    "artifact": "data/epic-l-policy2-b09a-staff-audit.json",
+    "status": "BLOCKED_EXTERNAL",
+    "verifiedOperationalStaffBindings": 0,
+    "grantedOperationalPermissions": 0
+  },
+  "workspace": {
+    "command": "npm run demo:epic-l-policy2-b09a",
+    "url": "http://127.0.0.1:4179",
+    "databaseFilename": "b09a-staff.sqlite",
+    "staffMigration": "migrations/epic-l-policy2-staff/0004_staff_administration.sql",
+    "syntheticOnly": true,
+    "caseCommands": ["assignment", "acknowledgement", "ordinary transition", "private note", "evidence reference", "resolution", "closure", "reopen", "safety interruption", "safety disposition"],
+    "readOnlyViews": ["registration", "intake recovery"],
+    "durability": ["original intake evidence preserved", "version-checked atomic commands", "staff command idempotency", "append-only audit and notes", "durable assignment and evidence", "unresolved notification obligations"],
+    "futureIdentityBinding": "Verified provider subject with separately approved and revocable staff operation and record scope"
+  },
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "publishedProductScope": 31,
+  "validation": {
+    "serverTestSuitesPassing": 5,
+    "browserTestsPassing": 3,
+    "axeViewsChecked": 2,
+    "axeViolations": 0,
+    "crossProcessConcurrencyVerified": true,
+    "restartPersistenceVerified": true
+  },
+  "historicalDecisionReceiptChanged": false,
+  "historicalBacklogChanged": false,
+  "b08HostedProofChanged": false,
+  "externalMutations": 0,
+  "productionActivations": 0
+}
