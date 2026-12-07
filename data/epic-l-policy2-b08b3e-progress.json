@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "batchId": "EPIC-L-POLICY2-B08B-3E",
   "evidenceDate": "2026-12-07",
-  "status": "CORRECTED_PROOF_DEPLOYED_MANUAL_SECURITY_CHECKS_PENDING",
+  "status": "HOSTED_SYNTHETIC_ACCEPTANCE_COMPLETE",
   "baselineCommit": "52d77648b7b74bbd560f6793ad5aa4ac77221832",
   "billing": {
     "plan": "Workers Paid",
@@ -225,19 +225,11 @@
       "bucketCount": 1
     }
   ],
-  "remainingHostedChecks": [
-    "Authenticated served JavaScript SHA-256 from the manual checklist",
-    "Visible durable pending response",
-    "Receipt capability missing, matching, and foreign",
-    "Siteverify invalid, consumed, expired, and wrong-action outcomes",
-    "Widget reset and fresh token replacement",
-    "Stable identity and same durable receipt across a fresh-token retry after simulated response loss",
-    "D1 single-command outcome check against the new manual checklist receipt"
-  ],
+  "remainingHostedChecks": [],
   "securityAcceptanceCorrection": {
     "productOwnerOrdinaryBrowserVerification": "Reported working",
     "verifiedRealProviderSubmissionsRetained": 4,
-    "hostedPrerequisite": "One focused session in an ordinary supported browser",
+    "hostedChecklistStatus": "COMPLETE",
     "manualChecklist": "scripts/accept-epic-l-policy2-b08b3e-browser.js",
     "automatedTestCredentialScope": "Isolated tests only",
     "candidateWidgetRecovery": "One reset per explicit retry or completed submission attempt",
@@ -252,7 +244,7 @@
     "trafficPercent": 100,
     "uploadedAsset": "/intake.js",
     "uploadedAssetSha256": "64310c2f5e26506e0694e33699373da8dda812cc2356dd35c636687f02f71cd3",
-    "authenticatedAssetReadback": "Pending manual checklist",
+    "authenticatedAssetReadback": "Verified by Product Owner and independently matched by management",
     "identicalWorkerModuleSha256": "bd95e028aa546a636a510460b797deb3f7b338f703e18a076fb90185072d5cde",
     "candidateBindingsMatchedPriorVersion": 30,
     "queueConsumerId": "75c885d2563845d0bad01828529d1b9a",
@@ -272,8 +264,293 @@
     "turnstileMode": "managed",
     "priorQueueVersionId": "f3f1af00-7812-4129-87a6-715821ede37f"
   },
+  "finalAcceptance": {
+    "status": "ACCEPTED_HOSTED_SYNTHETIC_ONLY",
+    "engineeringDisposition": "B08_COMPLETE_AUTHORIZED_SCOPE",
+    "operationalDisposition": "BLOCKED",
+    "reconciliationBaselineCommit": "b7fcb090675a655e91766eeffccfe5d395fa275e",
+    "acceptedPriorJourneys": 4,
+    "browser": {
+      "source": "Product Owner ordinary-browser checklist",
+      "authenticatedAssetSha256": "64310c2f5e26506e0694e33699373da8dda812cc2356dd35c636687f02f71cd3",
+      "assetVerifiedBy": "Product Owner browser readback and independent management comparison against committed deployment record and checklist",
+      "checks": [
+        {
+          "check": "invalidVerification",
+          "at": "2026-12-07T15:41:56.449Z",
+          "status": 403,
+          "code": "TURNSTILE_REJECTED",
+          "receipt": null
+        },
+        {
+          "check": "widgetReset",
+          "after": "invalidVerification",
+          "observed": true
+        },
+        {
+          "check": "freshSubmission",
+          "at": "2026-12-07T15:42:36.914Z",
+          "status": 202,
+          "receipt": "rcpt_952ebf4a64f5452cb3c2fdfa8e6aad91",
+          "pending": true,
+          "stableIdentity": true,
+          "replacedToken": true
+        },
+        {
+          "check": "durableRetry",
+          "at": "2026-12-07T15:42:56.095Z",
+          "status": 202,
+          "receipt": "rcpt_952ebf4a64f5452cb3c2fdfa8e6aad91",
+          "pending": false,
+          "stableIdentity": true,
+          "replacedToken": true
+        },
+        {
+          "check": "consumedToken",
+          "at": "2026-12-07T15:45:32.223Z",
+          "status": 403,
+          "code": "TURNSTILE_EXPIRED_OR_REPLAYED",
+          "receipt": null
+        },
+        {
+          "check": "missingCapability",
+          "at": "2026-12-07T15:45:32.545Z",
+          "status": 404,
+          "code": "RECEIPT_NOT_FOUND",
+          "receipt": null
+        },
+        {
+          "check": "correctCapability",
+          "at": "2026-12-07T15:45:32.789Z",
+          "status": 200,
+          "receipt": "rcpt_952ebf4a64f5452cb3c2fdfa8e6aad91"
+        },
+        {
+          "check": "foreignReceiptAccess",
+          "at": "2026-12-07T15:45:33.071Z",
+          "status": 404,
+          "code": "RECEIPT_NOT_FOUND",
+          "receipt": null,
+          "targetReceipt": "rcpt_fb500024c1444183996a351edccdec7a"
+        },
+        {
+          "check": "wrongAction",
+          "at": "2026-12-07T15:46:40.012Z",
+          "status": 403,
+          "code": "TURNSTILE_ACTION_MISMATCH",
+          "receipt": null
+        },
+        {
+          "check": "expiredToken",
+          "at": "2026-12-07T15:47:13.319Z",
+          "status": 403,
+          "code": "TURNSTILE_EXPIRED_OR_REPLAYED",
+          "receipt": null
+        }
+      ],
+      "expiryIntervalAfterInvalidCheckSeconds": 316.87
+    },
+    "durableOutcome": {
+      "receipt": "rcpt_952ebf4a64f5452cb3c2fdfa8e6aad91",
+      "submissionKind": "REGISTRATION",
+      "state": "COMPLETED",
+      "registrations": 1,
+      "cases": 0,
+      "receiptsForIdentity": 1,
+      "registrationCommands": 1,
+      "processingAttempts": 1,
+      "guardedFinalizations": 1,
+      "receiptCommandId": "cmd_15a99ee8fe8e46cf82360b35407c219f",
+      "registrationCommandId": "cmd_15a99ee8fe8e46cf82360b35407c219f:registration:1",
+      "commandOutcome": "RECEIVED_FOR_VERIFICATION",
+      "registrationState": "IDENTITY_VERIFICATION_REQUIRED",
+      "receivedAt": "2026-12-07T15:42:28.505Z",
+      "dispatchAcknowledgedAt": "2026-12-07T15:42:29.326Z",
+      "processingStartedAt": "2026-12-07T15:42:29.937Z",
+      "processingCompletedAt": "2026-12-07T15:42:30.055Z",
+      "dispatchedAfterReceiptMs": 821,
+      "claimAfterDispatchMs": 611,
+      "processingMs": 118,
+      "completionAfterReceiptMs": 1550,
+      "auditEvents": [
+        {
+          "eventType": "DURABLE_RECEIPT_COMMITTED",
+          "count": 1,
+          "occurredAt": "2026-12-07T15:42:28.505Z"
+        },
+        {
+          "eventType": "DOMAIN_PROCESSING_COMMITTED",
+          "count": 1,
+          "occurredAt": "2026-12-07T15:42:30.055Z"
+        },
+        {
+          "eventType": "RECORD_CREATED",
+          "count": 1,
+          "occurredAt": "2026-12-07T15:42:30.055Z"
+        },
+        {
+          "eventType": "REGISTRATION_IDENTITY_VERIFICATION_REQUIRED",
+          "count": 1,
+          "occurredAt": "2026-12-07T15:42:30.055Z"
+        }
+      ],
+      "appendOnlyGuards": [
+        "private_events_no_delete",
+        "private_events_no_update"
+      ],
+      "foreignTarget": {
+        "receipt": "rcpt_fb500024c1444183996a351edccdec7a",
+        "capabilityExpiresAt": "2026-12-08T14:28:48.162Z",
+        "capabilityRevoked": false
+      },
+      "window": {
+        "from": "2026-12-07T15:27:24.771Z",
+        "through": "2026-12-07T15:47:16.000Z",
+        "receipts": 1,
+        "registrationCommands": 1,
+        "otherCommands": 0,
+        "registrations": 1,
+        "supportCases": 0,
+        "processingAttempts": 1,
+        "auditEvents": 4
+      },
+      "productionAuthority": false,
+      "customerActivationPermitted": false
+    },
+    "provider": {
+      "mode": "remote",
+      "successfulRedemptions": [
+        {
+          "redeemedAt": "2026-12-07T15:42:28.457Z",
+          "action": "private_registration",
+          "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev"
+        },
+        {
+          "redeemedAt": "2026-12-07T15:42:48.414Z",
+          "action": "private_registration",
+          "hostname": "rhino-policy2-intake-proof.mayhemmojomeister.workers.dev"
+        }
+      ],
+      "successfulRedemptionCorrelation": "The D1 redemption rows carry the expected hostname and action. The Worker writes these after real Siteverify validation. The rows correlate by UTC window and action.",
+      "negativeEvidence": "The Product Owner observed the deployed Worker's HTTP status and mapped error codes. The remote verifier maps provider rejection and timeout-or-duplicate to those codes, and checks the action after provider success. Raw negative Siteverify payloads are not retained.",
+      "perInvocationLogQueryStatus": 403
+    },
+    "performance": {
+      "source": "Cloudflare Workers Analytics UTC-second buckets on the accepted deployment",
+      "invocationCount": 11,
+      "highestReportedCpuMs": 15.175,
+      "highestReportedWallMs": 1384.551,
+      "cpuTargetExceedances": 0,
+      "cpuLimitTerminations": 0,
+      "attribution": "D1 times identify the accepted HTTP and consumer windows. The other windows are associated by order and timing. The browser wall clock and provider invocation start differ, and two buckets have two invocations.",
+      "buckets": [
+        {
+          "invocationSecond": "2026-12-07T15:41:48Z",
+          "invocations": 1,
+          "cpuP50Ms": 10.487,
+          "cpuP99Ms": 10.487,
+          "wallP50Ms": 329.179,
+          "wallP99Ms": 329.179,
+          "runtimeStatus": "success",
+          "correlation": "Invalid verification window"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:42:27Z",
+          "invocations": 1,
+          "cpuP50Ms": 15.175,
+          "cpuP99Ms": 15.175,
+          "wallP50Ms": 1384.551,
+          "wallP99Ms": 1384.551,
+          "runtimeStatus": "success",
+          "correlation": "Fresh registration"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:42:29Z",
+          "invocations": 1,
+          "cpuP50Ms": 11.235,
+          "cpuP99Ms": 11.235,
+          "wallP50Ms": 393.656,
+          "wallP99Ms": 393.656,
+          "runtimeStatus": "success",
+          "correlation": "Queue consumer"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:42:48Z",
+          "invocations": 1,
+          "cpuP50Ms": 8.213,
+          "cpuP99Ms": 8.213,
+          "wallP50Ms": 556.207,
+          "wallP99Ms": 556.207,
+          "runtimeStatus": "success",
+          "correlation": "Unchanged retry"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:45:24Z",
+          "invocations": 2,
+          "cpuP50Ms": 2.648,
+          "cpuP99Ms": 11.914,
+          "wallP50Ms": 103.558,
+          "wallP99Ms": 580.522,
+          "runtimeStatus": "success",
+          "correlation": "Consumed-token and receipt-check window"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:45:25Z",
+          "invocations": 2,
+          "cpuP50Ms": 2.512,
+          "cpuP99Ms": 2.859,
+          "wallP50Ms": 85.5,
+          "wallP99Ms": 111.922,
+          "runtimeStatus": "success",
+          "correlation": "Receipt-check window"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:45:55Z",
+          "invocations": 1,
+          "cpuP50Ms": 2.758,
+          "cpuP99Ms": 2.758,
+          "wallP50Ms": 586.785,
+          "wallP99Ms": 586.785,
+          "runtimeStatus": "success",
+          "correlation": "Scheduled discovery window"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:46:31Z",
+          "invocations": 1,
+          "cpuP50Ms": 6.313,
+          "cpuP99Ms": 6.313,
+          "wallP50Ms": 587.065,
+          "wallP99Ms": 587.065,
+          "runtimeStatus": "success",
+          "correlation": "Wrong-action window"
+        },
+        {
+          "invocationSecond": "2026-12-07T15:47:05Z",
+          "invocations": 1,
+          "cpuP50Ms": 9.233,
+          "cpuP99Ms": 9.233,
+          "wallP50Ms": 224.113,
+          "wallP99Ms": 224.113,
+          "runtimeStatus": "success",
+          "correlation": "Expired-token window"
+        }
+      ]
+    },
+    "productionActivationCount": 0,
+    "reconciliationExternalMutations": 0
+  },
   "boundaries": {
     "readinessBlockersActive": 8,
+    "readinessBlockers": [
+      "DECISION_PROVENANCE_UNRESOLVED",
+      "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+      "COVERAGE_APPROVAL_PENDING",
+      "RESOURCE_APPROVAL_PENDING",
+      "SUPPORT_OPERATIONS_UNRESOLVED",
+      "MANUFACTURER_HANDOFF_UNRESOLVED",
+      "PRIVACY_RETENTION_UNRESOLVED",
+      "M1_ACTIVATION_BLOCKED"
+    ],
     "r3006": "OPERATIONALLY_BLOCKED",
     "productionActivations": 0,
     "externalMutationsInClosure": 2

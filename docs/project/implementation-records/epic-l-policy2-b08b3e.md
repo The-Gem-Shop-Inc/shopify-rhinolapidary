@@ -83,15 +83,34 @@ Cloudflare identified the proof Worker as `be4aac37896249aab5ae7c52b9572746`. Th
 
 The two proof mutations were the corrected version upload and the traffic switch. To roll back this asset change, restore 100% traffic to the previously verified Queue-mode version `f3f1af00-7812-4129-87a6-715821ede37f` and recheck the Access redirects and Queue settings. Both versions use the same D1 schema and Queue consumer.
 
-## Remaining browser verification
+## Final hosted synthetic acceptance
 
-The Product Owner reported that verification works in an ordinary browser. The four reconciled submissions above already establish fresh provider success, hostname binding, and correct registration and support actions on this deployment. The focused checklist below needs one new synthetic registration to test pending acknowledgement, receipt capability, and unchanged retry. It uses the support widget solely to obtain a human-verified challenge for the wrong-action check.
+The Product Owner completed the [manual checklist](../../../scripts/accept-epic-l-policy2-b08b3e-browser.js) in an ordinary browser on December 7. Management independently matched the authenticated `/intake.js` digest to the committed asset and checklist. Read-only verification reconfirmed the corrected deployment at 100% traffic with the same proof bindings, active Queue delivery, Access enforcement, disabled previews, and approved resource limits. The earlier four authenticated journeys and hosted recovery measurements remain associated with their recorded versions.
 
-1. Open the [isolated proof](https://rhino-policy2-intake-proof.mayhemmojomeister.workers.dev) in an ordinary supported Chrome or Edge window. Sign in through Cloudflare Access and wait for the machine selector to load.
-2. In DevTools, open **Sources → Snippets → New snippet**. Copy the repository's [manual checklist source](../../../scripts/accept-epic-l-policy2-b08b3e-browser.js) into the snippet editor and run it with **Ctrl+Enter**. Close DevTools and follow the checklist that appears above the forms after the asset check. Solve any challenges in that browser normally.
-3. When prompted, wait the displayed number of seconds and select **Check expiry**. The checklist waits at least 305 seconds before sending the unused token. Copy only the results displayed in the checklist, then close the tab. Keep DevTools network capture, screenshots, and browser traces off during the session.
+| Check | Browser UTC on December 7 | Observed result |
+| --- | --- | --- |
+| Invalid verification | 15:41:56.449 | HTTP 403 `TURNSTILE_REJECTED` |
+| Widget reset | After invalid verification | Observed |
+| Fresh registration | 15:42:36.914 | HTTP 202, pending, unchanged identity, replacement token |
+| Durable retry | 15:42:56.095 | HTTP 202, same receipt, processing complete, unchanged identity, replacement token |
+| Consumed token | 15:45:32.223 | HTTP 403 `TURNSTILE_EXPIRED_OR_REPLAYED` |
+| Missing capability | 15:45:32.545 | HTTP 404 `RECEIPT_NOT_FOUND` |
+| Correct capability | 15:45:32.789 | HTTP 200, same receipt |
+| Foreign receipt access | 15:45:33.071 | HTTP 404 `RECEIPT_NOT_FOUND` |
+| Wrong action | 15:46:40.012 | HTTP 403 `TURNSTILE_ACTION_MISMATCH` |
+| Expired token | 15:47:13.319 | HTTP 403 `TURNSTILE_EXPIRED_OR_REPLAYED` |
 
-The browser-local checklist checks missing and matching receipt capabilities for the new receipt. It presents that same capability against a different, known synthetic receipt to check foreign access. It tests invalid, consumed, expired, and wrong-action tokens. After the first real durable acknowledgement it simulates response loss inside the tab, allowing the unchanged form to retry with a fresh token and recover the same receipt. The checklist contains its request state in memory and displays only receipt IDs, timestamps, status codes, verification outcomes, and identity comparisons. A D1 check of the new receipt still needs to confirm the single processing outcome. The real negative provider and receipt access cases remain pending.
+D1 recorded one receipt for the unchanged submission identity, `rcpt_952ebf4a64f5452cb3c2fdfa8e6aad91`. It recorded one registration command, `cmd_15a99ee8fe8e46cf82360b35407c219f:registration:1`, one machine registration in `IDENTITY_VERIFICATION_REQUIRED`, one completed processing attempt, and one guarded finalization. The append-only audit contains one event of each type `DURABLE_RECEIPT_COMMITTED`, `RECORD_CREATED`, `REGISTRATION_IDENTITY_VERIFICATION_REQUIRED`, and `DOMAIN_PROCESSING_COMMITTED`. The update and delete guards were present. From the corrected deployment through the final negative case, the proof database contained exactly one newly created receipt and domain command. All rejected submission responses omitted receipts. The foreign target existed, and its capability was unexpired and unrevoked at the time of the test. [Sanitized evidence](../../../data/epic-l-policy2-b08b3e-progress.json)
+
+The real hosted verifier recorded successful `private_registration` redemptions on the expected hostname at 15:42:28.457 and 15:42:48.414 UTC. The first redemption preceded durable receipt creation by 48 ms. The second preceded same-receipt recovery. The browser's rejection codes came from the deployed Worker while it was using the real Siteverify endpoint. The invalid and consumed or expired cases map to unsuccessful Siteverify outcomes, and the wrong-action case reflects a successful provider verification followed by the Worker's action check. The browser sequence distinguishes the consumed and expired cases, which share one provider error category. The Worker retains successful redemption evidence. Raw negative Siteverify payloads are unavailable, and the available credentials returned HTTP 403 for detailed invocation logs. The read-only D1 counts and Workers Analytics therefore corroborate the browser results without exposing verification or receipt tokens.
+
+The Queue dispatch acknowledgement followed receipt creation by 821 ms, and the consumer claimed the receipt 611 ms later. The database finalized it 1,550 ms after receipt creation. Cloudflare Analytics reported 11 invocations in the bounded acceptance window, with maximum reported CPU of 15.175 ms, maximum elapsed time of 1,384.551 ms, and zero CPU-limit terminations. The table attributes the single-invocation accepted paths from the D1 timestamps. Individual receipt checks share UTC-second telemetry buckets and retain their browser HTTP results separately. [Cloudflare Workers metric definitions](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
+
+| Accepted path | CPU ms | Elapsed ms |
+| --- | ---: | ---: |
+| Fresh registration HTTP | 15.175 | 1,384.551 |
+| Queue consumer | 11.235 | 393.656 |
+| Unchanged retry HTTP | 8.213 | 556.207 |
 
 ### Isolated regression and widget recovery
 
@@ -99,9 +118,7 @@ The earlier Playwright-launched hosted checklist was retired. Run `npm run test:
 
 The hosted and theme scripts previously called `reset` directly inside expiry, timeout, and error callbacks while Cloudflare retry was enabled. Both now clear stale tokens, show a verification message and restricted diagnostic code, and wait for an explicit retry. Each click triggers one reset. A completed submission attempt still resets its own widget once. Fields and the unchanged submission identity survive verification rejection. [Cloudflare client-side error guidance](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/) · [Widget retry and refresh options](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/)
 
-The widget changes passed the isolated regressions before deployment. The authenticated asset readback, real negative provider results, receipt capabilities, and same-receipt retry require the manual checklist results. The five-minute reconciliation objective remains experimental.
-
-All eight readiness blockers remain active. R3-006 remains operationally blocked. Production activations and newly provisioned services total zero.
+B08B-3E hosted synthetic acceptance and B08 engineering are complete within the authorized scope. The five-minute reconciliation objective remains experimental. All eight readiness blockers remain active and R3-006 remains operationally blocked. The final reconciliation made zero hosted changes and observed zero production-authority or customer-activation receipts. The [B09 handoff](../epic-l-policy2-b09-handoff.md) records the open operational requirements and staff identity dependencies.
 
 Sources
 
