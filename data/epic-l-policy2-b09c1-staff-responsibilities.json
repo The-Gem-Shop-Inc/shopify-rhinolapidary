@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0.0",
+  "decisionId": "EPIC-L-POLICY2-B09C-1-STAFF-RESPONSIBILITIES",
+  "status": "PRODUCT_OWNER_BUSINESS_DIRECTION_CONFIRMED",
+  "provenance": [
+    "B09C-1 Product Owner completed worksheet and Warehouse notification-only confirmation",
+    "data/epic-l-policy2-decision-receipt-r3.json",
+    "docs/project/epic-l-policy2-staff-access-worksheet.md"
+  ],
+  "productionIdentityVerified": false,
+  "operationalActivationAuthorized": false,
+  "roles": [
+    {
+      "id": "avery",
+      "label": "Avery · Product Owner",
+      "principal": "individual",
+      "aliasOf": "product_owner",
+      "administrative": [
+        "approve"
+      ],
+      "decision": [
+        "warranty",
+        "coverage_mapping"
+      ],
+      "grants": {
+        "identity-admin": "all"
+      }
+    },
+    {
+      "id": "veronica",
+      "label": "Veronica",
+      "principal": "individual",
+      "administrative": [
+        "approve",
+        "offboard"
+      ],
+      "decision": [
+        "coverage_mapping"
+      ],
+      "grants": {
+        "identity-admin": "all",
+        "case": "all",
+        "context": "all",
+        "assign": "all",
+        "note": "all",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "restricted": "assigned",
+        "evidence": "assigned"
+      }
+    },
+    {
+      "id": "stephanie",
+      "label": "Stephanie",
+      "principal": "individual",
+      "responsibilities": [
+        "failed_delivery_oversight"
+      ],
+      "grants": {
+        "case": "all",
+        "context": "all",
+        "assign": "all",
+        "recovery": "all",
+        "note": "all",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "restricted": "assigned"
+      }
+    },
+    {
+      "id": "sarah",
+      "label": "Sarah",
+      "principal": "individual",
+      "grants": {
+        "case": "all",
+        "context": "all",
+        "assign": "all",
+        "note": "all",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "restricted": "assigned"
+      }
+    },
+    {
+      "id": "kevin",
+      "label": "Kevin",
+      "principal": "individual",
+      "decision": [
+        "reopen",
+        "safety_disposition"
+      ],
+      "grants": {
+        "case": "all",
+        "context": "all",
+        "note": "assigned",
+        "receipt": "all",
+        "restricted": "all",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "all",
+        "reopen": "all",
+        "safety-disposition": "all"
+      }
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse",
+      "principal": "department",
+      "destination": "warehouse_support"
+    },
+    {
+      "id": "warehouse_employee",
+      "label": "Warehouse employee",
+      "principal": "individual",
+      "department": "warehouse",
+      "departmentReads": [
+        "case",
+        "context"
+      ],
+      "grants": {
+        "case": "assigned",
+        "context": "assigned",
+        "note": "assigned",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "restricted": "assigned"
+      }
+    },
+    {
+      "id": "vejdi",
+      "label": "Vejdi",
+      "principal": "external_recipient",
+      "workspace": "NOT_APPROVED"
+    }
+  ],
+  "destinations": [
+    {
+      "id": "warehouse_support",
+      "label": "Warehouse support mailbox",
+      "department": "warehouse",
+      "purpose": "NOTIFICATION_ONLY",
+      "interactive": false
+    }
+  ],
+  "identityPolicy": {
+    "individuallyVerifiedRequired": true,
+    "acceptedIndividualAccountTypes": [
+      "company_email",
+      "gmail"
+    ],
+    "sharedAccountsInteractive": false,
+    "personalAssignmentRequiresEligibleBinding": true
+  },
+  "routes": {
+    "TECHNICAL_GUIDANCE": {
+      "primary": "kevin",
+      "fallback": "warehouse",
+      "fallbackDepartment": "warehouse"
+    },
+    "PARTS_QUESTION": {
+      "primary": "warehouse",
+      "fallback": "sarah",
+      "department": "warehouse"
+    },
+    "WARRANTY_DECISION": {
+      "primary": "avery",
+      "fallback": "veronica"
+    },
+    "SHIPPING_CLAIM": {
+      "primary": "stephanie",
+      "fallback": "warehouse",
+      "fallbackDepartment": "warehouse"
+    },
+    "MANUFACTURER_REFERRAL": {
+      "primary": "assigned_employee",
+      "fallback": "vejdi"
+    },
+    "SERIOUS_SAFETY": {
+      "primary": "kevin",
+      "fallback": "warehouse",
+      "fallbackNoticeOnly": true
+    },
+    "CONTACT_FAILURE": {
+      "primary": "assigned_employee",
+      "fallback": "stephanie"
+    }
+  },
+  "delegators": [
+    "veronica",
+    "stephanie",
+    "sarah"
+  ],
+  "decisions": {
+    "resolution": "assigned_authorized_employee",
+    "reopen": "kevin",
+    "safetyDisposition": "kevin",
+    "warranty": "avery",
+    "coverageMapping": [
+      "avery",
+      "veronica"
+    ],
+    "failedContact": [
+      "assigned_employee",
+      "stephanie"
+    ],
+    "approval": [
+      "avery",
+      "veronica"
+    ],
+    "offboarding": "veronica"
+  },
+  "proofPolicy": {
+    "departmentVisibility": "Parts and active Warehouse fallback for technical or shipping requests. Serious safety fallback is destination-only. Exact production boundaries remain pending.",
+    "roleRoutingRequiresExplicitTarget": true,
+    "deliveryMode": "INTENT_ONLY",
+    "administratorApproval": "RECIPROCAL_ONE_TIME_INDEPENDENT_APPROVALS"
+  },
+  "unresolved": [
+    "PRODUCTION_DEPARTMENT_VISIBILITY",
+    "HOSTED_PROOF_ORIGIN_TESTERS_AND_RESOURCE_APPROVAL",
+    "VERIFIED_IDENTITY_AND_EFFECTIVE_PERMISSION_EVIDENCE"
+  ]
+}

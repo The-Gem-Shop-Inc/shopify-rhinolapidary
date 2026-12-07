@@ -126,7 +126,9 @@ async function processReceipt(store, opened, env, failurePoint = null) {
   try {
     const result = processGovernedSubmission({ receipt: receiptContext(opened), payload: opened.payload });
     if (failurePoint === 'after-domain') throw new Error('B08B2_INJECTED_AFTER_DOMAIN');
-    return await store.finalize(opened.receipt, claim.attemptId, result);
+    const staffRouting = env.EXECUTION_MODE === 'isolated-synthetic' && env.INTAKE_STAFF_ROUTING;
+    const routingWrites = typeof staffRouting === 'function' && result.targetType === 'SUPPORT_CASE' ? await staffRouting(result.results[0]) : undefined;
+    return await store.finalize(opened.receipt, claim.attemptId, result, routingWrites);
   } catch (error) {
     if (String(error?.message || '').startsWith('B08B2_INJECTED_')) throw error;
     const rejectCodes = new Set([

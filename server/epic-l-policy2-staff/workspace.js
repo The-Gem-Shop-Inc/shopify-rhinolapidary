@@ -10,6 +10,7 @@ const { GovernedSupportIntakeService } = require('../../scripts/lib/epic-l-polic
 const { SupportSafetyService } = require('../../scripts/lib/epic-l-policy2/support-safety');
 const { resolveMachine, listActiveMachineOptions } = require('../epic-l-policy2-intake/domain-adapter');
 const { StaffError } = require('./authorization');
+const { scopeLabel } = require('./responsibilities');
 
 const { stateMachine } = contract;
 const categories = contract.routes.map(({ category }) => category);
@@ -37,9 +38,8 @@ const CATEGORY = "json_extract(c.record_json, '$.data.syntheticFacts.supportInta
 const FIXTURE_LABEL = "json_extract(c.record_json, '$.data.workspaceFixtureLabel')";
 const SAFETY = "json_extract(c.record_json, '$.data.safetyHoldActive') = 1";
 const UNAVAILABLE = `(${ASG} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM staff_assignable WHERE staff_ref = ${ASG}))`;
-const CASE_SELECT = `SELECT c.*, json_extract(p.payload_json, '$.summary') AS summary,
-  json_extract(p.payload_json, '$.machineKey') AS machine_key FROM private_support_cases c
-  JOIN private_submission_payloads p ON p.receipt_id = c.receipt_id`;
+const ROUTING_COLUMNS = ', r.department_key, r.route_key, r.primary_role, r.fallback_role, r.policy_revision, r.disposition AS routing_disposition';
+const ROUTING_JOIN = ' LEFT JOIN staff_case_routing_intents r ON r.case_reference = c.case_reference';
 
 function invalid(code, message) { throw new StaffError(422, code, message); }
 function missing() { throw new StaffError(404, 'WORKSPACE_RECORD_NOT_FOUND', 'This record is unavailable.'); }
@@ -50,6 +50,8 @@ function readText(value, name, max = 800) {
 function caseRecord(row) {
   const record = JSON.parse(row.record_json);
   if (record.state !== row.state || !Number.isSafeInteger(record.version)) throw new Error('Inconsistent case projection');
+  // Scope metadata belongs to the indexed routing row, not the durable case JSON.
+  Object.defineProperty(record, 'routingDepartment', { value: row.department_key });
   return record;
 }
 function machineTitle(variantGid) { return LEGACY_MACHINE_TITLES.get(variantGid) || 'Machine context unavailable'; }
@@ -67,9 +69,16 @@ function cursor(query) {
 }
 
 function createStaffWorkspace({ store, authorization: auth, clock = () => new Date().toISOString() }) {
+  const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
+  const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
+  const departmentScope = `NOT (${SAFETY}) AND EXISTS (
+    SELECT 1 FROM staff_department_members m WHERE m.department_key = r.department_key AND m.staff_ref = ? AND m.active = 1
+  )`;
   async function getCase(actor, reference) {
     auth.requireAllowed(actor, 'case');
-    const row = await store.get(`${CASE_SELECT} WHERE c.case_reference = ?`, reference);
+    const row = await store.get(`SELECT c.*, json_extract(p.payload_json, '$.summary') AS summary${routingColumns}
+      FROM private_support_cases c JOIN private_submission_payloads p ON p.receipt_id = c.receipt_id${routingJoin}
+      WHERE c.case_reference = ?`, reference);
     if (!row) missing();
     const record = caseRecord(row);
     if (!auth.can(actor, 'case', record)) missing();
@@ -92,6 +101,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       unavailableOwner,
       machine: machineTitle(intake.machineIdentity?.variantGid),
       lastActivity: record.modifiedAt, safetyHold, notificationPending,
+      department: row.department_key ? scopeLabel(row.department_key) : null,
       attention: safetyHold || notificationPending || unavailableOwner || record.state === 'RECOVERY_REQUIRED'
         || intake.safetyDisclosure === 'AMBIGUOUS_REVIEW_REQUIRED',
     };
@@ -100,7 +110,10 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     auth.requireAllowed(actor, 'case');
     const params = [cursor(query)];
     const conditions = ['c.case_reference > ?'];
-    if (actor.scope === 'assigned') { conditions.push(`${ASG} = ?`); params.push(actor.id); }
+    if (actor.scope === 'assigned') {
+      if (actor.departments?.length) { conditions.push(`(${ASG} = ? OR (${departmentScope}))`); params.push(actor.id, actor.id); }
+      else { conditions.push(`${ASG} = ?`); params.push(actor.id); }
+    }
     if (actor.scope === 'safety') conditions.push(SAFETY);
     const state = query.get('state');
     if (state) {
@@ -117,6 +130,12 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     if (assignment === 'assigned') conditions.push(`${ASG} IS NOT NULL`);
     if (assignment === 'unassigned') conditions.push(`${ASG} IS NULL`);
     if (assignment === 'unavailable') conditions.push(store.persistentIdentity ? UNAVAILABLE : '0');
+    if (query.get('work') === 'department') {
+      if (store.responsibilities && actor.scope === 'all') conditions.push('r.department_key IS NOT NULL');
+      else if (actor.departments?.length) { conditions.push(departmentScope); params.push(actor.id); }
+      else conditions.push('0');
+    }
+    if (query.get('work') === 'awaiting') conditions.push(store.responsibilities ? `(${ASG} IS NULL OR ${UNAVAILABLE})` : `${ASG} IS NULL`);
     if (query.get('safety') === 'true') conditions.push(`(${SAFETY}
       OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED')`);
     if (query.get('attention') === 'true') conditions.push(`(${SAFETY} OR c.state = 'RECOVERY_REQUIRED'
@@ -135,7 +154,8 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
         OR instr(lower(${CATEGORY}),lower(?)) > 0 ${matchMachine} ${matchCategory})`);
       params.push(search, search, search, ...variantMatches, ...categoryMatches);
     }
-    const rows = await store.all(`SELECT c.* FROM private_support_cases c WHERE ${conditions.join(' AND ')} ORDER BY c.case_reference LIMIT 9`, ...params);
+    const rows = await store.all(`SELECT c.*${routingColumns} FROM private_support_cases c${routingJoin}
+      WHERE ${conditions.join(' AND ')} ORDER BY c.case_reference LIMIT 9`, ...params);
     const result = page(rows, (row) => caseSummary(row), 'case_reference');
     return { ...result, items: await Promise.all(result.items) };
   }
@@ -155,7 +175,9 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
           : row.event_type === 'STAFF_EVIDENCE_REFERENCE' && restricted ? details.text
             : row.event_type === 'STAFF_COMMAND_RECORDED' && context ? details.reason : null;
         return {
-          id: row.event_id, type: row.event_type, at: row.occurred_at, actor: row.staff_actor_reference ? auth.label(row.staff_actor_reference) : 'Intake system',
+          id: row.event_id, type: row.event_type, at: row.occurred_at,
+          actor: row.staff_actor_reference ? auth.label(row.staff_actor_reference)
+            : ['STAFF_INITIAL_ROUTING', 'SUPPORT_CASE_OWNER_ASSIGNED'].includes(row.event_type) ? 'Routing system' : 'Intake system',
           text: text || null, state: details.toState || null, priorState: details.fromState || null,
           owner: details.ownerReference ? auth.label(details.ownerReference) : null,
           evidence: restricted ? (row.event_type === 'STAFF_EVIDENCE_REFERENCE' ? details.reference
@@ -194,17 +216,22 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     if (!allowed.length) blocked.push('READ_ONLY');
     const restricted = auth.can(actor, 'restricted', record);
     const context = auth.can(actor, 'context', record);
+    const technical = context && (!store.responsibilities || actor.scope !== 'assigned' || owner);
     const evidence = restricted ? await store.all(`SELECT json_extract(details_json, '$.reference') AS id,
       json_extract(details_json, '$.text') AS label, occurred_at AS at FROM private_events
       WHERE domain_reference = ? AND event_type = 'STAFF_EVIDENCE_REFERENCE' ORDER BY rowid DESC LIMIT 30`, reference) : [];
     return {
       ...summary, receipt: auth.can(actor, 'receipt', record) ? row.receipt_id : null,
       issue: context ? row.summary : null,
-      version: context || allowed.length ? record.version : null,
-      reportedSafety: intake.safetyDisclosure, machineIdentity: context ? intake.machineIdentity : null,
+      version: technical || allowed.length ? record.version : null,
+      reportedSafety: intake.safetyDisclosure, machineIdentity: technical ? intake.machineIdentity : null,
       originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
       allowed, transitions, blocked, evidence, mayViewEvidence: restricted,
       owners: allowed.includes('assign') ? auth.assignees() : [],
+      routing: context && row.route_key ? {
+        primary: scopeLabel(row.primary_role), fallback: scopeLabel(row.fallback_role), outcome: row.routing_disposition,
+        ...(auth.can(actor, 'assign', record) ? { policy: row.policy_revision, route: row.route_key } : {}),
+      } : null,
       ...await timeline(actor, reference, row.receipt_id, query, record),
     };
   }

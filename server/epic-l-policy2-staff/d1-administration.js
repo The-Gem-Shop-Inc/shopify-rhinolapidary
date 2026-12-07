@@ -10,10 +10,12 @@ function databaseError(error) {
   if (message.includes('B09B_CASE_CHANGED')) return new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed before the action could be saved.');
   if (message.includes('B09B_ASSIGNEE_CHANGED')) return new StaffError(409, 'ASSIGNEE_UNAVAILABLE', 'The replacement staff identity is no longer eligible.');
   if (message.includes('B09B_BINDING_CHANGED')) return new StaffError(409, 'BINDING_CHANGED', 'The identity or grant changed. Reload the registry.');
+  if (message.includes('B09C_LAST_ADMIN')) return new StaffError(409, 'LAST_ADMINISTRATOR', 'Keep at least one active access administrator.');
+  if (message.includes('B09C_BOOTSTRAP_INVALID')) return new StaffError(403, 'ADMIN_PROOF_APPROVAL_INVALID', 'The independent proof approvals were not accepted.');
   return error;
 }
 
-function createD1StaffStore(db, executeBatch = (statements) => db.batch(statements)) {
+function createD1StaffStore(db, executeBatch = (statements) => db.batch(statements), responsibilities = false) {
   const bind = (query, ...params) => db.prepare(query).bind(...params);
   async function batch(writes) {
     try {
@@ -24,6 +26,7 @@ function createD1StaffStore(db, executeBatch = (statements) => db.batch(statemen
   }
   return {
     persistentIdentity: true,
+    responsibilities,
     get: (query, ...params) => bind(query, ...params).first(),
     all: async (query, ...params) => (await bind(query, ...params).all()).results,
     batch,

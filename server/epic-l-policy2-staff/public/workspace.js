@@ -105,7 +105,7 @@ function session(profile) {
   listRequest++;
   detailRequest++;
   area = Object.entries(permissions()).find(([, allowed]) => allowed)?.[0];
-  if (area === 'cases' && actor.scope === 'assigned') view().work = 'mine';
+  if (area === 'cases' && actor.scope === 'assigned') view().work = actor.departments?.length ? 'department' : 'mine';
   if (area === 'cases' && actor.scope === 'safety') view().work = 'safety';
   if (area === 'identities') view().work = 'PENDING';
   $('#sections').hidden = !area;
@@ -125,6 +125,10 @@ function workViews() {
   if (area === 'identities') return [['', 'All employees'], ['PENDING', 'Awaiting approval'], ['ACTIVE', 'Active access'], ['REVOKED', 'Access removed']];
   if (area !== 'cases') return [];
   if (actor.scope === 'safety') return [['safety', 'Safety reviews']];
+  if (actor.departments?.length) return [['department', 'Department requests'], ['mine', 'My assigned requests'],
+    ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
+  if (actor.responsibilities && actor.scope === 'all') return [['', 'All requests'], ['mine', 'My assigned requests'],
+    ['awaiting', 'Awaiting assignment'], ['department', 'Department requests'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
   if (actor.scope === 'assigned') return [['mine', 'My requests'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
   return [['', 'All requests'], ['mine', 'My requests'], ['unassigned', 'Unassigned'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
 }
@@ -193,6 +197,7 @@ function recordRows(items) {
     meta.append(chip(statusOf(record), record.safetyHold || (area === 'recovery' && record.attention)));
     if (area === 'cases') {
       meta.append(el('span', record.owner, 'meta'));
+      if (record.department) meta.append(el('span', record.department + ' department', 'meta'));
       if (record.unavailableOwner) meta.append(el('span', 'Reassign', 'meta'));
       else if (record.attention && !record.safetyHold) meta.append(el('span', 'Needs attention', 'meta'));
     }
@@ -222,6 +227,7 @@ function activeListQuery() {
   else if (!$('#assignee-filter').hidden && fields.get('assignment')) query.set('assignment', fields.get('assignment'));
   if (current.work === 'attention') query.set('attention', 'true');
   if (current.work === 'safety') query.set('safety', 'true');
+  if (['department', 'awaiting'].includes(current.work)) query.set('work', current.work);
   return query;
 }
 async function loadList() {
@@ -366,6 +372,7 @@ function accessActions(record) {
   const reason = { name: 'reason', label: 'Reason for access change', maxLength: 500 };
   function add(key, fields) { actions.push({ key, description: staffCopy.action[key], fields }); }
   if (record.state === 'PENDING' && record.verification === 'VERIFIED') add('approve', [reason]);
+  if (actor.offboarding === false) return actions;
   if (active.length) add('revoke-grant', [{
     name: 'operation', label: 'Permission to remove', choices: active.map(({ operation }) => ({
       id: operation, label: copy(staffCopy.permission, operation, ['Permission'])[0],
@@ -616,6 +623,7 @@ function caseContent(record) {
     part.append(facts([
       ['Request reference', record.id], ['Original receipt', record.receipt], ['Record version', record.version],
       ['Product GID', record.machineIdentity?.productGid], ['Variant GID', record.machineIdentity?.variantGid],
+      ['Routing policy', record.routing?.policy], ['Routing responsibility', record.routing?.route],
     ]));
     detail.append(part);
     return;
@@ -625,7 +633,8 @@ function caseContent(record) {
   report.append(el('h3', 'What the customer reported'),
     el('p', record.issue || 'The customer’s report is restricted in this view.'));
   overview.append(report, facts([
-    ['Assigned employee', record.owner], ['Machine', record.machine],
+    ['Assigned employee', record.owner], ['Machine', record.machine], ['Department queue', record.department],
+    ['Primary responsibility', record.routing?.primary], ['Backup responsibility', record.routing?.fallback],
   ], 'fact-strip'));
   const restrictions = el('div', '', 'restrictions');
   for (const code of record.blocked) {
@@ -691,6 +700,7 @@ function identityContent(record) {
     ['Access status', statusOf(record)], ['Sign-in verification', copy(staffCopy.access, record.verification)], ['Account type', copy(staffCopy.access, record.type)],
   ], 'fact-strip'));
   const part = sectionContent('Employee permissions');
+  if (actor.offboarding === false) part.append(el('p', 'Veronica handles permission removal and employee offboarding.', 'muted'));
   const list = el('ul', '', 'permission-list');
   for (const grant of record.grants) {
     const [name, description] = copy(staffCopy.permission, grant.operation, ['Permission details unavailable', 'Ask an administrator for its description.']);
@@ -708,6 +718,7 @@ function identityContent(record) {
   part.append(nextActions(record), technical([
     ['Employee reference', record.id], ['Access record version', record.version],
     ['Identity evidence', record.identityEvidence], ['Approval evidence', record.approvalEvidence],
+    ['Responsibility reference', record.roleReference], ['Individual account evidence', record.individualAccountEvidence],
   ]));
   detail.append(part);
 }

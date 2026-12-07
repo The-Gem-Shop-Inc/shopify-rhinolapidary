@@ -40,6 +40,7 @@ const staffCopy = (() => {
   };
   const event = {
     STAFF_PRIVATE_NOTE: 'Private note added', STAFF_EVIDENCE_REFERENCE: 'Supporting evidence added',
+    STAFF_INITIAL_ROUTING: 'Initial responsibilities recorded',
     STAFF_COMMAND_RECORDED: 'Staff decision recorded', SYNTHETIC_STAFF_FIXTURE_LOADED: 'Demo scenario prepared',
     DURABLE_RECEIPT_COMMITTED: 'Request received', DOMAIN_PROCESSING_COMMITTED: 'Request entered the workspace',
     RECORD_CREATED: 'Record opened', RECORD_ACCESSED: 'Record viewed',
@@ -125,6 +126,7 @@ const staffCopy = (() => {
     SELF_ADMINISTRATION_DENIED: ['You cannot approve or change your own access.', 'Ask a different authorized administrator to review the change.'],
     AUTHORIZATION_INPUT_INVALID: ['The access change could not be saved.', 'Check the employee’s current permissions and enter a reason.'],
     AUTHORITY_EVIDENCE_REQUIRED: ['This decision requires verified authority.', 'Refer the request to an authorized decision-maker.'],
+    LAST_ADMINISTRATOR: ['Removing this access would leave no administrator.', 'Keep one active administrator and follow the approved replacement procedure.'],
     ASSIGNED_OWNER_RESOLUTION_REQUIRED: ['Only the assigned employee can confirm resolution.', 'Ask the assigned employee to review the evidence.'],
     UNRESOLVED_NOTIFICATION_BLOCKS_CASE_COMPLETION: ['A required notification is unresolved.', 'Leave the request open until delivery has been reconciled.'],
     WARNING_DELIVERY_UNRESOLVED: ['The stop-use warning is still unresolved.', 'Keep the safety hold in place and refer the warning to the authorized reviewer.'],

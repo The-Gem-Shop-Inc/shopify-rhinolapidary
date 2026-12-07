@@ -272,10 +272,25 @@ function processGovernedSubmission(input) {
   return input.payload.kind === 'REGISTRATION' ? processRegistration(input) : processSupport(input);
 }
 
+function assignRoutedIntakeCase(item, owner, evidence, clock) {
+  const services = createSupportServices(clock);
+  const actor = { actorId: 'STAFF_ROUTING_SYSTEM', permissions: [
+    'SUPPORT_CASE_ASSIGN_OWNER', 'PRIVATE_RECORD_READ', 'PRIVATE_RECORD_UPDATE',
+  ] };
+  services.privateRecords.records.set(item.record.recordId, item.record);
+  services.safety.assignCaseOwner({
+    actor, commandId: item.commandId + ':initial-assignment', caseRecordId: item.record.recordId,
+    expectedVersion: item.record.version, ownerReference: owner, assignmentEvidenceReference: evidence,
+  });
+  item.record = services.privateRecords.requireRecord(item.record.recordId);
+  item.events.push(...auditFor(services.privateRecords, item.record.recordId).filter(({ eventType }) => eventType === 'SUPPORT_CASE_OWNER_ASSIGNED'));
+}
+
 module.exports = {
   ACTIVE_MACHINE_ENTRIES,
   POLICY_VERSION,
   listActiveMachineOptions,
   processGovernedSubmission,
+  assignRoutedIntakeCase,
   resolveMachine,
 };

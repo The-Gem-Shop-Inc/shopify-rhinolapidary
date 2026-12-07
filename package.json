@@ -302,6 +302,8 @@
     "test:epic-l-policy2-b09b-ui": "playwright test --config=playwright.epic-l-policy2-b09b.config.js",
     "validate:epic-l-policy2-b09b": "node scripts/validate-epic-l-policy2-b09b.js && npm run test:epic-l-policy2-b09b && npm run test:epic-l-policy2-b09b-ui",
     "validate:epic-l-policy2-b09b-ux": "node scripts/validate-epic-l-policy2-b09b-ux.js && npm run test:epic-l-policy2-b09b-ui -- --grep @ux",
+    "demo:epic-l-policy2-b09c1": "node scripts/start-epic-l-policy2-b09b.mjs --synthetic --responsibilities",
+    "validate:epic-l-policy2-b09c1": "node scripts/validate-epic-l-policy2-b09c1.js && node --test scripts/test-epic-l-policy2-b09c1.mjs && playwright test --config=playwright.epic-l-policy2-b09c1.config.js",
     "test:epic-l-policy2-b05": "node scripts/test-epic-l-policy2-b05.js",
     "verify:epic-k-k1d03-preview": "node scripts/verify-epic-k-k1d03-preview.js",
     "preflight:epic-k-k1d03a": "node scripts/run-epic-k-k1d03a-acceptance.js --preflight",

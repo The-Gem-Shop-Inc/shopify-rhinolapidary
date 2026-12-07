@@ -1,5 +1,7 @@
 # Staff workspace decisions for the Product Owner
 
+This is the historical question set. B09C-1 records the confirmed answers and the remaining decisions. [Confirmed business responsibilities](../../data/epic-l-policy2-b09c1-staff-responsibilities.json) · [Remaining decisions](epic-l-policy2-b09c-proposal.md#remaining-decisions)
+
 The roles below come from Revision 3 and the existing support contract. Please confirm who will do the work and how coverage should operate. Record employee names and confirmed arrangements in the private approval record. [Revision 3 decision receipt](../../data/epic-l-policy2-decision-receipt-r3.json) · [Support and safety contract](../../data/epic-l-policy2-support-safety-contract.json)
 
 ## A. Employees and access

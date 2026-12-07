@@ -283,7 +283,7 @@ class D1IntakeStore {
     return { row: updated, attemptId, sequence };
   }
 
-  async finalize(receipt, attemptId, result) {
+  async finalize(receipt, attemptId, result, staffRoutingWrites = []) {
     const now = this.clock();
     const statements = [this.db.prepare(`
       INSERT INTO processing_commit_guards (receipt_id, attempt_id, created_at)
@@ -317,6 +317,7 @@ class D1IntakeStore {
         `).bind(event.eventId, receipt.receiptId, item.targetReference, event.eventType, event.occurredAt, JSON.stringify(event.details)));
       }
     }
+    statements.push(...staffRoutingWrites);
     statements.push(this.db.prepare(`
       UPDATE processing_attempts SET state = 'COMPLETED', completed_at = ? WHERE attempt_id = ? AND state = 'STARTED'
     `).bind(now, attemptId));

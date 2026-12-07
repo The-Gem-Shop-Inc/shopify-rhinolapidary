@@ -1,6 +1,7 @@
 'use strict';
 
 const { profiles, STAFF } = require('./authorization');
+const { individuals } = require('./responsibilities');
 
 const LOCAL_MODE = 'b09b-loopback-synthetic';
 const LOCAL_ISSUER = 'https://b09b-local-fixtures.cloudflareaccess.com';
@@ -18,13 +19,32 @@ const fixtures = Object.freeze([
   { id: SERVICE, label: 'Service principal fixture', scope: 'all', grants: [], state: 'PENDING', type: 'service' },
   { id: UNBOUND, label: 'Authenticated without a binding', grants: [], state: 'UNBOUND', type: 'human' },
 ]);
+const C1 = Object.freeze({
+  avery: 'staff_syn_c100000001', veronica: 'staff_syn_c100000002', stephanie: 'staff_syn_c100000003',
+  sarah: 'staff_syn_c100000004', kevin: 'staff_syn_c100000005', warehouse_employee: 'staff_syn_c100000006',
+  warehouse_second: 'staff_syn_c100000007', warehouse_shared: 'staff_syn_c100000008', vejdi: 'staff_syn_c100000009',
+  pending: 'staff_syn_c100000010',
+});
+const warehouse = individuals.find(({ id }) => id === 'warehouse_employee');
+const responsibilityFixtures = Object.freeze([
+  ...individuals.map((role) => ({
+    id: C1[role.id], role: role.id, label: role.label, type: 'human', department: role.department,
+    grants: role.grants, automatic: true, state: role.administrative ? 'PENDING' : 'ACTIVE',
+  })),
+  { id: C1.warehouse_second, role: warehouse.id, label: 'Warehouse employee · second individual', type: 'human',
+    department: warehouse.department, grants: warehouse.grants, state: 'ACTIVE' },
+  { id: C1.pending, role: warehouse.id, label: 'Warehouse employee · awaiting approval', type: 'human',
+    department: warehouse.department, grants: warehouse.grants, state: 'PENDING' },
+  { id: C1.warehouse_shared, label: 'Warehouse mailbox', type: 'human', notificationOnly: true, state: 'UNBOUND' },
+  { id: C1.vejdi, label: 'Vejdi', type: 'human', external: true, state: 'UNBOUND' },
+]);
 
 function signingInput(value) {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
 async function signFixture(privateJwk, id, claims = {}) {
-  const entry = fixtures.find((candidate) => candidate.id === id);
+  const entry = [...fixtures, ...responsibilityFixtures].find((candidate) => candidate.id === id);
   if (!entry) throw new Error('Unknown synthetic subject');
   const now = Math.floor(Date.now() / 1000);
   const base = { iss: LOCAL_ISSUER, aud: [LOCAL_AUDIENCE], type: 'app', iat: now, exp: now + 3600 };
@@ -35,4 +55,5 @@ async function signFixture(privateJwk, id, claims = {}) {
   return `${pending}.${Buffer.from(signature).toString('base64url')}`;
 }
 
-module.exports = { ADMIN, PENDING, UNBOUND, SERVICE, LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, KEY_ID, ALGORITHM, fixtures, signFixture, STAFF };
+module.exports = { ADMIN, PENDING, UNBOUND, SERVICE, LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, KEY_ID, ALGORITHM,
+  fixtures, signFixture, STAFF, C1, responsibilityFixtures };

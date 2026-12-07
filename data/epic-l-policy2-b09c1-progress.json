@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "batchId": "EPIC-L-POLICY2-B09C-1",
+  "baseline": "b94cb0bfb46dcc4233bcb1323a166fc632046068",
+  "engineeringStatus": "LOCAL_SYNTHETIC_AUTHORIZATION_AND_ROUTING_PROVEN",
+  "decisionContract": "data/epic-l-policy2-b09c1-staff-responsibilities.json",
+  "implementationRecord": "docs/project/implementation-records/epic-l-policy2-b09c1.md",
+  "hostedProposal": "docs/project/epic-l-policy2-b09c-proposal.md",
+  "candidateConfiguration": "server/epic-l-policy2-staff/wrangler.b09c1.jsonc",
+  "migration": "migrations/epic-l-policy2-staff/0006_staff_responsibilities.sql",
+  "validationCommand": "npm run validate:epic-l-policy2-b09c1",
+  "demoCommand": "npm run demo:epic-l-policy2-b09c1",
+  "demoOrigin": "http://127.0.0.1:4187",
+  "r3": { "R3-006": "BLOCKED", "R3-007": "BLOCKED_EXTERNAL" },
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "warehouseSharedAccount": "NOTIFICATION_DESTINATION_ONLY",
+  "actualStaffEnrollment": "NOT_AUTHORIZED",
+  "effectiveShopifyPermissionAuditComplete": false,
+  "hostedProofChanged": false,
+  "externalInfrastructureMutations": 0,
+  "productionActivations": 0
+}

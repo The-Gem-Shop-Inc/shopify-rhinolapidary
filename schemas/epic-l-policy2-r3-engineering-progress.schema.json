@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 4,
+      "maxItems": 6,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -73,6 +73,16 @@
             "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09B" },
             "engineeringStatus": { "const": "VERIFIED_PROVIDER_AND_PERSISTENT_GRANTS_PROVEN_SYNTHETIC_ONLY" },
             "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09b-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-006" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-1" },
+            "engineeringStatus": { "const": "LOCAL_SYNTHETIC_RESPONSIBILITY_AND_ROUTING_PROVEN" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b09c1-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-1" },
+            "engineeringStatus": { "const": "BUSINESS_DIRECTION_CONFIRMED_PENDING_OPERATIONAL_IDENTITY_VERIFICATION" },
+            "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09c1-progress.json" }
           } }
         ]
       }

@@ -7,6 +7,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import identity from '../../../server/epic-l-policy2-staff/synthetic-identity.js';
+import staffing from '../../../server/epic-l-policy2-staff/responsibilities.js';
+import { initializeC1 } from './b09c1-local.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const staff = path.join(root, 'server/epic-l-policy2-staff');
@@ -19,6 +21,7 @@ const migrations = [
   'epic-l-policy2-staff/0005_staff_identity_and_d1.sql',
 ];
 const fixtureDbId = 'b09b0000-0000-4000-8000-000000000005';
+const responsibilityMigration = 'epic-l-policy2-staff/0006_staff_responsibilities.sql';
 const contentTypes = { '/': 'text/html', '/styles.css': 'text/css', '/workspace.js': 'text/javascript', '/presentation.js': 'text/javascript' };
 
 async function receiptKey(directory) {
@@ -30,9 +33,9 @@ async function receiptKey(directory) {
   return readFile(filename, 'utf8');
 }
 
-async function migrate(db) {
+async function migrate(db, responsibilities) {
   await db.prepare('CREATE TABLE IF NOT EXISTS b09b_local_migrations (name TEXT PRIMARY KEY)').run();
-  for (const file of migrations) {
+  for (const file of responsibilities ? [...migrations, responsibilityMigration] : migrations) {
     if (await db.prepare('SELECT name FROM b09b_local_migrations WHERE name = ?').bind(file).first()) continue;
     const source = await readFile(path.join(root, 'migrations', file), 'utf8');
     await db.batch([
@@ -70,12 +73,12 @@ async function initializeBindings(db) {
   await db.batch(writes);
 }
 
-export async function startB09B({ port = 0, directory, testControl, mode = LOCAL_MODE } = {}) {
+export async function startB09B({ port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, demo = false } = {}) {
   if (directory) {
-    const marker = path.join(directory, '.b09b-local');
-    if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated B09B database directory.');
+    const marker = path.join(directory, responsibilities ? '.b09c1-local' : '.b09b-local');
+    if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
-    await writeFile(marker, 'rhino-policy2-b09b-local\n');
+    await writeFile(marker, responsibilities ? 'rhino-policy2-b09c1-local\n' : 'rhino-policy2-b09b-local\n');
   }
   const keys = await crypto.subtle.generateKey({
     ...ALGORITHM, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]),
@@ -105,15 +108,18 @@ export async function startB09B({ port = 0, directory, testControl, mode = LOCAL
     bindings: {
       STAFF_MODE: mode, LOCAL_FIXTURE_KEY: JSON.stringify(privateJwk),
       LOCAL_PUBLIC_JWK: JSON.stringify(publicJwk), LOCAL_RECEIPT_KEY: await receiptKey(directory),
+      ...(responsibilities ? { STAFF_RESPONSIBILITIES_REVISION: staffing.revision } : {}),
+      ...(responsibilities && demo ? { LOCAL_C1_DEMO: 'true' } : {}),
     },
   });
   if (directory) options.resourcePersistencePath = path.join(directory, 'd1');
   const runtime = new Miniflare(options);
   try {
     const [url, db] = await Promise.all([runtime.ready, runtime.getD1Database('STAFF_DB')]);
-    await migrate(db);
-    await initializeBindings(db);
-    return { url: url.origin, db, privateJwk, close: () => runtime.dispose() };
+    await migrate(db, responsibilities);
+    if (responsibilities) await initializeC1(db);
+    else await initializeBindings(db);
+    return { url: url.origin, db, privateJwk, publicJwk, close: () => runtime.dispose() };
   } catch (error) {
     await runtime.dispose();
     throw error;
@@ -122,12 +128,13 @@ export async function startB09B({ port = 0, directory, testControl, mode = LOCAL
 
 export async function submitB09B(origin, {
   summary = 'Synthetic staff intake', safety = 'NO', kind = 'support', submissionKey = randomUUID(), machineCount = 1,
+  category = 'TECHNICAL_GUIDANCE',
 } = {}) {
   const catalog = await fetch(`${origin}/v1/catalog`).then((response) => response.json());
   const common = { schemaVersion: '1.0.0', kind: kind.toUpperCase(), contact: { email: 'fixture@example.invalid' },
     idempotencyKey: `b09b-${submissionKey}`, turnstileToken: `b08b2-test-pass:private_${kind}:127.0.0.1:${randomUUID()}` };
   const submission = kind === 'support' ? {
-    ...common, machineKey: catalog.machines[0].machineKey, summary: `SYNTHETIC: ${summary}`, category: 'TECHNICAL_GUIDANCE', safetyConcern: safety,
+    ...common, machineKey: catalog.machines[0].machineKey, summary: `SYNTHETIC: ${summary}`, category, safetyConcern: safety,
   } : { ...common, machines: catalog.machines.slice(0, machineCount).map(({ machineKey }) => ({ machineKey, firstUseState: 'UNKNOWN' })) };
   const response = await fetch(`${origin}/v1/intake/${kind}`, {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(submission),

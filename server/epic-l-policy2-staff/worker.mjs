@@ -6,13 +6,15 @@ import registry from './identity-registry.js';
 import persistence from './d1-administration.js';
 import services from './workspace.js';
 import localIdentity from './synthetic-identity.js';
+import staffing from './responsibilities.js';
 
 const { StaffError } = authentication;
 const { createStaffProvider } = provider;
 const { createIdentityRegistry } = registry;
 const { createD1StaffStore } = persistence;
 const { createStaffWorkspace, states, categories } = services;
-const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, signFixture } = localIdentity;
+const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, responsibilityFixtures, signFixture } = localIdentity;
+const { revision, createRoutingIntent, scopeLabel } = staffing;
 const localCookie = 'b09b_staff_fixture';
 const assets = new Set(['/', '/workspace.js', '/presentation.js', '/styles.css']);
 const intakeRoutes = /^\/v1\/(catalog|intake\/(registration|support)|receipts\/rcpt_[a-zA-Z0-9_-]{8,80})$/;
@@ -38,6 +40,8 @@ function session(auth) {
   return {
     id: actor.id, label: actor.label, scope: actor.scope, cases: auth.can(actor, 'case'), registry: auth.can(actor, 'identity-admin'),
     registration: auth.can(actor, 'registration'), recovery: auth.can(actor, 'recovery'),
+    ...(actor.departments?.length ? { departments: actor.departments.map(scopeLabel) } : {}),
+    offboarding: actor.offboarding, responsibilities: !!actor.businessRole,
   };
 }
 async function readBody(request) {
@@ -46,12 +50,13 @@ async function readBody(request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new StaffError(400, 'INVALID_BODY', 'A JSON object is required.');
   return body;
 }
-function syntheticIntake(env, origin) {
+function syntheticIntake(env, origin, responsibilities) {
   return {
     INTAKE_DB: env.STAFF_DB, SERVICE_ENABLED: 'true', EXECUTION_MODE: 'isolated-synthetic',
     ENVIRONMENT_ID: 'epic-l-policy2-intake-local', ALLOWED_ORIGINS: origin,
     TURNSTILE_MODE: 'synthetic', TURNSTILE_EXPECTED_ACTIONS: 'private_registration,private_support',
     TURNSTILE_EXPECTED_HOSTNAMES: '127.0.0.1', RECEIPT_SIGNING_SECRET: env.LOCAL_RECEIPT_KEY, ATTACHMENTS_ENABLED: 'false',
+    ...(responsibilities ? { INTAKE_STAFF_ROUTING: createRoutingIntent(env.STAFF_DB) } : {}),
   };
 }
 function routeAccess(request, url, env) {
@@ -72,12 +77,22 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
       try {
         const url = new URL(request.url);
         const local = routeAccess(request, url, env);
+        const responsibilities = env.STAFF_RESPONSIBILITIES_REVISION === revision;
         const store = createD1StaffStore(env.STAFF_DB,
-          executeCaseBatch ? (statements) => executeCaseBatch(env, request, statements) : undefined);
-        const guard = await store.get('SELECT purpose FROM staff_workspace_guard WHERE singleton = 1');
+          executeCaseBatch ? (statements) => executeCaseBatch(env, request, statements) : undefined, responsibilities);
+        const guard = await store.get('SELECT * FROM staff_workspace_guard WHERE singleton = 1');
+        if (local && url.pathname === '/health' && request.method === 'GET') {
+          const ready = guard?.purpose === 'LOCAL_SYNTHETIC' && (!responsibilities || guard.policy_revision === revision)
+            && (env.LOCAL_C1_DEMO !== 'true'
+              || !!await store.get("SELECT name FROM b09b_local_migrations WHERE name = 'c1-demonstration-ready'"));
+          return json({ mode: LOCAL_MODE, responsibilities, ready }, ready ? 200 : 503);
+        }
         if (guard?.purpose !== (local ? 'LOCAL_SYNTHETIC' : 'HOSTED_SYNTHETIC')) throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff database is outside the approved proof scope.');
-        if (local && url.pathname === '/health' && request.method === 'GET') return json({ mode: LOCAL_MODE });
-        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin));
+        if ((env.STAFF_RESPONSIBILITIES_REVISION || guard.policy_revision || !local)
+          && (!responsibilities || guard.policy_revision !== revision)) {
+          throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff responsibilities policy is outside the approved proof scope.');
+        }
+        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities));
         const verify = createStaffProvider(local ? {
           issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
           fetchKeys: async () => Response.json({ keys: [JSON.parse(env.LOCAL_PUBLIC_JWK)] }),
@@ -88,7 +103,8 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
         const identities = createIdentityRegistry(store);
         const token = tokenFrom(request, local);
         const { pathname } = url;
-        const choices = local ? fixtures.map(({ id, label }) => ({ id, label })) : [];
+        const choices = local ? (responsibilities ? responsibilityFixtures.filter((item) => !item.notificationOnly && !item.external) : fixtures)
+          .map(({ id, label }) => ({ id, label })) : [];
         if (request.method === 'GET' && assets.has(pathname)) {
           if (!local) await identities.forPrincipal(await verify(token));
           const asset = await env.ASSETS.fetch(request);
