@@ -11,7 +11,7 @@ async function installTurnstileHarness(page) {
     const root = document.querySelector('[data-policy2-intake]');
     root.querySelector('[data-machine-list]').replaceChildren();
     root.dataset.demo = 'false';
-    root.dataset.turnstileSiteKey = 'b08b3-browser-proof-site-key';
+    root.dataset.turnstileSiteKey = 'b08b3-mock-widget';
     window.__turnstileOptions = [];
     window.__turnstileResets = [];
     window.turnstile = {
@@ -26,20 +26,37 @@ async function installTurnstileHarness(page) {
   await expect.poll(() => page.evaluate(() => window.__turnstileOptions.length)).toBeGreaterThanOrEqual(2);
 }
 
-test('Turnstile expiration error timeout and interrupted attempts replace the token', async ({ page }) => {
+test('Turnstile callbacks require an explicit retry and interrupted attempts replace the token', async ({ page }) => {
   await page.goto('/');
   await installTurnstileHarness(page);
-  await page.evaluate(() => {
+  const form = page.locator('form[data-intake-form=REGISTRATION]');
+  const retry = form.getByRole('button', { name: 'Retry verification' });
+  const notice = form.locator('[data-verification-status]');
+  const resetCount = () => page.evaluate(() => window.__turnstileResets.length);
+  await expect.poll(() => page.evaluate(() => {
     const options = window.__turnstileOptions.at(-2);
-    options.callback('token-one');
-    options['expired-callback']();
-    options.callback('token-two');
-    options['error-callback']();
-    options.callback('token-three');
-    options['timeout-callback']();
-  });
-  await expect.poll(() => page.evaluate(() => window.__turnstileResets.length)).toBe(3);
-  await expect(page.locator('form[data-intake-form=REGISTRATION]')).not.toHaveAttribute('data-turnstile-token');
+    return [options.retry, options['refresh-expired'], options['refresh-timeout']];
+  })).toEqual(['never', 'never', 'never']);
+  const callbacks = [
+    ['expired-callback', 'TURNSTILE_WIDGET_EXPIRED'],
+    ['error-callback', 'TURNSTILE_WIDGET_600010'],
+    ['timeout-callback', 'TURNSTILE_WIDGET_TIMEOUT'],
+  ];
+  for (const [index, [name, expected]] of callbacks.entries()) {
+    await page.evaluate((callback) => {
+      const options = window.__turnstileOptions.at(-2);
+      options.callback('mock-token');
+      options[callback]('600010');
+      options[callback]('600010');
+    }, name);
+    await expect(notice).toHaveAttribute('data-verification-code', expected);
+    await expect(form).not.toHaveAttribute('data-turnstile-token');
+    expect(await resetCount()).toBe(index);
+    await retry.click();
+    await expect(retry).toBeHidden();
+    expect(await resetCount()).toBe(index + 1);
+  }
+  expect(await page.evaluate(() => window.__turnstileResets)).toEqual([0, 0, 0]);
 
   await page.evaluate(() => {
     const originalFetch = window.fetch.bind(window);
@@ -48,11 +65,10 @@ test('Turnstile expiration error timeout and interrupted attempts replace the to
       : originalFetch(url, options);
     window.__turnstileOptions.at(-2).callback('token-four');
   });
-  const form = page.locator('form[data-intake-form=REGISTRATION]');
   await form.locator('select[name=machineKey]').first().selectOption({ index: 1 });
   await form.getByRole('button', { name: 'Send registration' }).click();
   await expect(form.locator('[data-error-summary]')).toContainText('Synthetic interrupted delivery');
-  await expect.poll(() => page.evaluate(() => window.__turnstileResets.length)).toBe(4);
+  await expect.poll(resetCount).toBe(4);
 });
 
 test('unchanged retry keeps its idempotency identity while edited content receives a new one', async ({ page }) => {
@@ -61,19 +77,25 @@ test('unchanged retry keeps its idempotency identity while edited content receiv
   await page.evaluate(() => {
     const originalFetch = window.fetch.bind(window);
     window.fetch = (url, options) => String(url).includes('/v1/intake/')
-      ? Promise.resolve(new Response(JSON.stringify({ error: { message: 'Retry the synthetic request' } }), { status: 503, headers: { 'Content-Type': 'application/json' } }))
+      ? Promise.resolve(new Response(JSON.stringify({ error: { code: 'TURNSTILE_EXPIRED_OR_REPLAYED' } }), { status: 403, headers: { 'Content-Type': 'application/json' } }))
       : originalFetch(url, options);
   });
   const form = page.locator('form[data-intake-form=REGISTRATION]');
-  await form.locator('select[name=machineKey]').first().selectOption({ index: 1 });
+  const machine = form.locator('select[name=machineKey]').first();
+  const [pickedMachine] = await machine.selectOption({ index: 1 });
   await page.evaluate(() => window.__turnstileOptions.at(-2).callback('first-token'));
   await form.getByRole('button', { name: 'Send registration' }).click();
   const first = await form.getAttribute('data-idempotency-key');
   expect(first).toMatch(/^browser-/);
+  await expect(form.locator('[data-error-summary]')).toContainText('Complete the new challenge and send again');
+  await expect(machine).toHaveValue(pickedMachine);
+  await expect(form.locator('[name=email]')).toHaveValue('synthetic@example.invalid');
+  await expect(form).not.toHaveAttribute('data-turnstile-token');
 
   await page.evaluate(() => window.__turnstileOptions.at(-2).callback('replacement-token'));
   await form.getByRole('button', { name: 'Send registration' }).click();
   expect(await form.getAttribute('data-idempotency-key')).toBe(first);
+  await expect(form).not.toHaveAttribute('data-turnstile-token');
 
   await form.locator('select[name=firstUseState]').selectOption('NOT_STARTED');
   await page.evaluate(() => window.__turnstileOptions.at(-2).callback('edited-token'));

@@ -2,7 +2,10 @@
   'use strict';
   const roots = document.querySelectorAll('[data-policy2-intake]');
   const randomKey = () => `browser-${crypto.randomUUID()}`;
-  const widgetIds = new WeakMap();
+  const verificationWidgets = new WeakMap();
+  const verificationRejections = new Set([
+    'TURNSTILE_REJECTED', 'TURNSTILE_TOKEN_REQUIRED', 'TURNSTILE_EXPIRED_OR_REPLAYED', 'TURNSTILE_TOKEN_REPLAYED',
+  ]);
 
   function showError(form, message) {
     const summary = form.querySelector('[data-error-summary]');
@@ -85,28 +88,77 @@
   function turnstileToken(root, form, kind) {
     if (root.dataset.demo === 'true') return `b08b2-test-pass:${kind === 'REGISTRATION' ? 'private_registration' : 'private_support'}:${location.hostname}:${crypto.randomUUID()}`;
     const token = form.dataset.turnstileToken;
-    if (!token) throw new Error('Complete the verification challenge before sending.');
+    if (!token) throw new Error(verificationWidgets.get(form)?.status.textContent || 'Complete the verification challenge before sending.');
     return token;
   }
 
   function resetTurnstile(form) {
     delete form.dataset.turnstileToken;
-    const widgetId = widgetIds.get(form);
-    if (widgetId !== undefined && window.turnstile) window.turnstile.reset(widgetId);
+    const widget = verificationWidgets.get(form);
+    if (widget?.id === undefined) return;
+    widget.status.textContent = '';
+    delete widget.status.dataset.verificationCode;
+    widget.retry.hidden = true;
+    window.turnstile.reset(widget.id);
+  }
+
+  function verificationControls(form) {
+    const container = form.querySelector('[data-turnstile]');
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.setAttribute('data-verification-status', '');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'secondary';
+    retry.textContent = 'Retry verification';
+    retry.hidden = true;
+    retry.addEventListener('click', () => {
+      if (!retry.hidden) resetTurnstile(form);
+    });
+    container.after(status, retry);
+    const widget = { container, status, retry };
+    verificationWidgets.set(form, widget);
+    return widget;
+  }
+
+  function verificationFailed(form, code, message) {
+    delete form.dataset.turnstileToken;
+    const widget = verificationWidgets.get(form);
+    if (widget.status.dataset.verificationCode === code) return;
+    widget.status.dataset.verificationCode = code;
+    widget.status.textContent = message;
+    widget.retry.hidden = widget.id === undefined;
+  }
+
+  function widgetError(form, providerCode) {
+    const code = /^\d{6}$/.test(String(providerCode)) ? String(providerCode) : 'UNKNOWN';
+    const guidance = code.startsWith('110') && !['110600', '110620'].includes(code)
+      ? 'Verification could not start. Check that your browser is supported and try again.'
+      : 'Verification did not complete. Check your connection and select Retry verification.';
+    verificationFailed(form, `TURNSTILE_WIDGET_${code}`, `${guidance} Your entries are still here.`);
+    return true;
   }
 
   function renderTurnstile(root) {
     if (root.dataset.demo === 'true' || !root.dataset.turnstileSiteKey || !window.turnstile) return;
     root.querySelectorAll('[data-intake-form]').forEach((form) => {
       const action = form.dataset.intakeForm === 'REGISTRATION' ? 'private_registration' : 'private_support';
-      const widgetId = window.turnstile.render(form.querySelector('[data-turnstile]'), {
+      const widget = verificationWidgets.get(form) || verificationControls(form);
+      if (widget.id !== undefined) return;
+      widget.id = window.turnstile.render(widget.container, {
         sitekey: root.dataset.turnstileSiteKey, action,
-        callback: (token) => { form.dataset.turnstileToken = token; },
-        'expired-callback': () => resetTurnstile(form),
-        'timeout-callback': () => resetTurnstile(form),
-        'error-callback': () => resetTurnstile(form),
+        retry: 'never', 'refresh-expired': 'never', 'refresh-timeout': 'never',
+        callback: (token) => {
+          form.dataset.turnstileToken = token;
+          widget.status.textContent = '';
+          delete widget.status.dataset.verificationCode;
+          widget.retry.hidden = true;
+        },
+        'expired-callback': () => verificationFailed(form, 'TURNSTILE_WIDGET_EXPIRED', 'Verification expired. Select Retry verification. Your entries are still here.'),
+        'timeout-callback': () => verificationFailed(form, 'TURNSTILE_WIDGET_TIMEOUT', 'Verification timed out. Select Retry verification. Your entries are still here.'),
+        'error-callback': (code) => widgetError(form, code),
       });
-      widgetIds.set(form, widgetId);
+      if (widget.status.dataset.verificationCode) widget.retry.hidden = false;
     });
   }
 
@@ -114,13 +166,18 @@
     if (root.dataset.demo === 'true' || !root.dataset.turnstileSiteKey) return;
     if (window.turnstile) { renderTurnstile(root); return; }
     let script = document.querySelector('script[data-policy2-turnstile]');
+    const needsScript = !script;
     if (!script) {
       script = document.createElement('script');
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true; script.defer = true; script.dataset.policy2Turnstile = 'true';
-      document.head.append(script);
     }
     script.addEventListener('load', () => renderTurnstile(root), { once: true });
+    script.addEventListener('error', () => root.querySelectorAll('[data-intake-form]').forEach((form) => {
+      if (!verificationWidgets.has(form)) verificationControls(form);
+      verificationFailed(form, 'TURNSTILE_SCRIPT_UNAVAILABLE', 'Verification could not load. Check your connection and browser settings. Your entries are still here.');
+    }), { once: true });
+    if (needsScript) document.head.append(script);
   }
 
   async function submit(root, form) {
@@ -153,14 +210,18 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || 'The request could not be sent.');
+      if (!response.ok) {
+        const code = result.error?.code;
+        if (verificationRejections.has(code)) throw new Error('Verification was rejected or expired. Complete the new challenge and send again. Your entries are still here.');
+        if (code === 'TURNSTILE_UNAVAILABLE') throw new Error('Verification is temporarily unavailable. Wait a moment and try again. Your entries are still here.');
+        throw new Error(result.error?.message || 'The request could not be sent.');
+      }
       const message = result.receipt.status === 'PROCESSING' ? 'Received securely and pending processing.'
         : result.receipt.status === 'NOT_ACCEPTED' ? 'The request was not accepted.'
           : 'Received for private review.';
       status.textContent = `${message} Receipt ${result.receipt.receiptId}.`;
       form.dataset.idempotencyKey = '';
       form.dataset.submissionFingerprint = '';
-      delete form.dataset.turnstileToken;
     } catch (error) {
       status.textContent = '';
       showError(form, error.message || 'The request could not be sent. Your entries are still here.');

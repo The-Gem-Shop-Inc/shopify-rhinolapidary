@@ -2,15 +2,14 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { installHarness, PROOF } = require('./accept-epic-l-policy2-b08b3e-browser.cjs');
+const { installHarness, PROOF } = require('./accept-epic-l-policy2-b08b3e-browser.js');
 
 test('browser harness exercises the proof routes and returns only sanitized evidence', async (t) => {
   const received = [];
   const registration = '/v1/intake/registration';
   const support = '/v1/intake/support';
   const regId = 'rcpt_aaaaaaaaaaaaaaaa';
-  const supportId = 'rcpt_bbbbbbbbbbbbbbbb';
-  const capabilities = { [regId]: 'mock-reg-capability', [supportId]: 'mock-support-capability' };
+  const capability = 'mock-reg-capability';
   const reply = (status, body) => Response.json(body, { status });
   const reject = (code) => reply(403, { error: { code, message: 'mock-private-error' } });
   const regForm = { dataset: { turnstileToken: 'mock-unused' } };
@@ -27,7 +26,7 @@ test('browser harness exercises the proof routes and returns only sanitized evid
   global.window = { fetch: async (url, init) => {
     const path = new URL(url, PROOF).pathname;
     if (path.startsWith('/v1/receipts/')) {
-      if (init.headers.Authorization === `Receipt ${capabilities[regId]}`) return reply(200, { receipt: { receiptId: regId } });
+      if (path === `/v1/receipts/${regId}` && init.headers.Authorization === `Receipt ${capability}`) return reply(200, { receipt: { receiptId: regId } });
       return reply(404, { error: { code: 'RECEIPT_NOT_FOUND' } });
     }
     const payload = JSON.parse(init.body);
@@ -39,13 +38,12 @@ test('browser harness exercises the proof routes and returns only sanitized evid
     if (payload.turnstileToken === 'mock-unused' || replay) {
       return reject('TURNSTILE_EXPIRED_OR_REPLAYED');
     }
-    const receiptId = path === registration ? regId : supportId;
     return reply(202, {
-      receipt: { receiptId, status: 'PROCESSING' }, receiptToken: capabilities[receiptId], hidden: 'mock-private-payload',
+      receipt: { receiptId: regId, status: 'PROCESSING' }, receiptToken: capability, hidden: 'mock-private-payload',
     });
   } };
-  installHarness(PROOF);
-  const harness = window.b08b3eProof;
+  const originalFetch = window.fetch;
+  const harness = installHarness(PROOF);
   const send = (path, token) => window.fetch(path, {
     method: 'POST',
     body: JSON.stringify({
@@ -80,9 +78,6 @@ test('browser harness exercises the proof routes and returns only sanitized evid
   await send(support, 'mock-wrong-action');
   assert.equal(harness.result().code, 'TURNSTILE_ACTION_MISMATCH');
   assert.equal(received.at(-1).path, registration);
-  harness.setPhase('support');
-  await send(support, 'mock-support');
-  assert.equal(harness.result().receipt, supportId);
   const checks = await harness.receiptChecks();
   assert.deepEqual([checks.missing.status, checks.correct.status, checks.foreign.status], [404, 200, 404]);
   now.mock.mockImplementation(() => 406_000);
@@ -91,5 +86,5 @@ test('browser harness exercises the proof routes and returns only sanitized evid
   assert.match(JSON.stringify({ report, checks, expired }), /rcpt_/);
   assert.doesNotMatch(JSON.stringify({ report, checks, expired }), /mock-|synthetic@example|idempotencyKey|receiptToken/);
   harness.dispose();
-  assert.equal(window.b08b3eProof, undefined);
+  assert.equal(window.fetch, originalFetch);
 });

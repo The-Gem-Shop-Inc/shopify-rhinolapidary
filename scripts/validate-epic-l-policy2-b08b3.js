@@ -62,7 +62,8 @@ check('recovery uses leases bounded retries and staff attention', ['PROCESSING_L
 check('stale finalization remains transaction guarded', store.includes('processing_commit_guards') && read('migrations/epic-l-policy2-intake/0001_private_intake.sql').includes('processing_commit_guard_current_attempt'));
 check('machine versions remain unknown until clarified', adapter.includes("productVersion: 'UNKNOWN_REQUIRES_CLARIFICATION'") && adapter.includes("machineVersion: null"));
 check('machine limit is governed and supports continuation', worker.includes('MAX_MACHINES_PER_SUBMISSION') && read('server/epic-l-policy2-intake/validation.js').includes('Additional machines can be sent in another registration'));
-check('browser resets Turnstile after expiry error timeout and each attempt', ['expired-callback', 'error-callback', 'timeout-callback', 'finally', 'resetTurnstile(form)'].every((term) => browser.includes(term)));
+check('browser uses explicit retry after expiry error and timeout, and resets after submission', ["retry: 'never'", "'refresh-expired': 'never'", "'refresh-timeout': 'never'", 'expired-callback', 'error-callback', 'timeout-callback', 'finally', 'resetTurnstile(form)'].every((term) => browser.includes(term)));
+check('hosted and theme intake share the same browser verification behavior', browser === read('assets/rhino-policy2-private-intake.js'));
 check('browser preserves retry idempotency for unchanged content', browser.includes('submissionFingerprint') && /if \(form\.dataset\.submissionFingerprint !== fingerprint\)/.test(browser));
 check('hosted interface visibly prohibits real information', read('server/epic-l-policy2-intake/public/index.html').includes('Do not enter real customer or machine information'));
 check('operational routes remain denied', worker.includes("url.pathname === '/v1/activate'") && worker.includes("url.pathname.startsWith('/v1/private/')") && worker.includes('ATTACHMENTS_DISABLED'));
