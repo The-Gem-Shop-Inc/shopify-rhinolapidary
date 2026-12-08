@@ -83,7 +83,7 @@ assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdom
 assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
 assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
 assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
-assert.equal(continuation.hostedStatus, 'AWAITING_CORRECTED_ASSERTION_ACCEPTANCE');
+assert.equal(continuation.hostedStatus, 'AWAITING_BROWSER_ORIGIN_PROOF_ACCEPTANCE');
 assert.equal(continuation.dashboardConfirmation.workersPaidActive, true);
 assert.ok(continuation.dashboardConfirmation.availableAccessSeats >= approvedHost.testers.length);
 const checkpoint = continuation.deploymentCheckpoint;
@@ -146,7 +146,16 @@ assert.equal(diagnosis.correction, 'MANUAL_REDIRECT_HANDLING_REJECTING_NON_2XX_K
 assert.equal(diagnosis.correctedDeployment.localPinnedRuntimeKeyFetchHttpStatus, 200);
 assert.equal(diagnosis.correctedDeployment.anonymousPathsVerified, 6);
 for (const id of ['deploymentId', 'versionId']) assert.match(diagnosis.correctedDeployment[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
-assert.equal(continuation.externalInfrastructureMutations, 11);
+const originFix = continuation.browserOriginCorrection;
+assert.equal(originFix.reportedError, 'ORIGIN_DENIED');
+assert.equal(originFix.proofReferrerPolicy, 'same-origin');
+assert.equal(originFix.postRequiresExactOrigin, true);
+assert.equal(originFix.crossSiteNavigationScope, 'TOP_LEVEL_ENROLLMENT_GET_ONLY');
+assert.equal(originFix.temporaryDiagnosticsEnabled, false);
+assert.equal(originFix.reservationExtended, false);
+assert.equal(originFix.anonymousPathsVerified, 6);
+for (const id of ['deploymentId', 'versionId']) assert.match(originFix[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+assert.equal(continuation.externalInfrastructureMutations, 12);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 
