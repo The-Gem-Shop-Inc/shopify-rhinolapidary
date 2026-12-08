@@ -38,7 +38,7 @@
     "baseline": "1eac3c720610d8b195273a936e92222806bf21ca",
     "decision": "data/epic-l-policy2-b09c2-hosted-origin-approval.json",
     "implementationRecord": "docs/project/implementation-records/epic-l-policy2-b09c2-workers-dev.md",
-    "hostedStatus": "BLOCKED_ACCESS_CONFIGURATION",
+    "hostedStatus": "BLOCKED_MFA_AND_PRIVATE_ROSTER",
     "preflight": {
       "accountSubdomain": "mayhemmojomeister",
       "hostAvailability": "VERIFIED_UNUSED",
@@ -97,7 +97,7 @@
       "enrollmentEnabled": false,
       "localSeedImport": { "receipts": 5, "supportCases": 4, "registrations": 2, "routingIntents": 4, "staffBindings": 0 }
     },
-    "latestAccessReport": {
+    "priorDomainAccessReport": {
       "source": "Product Owner dashboard report",
       "workerTrafficProtection": "ALL_TRAFFIC",
       "allowSelector": "EMAIL_DOMAIN",
@@ -108,7 +108,35 @@
       "workerRouteVerifiedDisabled": true,
       "disposition": "REQUIRES_TWO_INDIVIDUAL_IDENTITIES_AND_INDEPENDENT_MFA"
     },
-    "externalInfrastructureMutations": 1,
+    "accountMemberEdgeApproval": {
+      "source": "Product Owner explicit B09C-2 Access policy override",
+      "scope": "EDGE_AUTHENTICATION_FOR_EXACT_PROOF_WORKER",
+      "allowSelector": "EXISTING_CLOUDFLARE_ACCOUNT_MEMBERS",
+      "applicationEnrollmentRoster": ["avery", "veronica"],
+      "accountMembershipChangesAuthorized": false,
+      "independentMfaRequired": true,
+      "independentMfaVerified": false
+    },
+    "protectedDeployment": {
+      "repositoryRevision": "eaea0fa21addc687fa8ddc364559364dd6976e31",
+      "deploymentId": "ee6ef3ee-0a1d-4a9d-934c-c1f4b234dbd8",
+      "versionId": "daf6f85d-4fa8-4d4c-a96e-06435fa7618d",
+      "mode": "inactive",
+      "workersDevEnabled": true,
+      "previewUrlsEnabled": false,
+      "enrollmentEnabled": false,
+      "issuer": "https://wild-math-b79c.cloudflareaccess.com",
+      "audienceSha256": "b509c72066262b083e4a767552b3024b01ee691ff44e911e8924c180794780a9",
+      "unauthenticatedStatuses": { "/": 302, "/workspace.js": 302, "/api/session": 302, "/proof/enrollment": 302, "/v1/catalog": 302 },
+      "databaseId": "6e0147a4-8a69-426a-ad61-a7918ecef357",
+      "databasePurpose": "HOSTED_SYNTHETIC",
+      "migrationCount": 7,
+      "seedCounts": { "receipts": 5, "supportCases": 4, "registrations": 2, "routingIntents": 4, "staffBindings": 0, "enrollmentSlots": 0 },
+      "seedImportUsage": { "queries": 130, "rowsRead": 78, "rowsWritten": 389, "sqlMilliseconds": 18.3877, "databaseBytes": 495616 },
+      "reconciliationUsage": { "rowsRead": 16, "rowsWritten": 0 },
+      "hostedStaffAcceptanceSamples": 0
+    },
+    "externalInfrastructureMutations": 6,
     "hostedTesterBindings": 0
   },
   "r3": { "R3-006": "BLOCKED", "R3-007": "BLOCKED_EXTERNAL" },

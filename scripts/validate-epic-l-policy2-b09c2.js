@@ -83,7 +83,7 @@ assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdom
 assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
 assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
 assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
-assert.equal(continuation.hostedStatus, 'BLOCKED_ACCESS_CONFIGURATION');
+assert.equal(continuation.hostedStatus, 'BLOCKED_MFA_AND_PRIVATE_ROSTER');
 assert.equal(continuation.dashboardConfirmation.workersPaidActive, true);
 assert.ok(continuation.dashboardConfirmation.availableAccessSeats >= approvedHost.testers.length);
 const checkpoint = continuation.deploymentCheckpoint;
@@ -98,7 +98,26 @@ assert.deepEqual(checkpoint.publicPathStatuses, { '/': 404, '/proof/enrollment':
 assert.equal(checkpoint.accessCreationHttpStatus, 403);
 for (const field of ['verifiedAccessApplication', 'proofD1Provisioned', 'enrollmentEnabled']) assert.equal(checkpoint[field], false);
 assert.deepEqual(checkpoint.localSeedImport, progress.localVerification.seedImport);
-assert.equal(continuation.externalInfrastructureMutations, 1);
+const edge = continuation.accountMemberEdgeApproval;
+assert.equal(edge.scope, 'EDGE_AUTHENTICATION_FOR_EXACT_PROOF_WORKER');
+assert.equal(edge.allowSelector, 'EXISTING_CLOUDFLARE_ACCOUNT_MEMBERS');
+assert.deepEqual(edge.applicationEnrollmentRoster, approvedHost.testers);
+assert.equal(edge.accountMembershipChangesAuthorized, false);
+assert.equal(edge.independentMfaRequired, true);
+assert.equal(edge.independentMfaVerified, false);
+const live = continuation.protectedDeployment;
+for (const id of ['deploymentId', 'versionId', 'databaseId']) assert.match(live[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+assert.equal(live.mode, config.env.hosted.vars.STAFF_MODE);
+assert.equal(live.workersDevEnabled, config.env.hosted.workers_dev);
+assert.equal(live.previewUrlsEnabled, config.env.hosted.preview_urls);
+assert.equal(live.enrollmentEnabled, false);
+assert.match(live.audienceSha256, /^[a-f0-9]{64}$/);
+assert.deepEqual(live.unauthenticatedStatuses, { '/': 302, '/workspace.js': 302, '/api/session': 302, '/proof/enrollment': 302, '/v1/catalog': 302 });
+assert.equal(live.databasePurpose, approvedHost.purpose);
+assert.equal(live.migrationCount, 7);
+assert.deepEqual(live.seedCounts, { ...progress.localVerification.seedImport, enrollmentSlots: 0 });
+assert.equal(live.hostedStaffAcceptanceSamples, 0);
+assert.equal(continuation.externalInfrastructureMutations, 6);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 

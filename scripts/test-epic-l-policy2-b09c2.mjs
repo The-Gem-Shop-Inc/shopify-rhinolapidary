@@ -222,6 +222,10 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
   }), flags)).status, 403);
   assert.equal((await request('/proof/enrollment', 'GET', avery)).status, 200);
   assert.equal((await request('/proof/register', 'POST', outsider)).status, 403);
+  for (const restrictedPath of ['/', '/workspace.js', '/api/session', '/api/cases', '/api/identities', '/proof/enrollment']) {
+    assert.equal((await request(restrictedPath, 'GET', outsider)).status, 403);
+  }
+  assert.equal((await request('/proof/approve', 'POST', outsider)).status, 403);
   assert.equal((await request('/proof/register', 'POST', avery, { ...flags, STAFF_PROOF_ENROLLMENT: 'disabled' })).status, 404);
   assert.equal((await request('/proof/enrollment', 'GET', avery, flags, 'https://unapproved.example.invalid')).status, 403);
   assert.equal((await request('/v1/catalog', 'GET', avery)).status, 403);
