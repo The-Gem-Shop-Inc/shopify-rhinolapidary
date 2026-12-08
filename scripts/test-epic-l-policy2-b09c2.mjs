@@ -338,7 +338,27 @@ test('single-identity approval binds one signed human, reads one synthetic case,
   assert.equal((await request('/proof/enrollment', 'GET', '', flags)).status, 401);
   assert.equal((await request('/proof/enrollment', 'GET', outsider)).status, 403);
   assert.equal((await request('/proof/enrollment', 'GET', owner, { ...flags, STAFF_ORIGIN: 'https://invalid.example' }, 'https://invalid.example')).status, 403);
-  assert.match(await (await request('/proof/enrollment')).text(), /Verify my approved sign-in/);
+  const navigation = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
+  const browserRequest = (route, { method = 'GET', headers = {}, token = owner } = {}) => worker.fetch(new Request(origin + route, {
+    method, headers: { ...headers, ...(token ? { 'Cf-Access-Jwt-Assertion': token } : {}) },
+  }), flags);
+  const fromAccess = await browserRequest('/proof/enrollment', { headers: navigation });
+  assert.equal(fromAccess.status, 200);
+  assert.equal(fromAccess.headers.get('Referrer-Policy'), 'same-origin');
+  assert.match(await fromAccess.text(), /Verify my approved sign-in/);
+  assert.equal((await browserRequest('/proof/enrollment', { headers: navigation, token: '' })).status, 401);
+  assert.equal((await browserRequest('/proof/enrollment', { headers: navigation, token: outsider })).status, 403);
+  for (const denied of [
+    await browserRequest('/proof/enrollment', { headers: { ...navigation, Origin: 'https://unapproved.example.invalid' } }),
+    await browserRequest('/proof/enrollment', { headers: { ...navigation, 'Sec-Fetch-Mode': 'cors' } }),
+    await browserRequest('/proof/enrollment', { headers: { ...navigation, 'Sec-Fetch-Dest': 'iframe' } }),
+    await browserRequest('/api/session', { headers: navigation }),
+    await browserRequest('/proof/register', { method: 'POST', headers: { ...navigation, Origin: origin } }),
+    await browserRequest('/proof/register', { method: 'POST', headers: { 'Sec-Fetch-Site': 'same-origin', Origin: 'null' } }),
+  ]) {
+    assert.equal(denied.status, 403);
+    assert.equal((await denied.json()).error.code, 'ORIGIN_DENIED');
+  }
   assert.equal((await db.prepare('SELECT count(*) AS total FROM staff_bindings').first()).total, 0);
   const completed = await Promise.all([request('/proof/register', 'POST'), request('/proof/register', 'POST')]);
   for (const response of completed) {

@@ -22,6 +22,12 @@ The authenticated browser returned `SIGNING_KEY_RETRIEVAL`, with both presence f
 
 Corrected staff deployment `6a1e1e34-0f9d-4892-9759-e6303403c994`, version `b5f463a7-50dc-4e42-a8e2-7b071887e866`, kept the Access issuer, dedicated audience, isolated D1, resource limits, preview restrictions, and unchanged reservation deadline. Six anonymous paths still redirect to Access. Policy 2.0 and browser regressions passed. The corrected deployment awaits real sign-in and the revocation check.
 
+## Browser origin handling for single-identity enrollment
+
+The Product Owner next reported `ORIGIN_DENIED`. Chromium reproduced two browser conditions the proof needed to handle. A native form submit from the proof page under `no-referrer` serialized its Origin as `null`. With `same-origin`, the browser sent the exact form origin. A top-level redirect across sites also sent `Sec-Fetch-Site: cross-site`, with navigation mode and document destination. The report did not identify which request was rejected. [Fetch Standard](https://fetch.spec.whatwg.org/#origin-header) · [Fetch Metadata](https://www.w3.org/TR/fetch-metadata/)
+
+The exact HTTPS single-identity enrollment route now accepts top-level cross-site GET navigation without an Origin header while requiring the same signed Access assertion and approved D1 binding. The proof HTML uses `Referrer-Policy: same-origin`. Every enrollment POST still requires the exact Origin and rejects cross-site requests. The regressions cover authenticated navigation, absent and unauthorized assertions, cross-site writes, a null Origin, and cross-site API, fetch, and frame requests.
+
 ## Protected deployment before the single-identity exercise
 
 The Product Owner explicitly approved existing Cloudflare account membership as the Access sign-in rule for this proof Worker and reported replacing the email-domain rule. The override applies to the edge only. Enrollment is still reserved for Avery and Veronica. A valid Access assertion requires an approved application binding and case grants for any staff operation. Account membership and account-wide Access settings stayed unchanged. Independent MFA remains required and unverified. [Cloudflare Worker Access policy options](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/independent-mfa/)

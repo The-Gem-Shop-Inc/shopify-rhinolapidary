@@ -73,8 +73,12 @@ function routeAccess(request, url, env) {
     && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
   if (!local && !hosted) throw new StaffError(403, 'STAFF_WORKSPACE_DISABLED', 'This staff workspace is inactive.');
   const origin = request.headers.get('Origin');
+  const proofNavigation = env.STAFF_MODE === SINGLE_IDENTITY_MODE && request.method === 'GET' && url.pathname === '/proof/enrollment'
+    && origin === null && request.headers.get('Sec-Fetch-Mode') === 'navigate' && request.headers.get('Sec-Fetch-Dest') === 'document';
   if ((origin && origin !== url.origin) || (request.method === 'POST' && origin !== url.origin)
-    || request.headers.get('Sec-Fetch-Site') === 'cross-site') throw new StaffError(403, 'ORIGIN_DENIED', 'Use the exact workspace origin.');
+    || (request.headers.get('Sec-Fetch-Site') === 'cross-site' && !proofNavigation)) {
+    throw new StaffError(403, 'ORIGIN_DENIED', 'Use the exact workspace origin.');
+  }
   return !!local;
 }
 
@@ -136,7 +140,9 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           }
           const proof = createSingleIdentityProof(store, env.STAFF_PROOF_ROSTER_KEY);
           const record = await proof[enrollmentAction](await verify(token));
-          return new Response(renderSingleIdentityProof(record), { headers: { ...baseHeaders, 'Content-Type': 'text/html; charset=utf-8' } });
+          return new Response(renderSingleIdentityProof(record), { headers: {
+            ...baseHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin',
+          } });
         }
         if (enrollmentAction) {
           if (local || !scopedProof || env.STAFF_PROOF_ENROLLMENT !== 'reserved-testers'
