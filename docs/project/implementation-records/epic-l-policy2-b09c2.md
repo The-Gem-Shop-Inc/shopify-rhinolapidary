@@ -1,5 +1,7 @@
 # B09C-2 staff authorization and hosted proof preflight
 
+The original preflight below documents the historical custom hostname. The Product Owner subsequently approved a replacement `workers.dev` origin. [Current B09C-2 preflight and rollout](epic-l-policy2-b09c2-workers-dev.md)
+
 The approved permissions and reciprocal enrollment flow were exercised against isolated local D1. The hosted candidate remains inactive because the exact hostname and shared subscription headroom are unverified. The Product Owner’s conditional authorization covers Avery and Veronica as synthetic proof testers.
 
 ## Approved responsibilities

@@ -8,6 +8,7 @@ import services from './workspace.js';
 import localIdentity from './synthetic-identity.js';
 import staffing from './responsibilities.js';
 import proofEnrollment from './proof-enrollment.js';
+import hostedOriginApproval from '../../data/epic-l-policy2-b09c2-hosted-origin-approval.json';
 
 const { StaffError } = authentication;
 const { createStaffProvider } = provider;
@@ -15,7 +16,7 @@ const { createIdentityRegistry } = registry;
 const { createD1StaffStore } = persistence;
 const { createStaffWorkspace, states, categories } = services;
 const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, responsibilityFixtures, signFixture } = localIdentity;
-const { revision, authorizationRevision, scopedProofDecision, createRoutingIntent, scopeLabel } = staffing;
+const { revision, authorizationRevision, createRoutingIntent, scopeLabel } = staffing;
 const { createProofEnrollment, renderEnrollment } = proofEnrollment;
 const proofRoutes = new Map([['/proof/enrollment', 'status'], ['/proof/register', 'register'], ['/proof/approve', 'approve']]);
 const localCookie = 'b09b_staff_fixture';
@@ -66,7 +67,7 @@ function routeAccess(request, url, env) {
   const local = env.STAFF_MODE === LOCAL_MODE && url.protocol === 'http:' && url.hostname === '127.0.0.1'
     && env.LOCAL_FIXTURE_KEY && env.LOCAL_PUBLIC_JWK && env.LOCAL_RECEIPT_KEY;
   const hosted = env.STAFF_MODE === 'hosted-synthetic-staff-proof' && url.protocol === 'https:'
-    && url.origin === env.STAFF_ORIGIN && url.origin === scopedProofDecision.proof.origin
+    && url.origin === env.STAFF_ORIGIN && url.origin === hostedOriginApproval.origin
     && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
   if (!local && !hosted) throw new StaffError(403, 'STAFF_WORKSPACE_DISABLED', 'This staff workspace is inactive.');
   const origin = request.headers.get('Origin');

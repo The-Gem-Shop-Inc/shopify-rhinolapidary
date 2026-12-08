@@ -11,6 +11,7 @@ import { prepareProofAdministrators } from './lib/epic-l-policy2/b09c1-local.mjs
 import staffing from '../server/epic-l-policy2-staff/responsibilities.js';
 import identity from '../server/epic-l-policy2-staff/synthetic-identity.js';
 import enrollment from '../server/epic-l-policy2-staff/proof-enrollment.js';
+import hostedApproval from '../data/epic-l-policy2-b09c2-hosted-origin-approval.json' with { type: 'json' };
 
 const { C1, LOCAL_ISSUER, LOCAL_AUDIENCE, signFixture } = identity;
 const { revision, authorizationRevision, scopedProofDecision } = staffing;
@@ -187,7 +188,7 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
       role, C1[role], enrollment.proofAddressDigest(key, addresses[role]), 'fixture_individual_' + randomUUID()).run();
   }
   const worker = createStaffWorker({ proofKeys: async () => Response.json({ keys: [proof.publicJwk] }) });
-  const origin = scopedProofDecision.proof.origin;
+  const origin = hostedApproval.origin;
   const flags = { STAFF_DB: db, STAFF_MODE: 'hosted-synthetic-staff-proof', STAFF_ISSUER: LOCAL_ISSUER,
     STAFF_AUDIENCE: LOCAL_AUDIENCE, STAFF_ORIGIN: origin, STAFF_RESPONSIBILITIES_REVISION: revision,
     STAFF_AUTHORIZATION_REVISION: authorizationRevision, STAFF_PROOF_ENROLLMENT: 'reserved-testers', STAFF_PROOF_ROSTER_KEY: key };
@@ -201,6 +202,25 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
   const wrongAudience = await signFixture(proof.privateJwk, C1.avery, { aud: ['different-dedicated-audience'], email: addresses.avery });
   assert.equal((await request('/proof/enrollment')).status, 401);
   assert.equal((await request('/proof/enrollment', 'GET', wrongAudience)).status, 401);
+  assert.equal((await request('/proof/enrollment', 'GET', avery, { ...flags, STAFF_MODE: 'inactive' })).status, 403);
+  for (const unapproved of [scopedProofDecision.proof.origin, 'https://unapproved.example.invalid',
+    'https://preview-rhino-policy2-staff-proof.mayhemmojomeister.workers.dev', origin.replace('https:', 'http:')]) {
+    const response = await request('/proof/enrollment', 'GET', avery, { ...flags, STAFF_ORIGIN: unapproved }, unapproved);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, 'STAFF_WORKSPACE_DISABLED');
+  }
+  assert.equal((await request('/proof/enrollment', 'GET', avery, { ...flags, STAFF_ORIGIN: scopedProofDecision.proof.origin })).status, 403);
+  assert.equal((await request('/proof/enrollment', 'GET', avery, { ...flags, STAFF_AUTHORIZATION_REVISION: 'wrong' })).status, 403);
+  assert.equal((await request('/proof/enrollment', 'GET', avery, { ...flags, STAFF_RESPONSIBILITIES_REVISION: 'wrong' })).status, 403);
+  await db.prepare("UPDATE staff_workspace_guard SET purpose = 'LOCAL_SYNTHETIC'").run();
+  const wrongDatabase = await request('/proof/enrollment', 'GET', avery);
+  assert.equal(wrongDatabase.status, 403);
+  assert.equal((await wrongDatabase.json()).error.code, 'STAFF_DATABASE_DENIED');
+  await db.prepare("UPDATE staff_workspace_guard SET purpose = 'HOSTED_SYNTHETIC'").run();
+  assert.equal((await worker.fetch(new Request(origin + '/proof/register', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': avery, 'Origin': 'https://unapproved.example.invalid' },
+  }), flags)).status, 403);
+  assert.equal((await request('/proof/enrollment', 'GET', avery)).status, 200);
   assert.equal((await request('/proof/register', 'POST', outsider)).status, 403);
   assert.equal((await request('/proof/register', 'POST', avery, { ...flags, STAFF_PROOF_ENROLLMENT: 'disabled' })).status, 404);
   assert.equal((await request('/proof/enrollment', 'GET', avery, flags, 'https://unapproved.example.invalid')).status, 403);

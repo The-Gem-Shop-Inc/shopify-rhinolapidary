@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "rhino-policy2-staff-proof",
+  "account_id": "5730081da21c60a5171a41dc792371cd",
   "main": "worker.mjs",
   "compatibility_date": "2026-10-30",
   "compatibility_flags": ["nodejs_compat"],
@@ -13,14 +14,30 @@
     "STAFF_MODE": "inactive",
     "STAFF_ISSUER": "",
     "STAFF_AUDIENCE": "",
-    "STAFF_ORIGIN": "https://rhino-staff-proof.thegemshop.com",
+    "STAFF_ORIGIN": "https://rhino-policy2-staff-proof.mayhemmojomeister.workers.dev",
     "STAFF_RESPONSIBILITIES_REVISION": "EPIC-L-POLICY2-B09C-1-STAFF-RESPONSIBILITIES",
     "STAFF_AUTHORIZATION_REVISION": "EPIC-L-POLICY2-B09C-2-STAFF-AUTHORIZATION",
     "STAFF_PROOF_ENROLLMENT": "disabled"
   },
-  "d1_databases": [{
-    "binding": "STAFF_DB",
-    "database_name": "rhino-policy2-staff-proof-d1",
-    "database_id": "00000000-0000-0000-0000-000000000000"
-  }]
+  "env": {
+    "hosted": {
+      "name": "rhino-policy2-staff-proof",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "STAFF_MODE": "inactive",
+        "STAFF_ISSUER": "",
+        "STAFF_AUDIENCE": "",
+        "STAFF_ORIGIN": "https://rhino-policy2-staff-proof.mayhemmojomeister.workers.dev",
+        "STAFF_RESPONSIBILITIES_REVISION": "EPIC-L-POLICY2-B09C-1-STAFF-RESPONSIBILITIES",
+        "STAFF_AUTHORIZATION_REVISION": "EPIC-L-POLICY2-B09C-2-STAFF-AUTHORIZATION",
+        "STAFF_PROOF_ENROLLMENT": "disabled"
+      },
+      "d1_databases": [{
+        "binding": "STAFF_DB",
+        "database_name": "rhino-policy2-staff-proof-d1",
+        "database_id": "00000000-0000-0000-0000-000000000000"
+      }]
+    }
+  }
 }

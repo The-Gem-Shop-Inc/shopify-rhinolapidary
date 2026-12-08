@@ -11,6 +11,8 @@ const progressPath = 'data/epic-l-policy2-b09c2-progress.json';
 const progress = read(progressPath);
 const decision = read(progress.decisionContract);
 const config = read(progress.candidateConfiguration);
+const continuation = progress.workersDevContinuation;
+const approvedHost = read(continuation.decision);
 const roles = Object.fromEntries(policy.roles.map((role) => [role.id, roleForProof(role, true)]));
 
 assert.equal(decision.supersedes, 'data/epic-l-policy2-b09c1-staff-responsibilities.json');
@@ -47,7 +49,17 @@ assert.equal(decision.reopeningReview.evidenceRequiredForReopening, true);
 assert.doesNotMatch(JSON.stringify(decision), /[\w.+-]+@[\w.-]+\.[A-Za-z]+/);
 
 assert.equal(config.name, decision.proof.worker);
-assert.equal(config.vars.STAFF_ORIGIN, decision.proof.origin);
+assert.equal(config.account_id, decision.proof.account);
+assert.equal(approvedHost.supersedesOriginIn, progress.decisionContract);
+assert.equal(approvedHost.previousOrigin, decision.proof.origin);
+assert.equal(approvedHost.origin, 'https://rhino-policy2-staff-proof.mayhemmojomeister.workers.dev');
+assert.equal(approvedHost.origin, `https://${approvedHost.worker}.${approvedHost.accountSubdomain}.workers.dev`);
+for (const field of ['account', 'worker', 'access', 'database', 'purpose', 'testers', 'additionalExpenditureAuthorized']) {
+  assert.deepEqual(approvedHost[field], decision.proof[field], field);
+}
+assert.equal(approvedHost.workersDevAllowedForThisProof, true);
+assert.equal(approvedHost.previewUrlsAllowed, false);
+assert.equal(config.vars.STAFF_ORIGIN, approvedHost.origin);
 assert.equal(config.vars.STAFF_AUTHORIZATION_REVISION, decision.decisionId);
 assert.equal(config.vars.STAFF_RESPONSIBILITIES_REVISION, policy.decisionId);
 assert.equal(config.vars.STAFF_MODE, 'inactive');
@@ -60,8 +72,21 @@ assert.equal(config.preview_urls, false);
 assert.equal(config.observability.enabled, false);
 assert.equal(config.assets.run_worker_first, true);
 assert.deepEqual(config.limits, { cpu_ms: 100, subrequests: 50 });
-assert.deepEqual(config.d1_databases, [{ binding: 'STAFF_DB', database_name: decision.proof.database,
-  database_id: '00000000-0000-0000-0000-000000000000' }]);
+assert.equal(config.d1_databases, undefined);
+assert.deepEqual(Object.keys(config.env), ['hosted']);
+assert.deepEqual(config.env.hosted, {
+  name: config.name, workers_dev: true, preview_urls: false, vars: config.vars,
+  d1_databases: [{ binding: 'STAFF_DB', database_name: decision.proof.database, database_id: '00000000-0000-0000-0000-000000000000' }],
+});
+
+assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdomain);
+assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
+assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
+assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
+assert.equal(continuation.hostedStatus, 'BLOCKED_CAPACITY_CONFIRMATION');
+assert.equal(continuation.externalInfrastructureMutations, 0);
+assert.equal(continuation.hostedTesterBindings, 0);
+assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 
 assert.equal(progress.preflight.account, decision.proof.account);
 assert.equal(progress.hostedStatus, 'BLOCKED_PREFLIGHT');
