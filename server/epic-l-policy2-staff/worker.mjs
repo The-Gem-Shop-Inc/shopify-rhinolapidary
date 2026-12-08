@@ -96,7 +96,7 @@ function routeAccess(request, url, env) {
 export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
   return {
     async scheduled(_event, env) {
-      if (env.STAFF_MODE !== LOCAL_MODE || env.LOCAL_B10A !== 'true' || !env.SYNTHETIC_NOTIFICATIONS
+      if (env.STAFF_MODE !== LOCAL_MODE || env.LOCAL_B10A !== 'true' || env.LOCAL_DISCORD_PROOF === 'true' || !env.SYNTHETIC_NOTIFICATIONS
         || !env.LOCAL_FIXTURE_KEY || !env.LOCAL_PUBLIC_JWK
         || !/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(env.LOCAL_NOTIFICATION_ORIGIN)) return;
       const store = createD1StaffStore(env.STAFF_DB);
@@ -131,7 +131,13 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff responsibilities policy is outside the approved proof scope.');
         }
         const notificationEnabled = notificationScope(env, guard, local, url.origin);
-        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities, notificationEnabled));
+        const discordProof = notificationEnabled && env.LOCAL_DISCORD_PROOF === 'true';
+        if (local && intakeRoutes.test(url.pathname)) {
+          if (discordProof && request.method === 'POST' && await store.get('SELECT 1 FROM private_support_cases LIMIT 1')) {
+            throw new StaffError(403, 'DISCORD_PROOF_INTAKE_CLOSED', 'The single synthetic proof case already exists.');
+          }
+          return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities, notificationEnabled && !discordProof));
+        }
         const singleProof = env.STAFF_MODE === SINGLE_IDENTITY_MODE;
         const secondsUntilDiagnosticsExpire = (Date.parse(env.STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL) - Date.now()) / 1000;
         diagnostics = !local && singleProof && env.STAFF_PROOF_ENROLLMENT === 'disabled'
@@ -212,7 +218,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         }
         const auth = await identities.forPrincipal(await verify(token));
         const { actor } = auth;
-        const workspace = createStaffWorkspace({ store, authorization: auth, notificationEnabled });
+        const workspace = createStaffWorkspace({ store, authorization: auth, notificationEnabled, discordProof });
         const [, api, area, reference, action, ...extra] = pathname.split('/');
         if (api === 'api' && !extra.length && (!reference || referenceFormat.test(reference))) {
           if (area === 'identities') {

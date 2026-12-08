@@ -603,6 +603,11 @@ const notificationUpdates = {
   TIMEOUT: 'Service response timed out', LOST_RESPONSE: 'Delivery response was incomplete',
   LEASE_EXPIRED: 'Delivery was interrupted', MALFORMED_RESPONSE: 'Service returned an unexpected response',
   SYNTHETIC_EVIDENCE_RECONCILED: 'Delivery evidence reviewed', OPTIONAL_ALERT_DISPOSITION: 'Optional alert closed out',
+  DISCORD_PROOF_RESERVED: 'One-message Discord proof reserved', DISCORD_MESSAGE_CREATED: 'Channel message created',
+  DISCORD_EVIDENCE_RECONCILED: 'Channel message verified from Discord evidence', DISCORD_RATE_LIMITED: 'Discord asked us to wait',
+  DISCORD_REJECTED: 'Discord declined the message', DISCORD_REDIRECT_DENIED: 'Discord returned an unexpected redirect',
+  DISCORD_RESPONSE_INVALID: 'Discord returned an unexpected response', DISCORD_RESPONSE_LOST: 'Discord response was lost',
+  DISCORD_TIMEOUT: 'Discord response timed out', DISCORD_SERVER_OUTCOME_UNKNOWN: 'Discord reported a server error',
 };
 const deliveryStatus = {
   PENDING: 'Waiting to send', DELIVERY_ATTEMPTED: 'Sending', DELIVERY_CONFIRMED: 'Delivery confirmed',
@@ -618,7 +623,9 @@ function notificationPanel(record) {
   for (const item of items) {
     const entry = el('li');
     const title = notificationNames[item.type] || 'Request notification';
-    const status = item.state === 'DELIVERY_CONFIRMED' && item.events[0]?.evidence === 'ACCEPTED'
+    const status = item.discordProof && item.state === 'DELIVERY_CONFIRMED' ? 'Channel message created'
+      : item.discordProof && item.state === 'RECOVERY_REQUIRED' ? 'Outcome needs investigation'
+      : item.state === 'DELIVERY_CONFIRMED' && item.events[0]?.evidence === 'ACCEPTED'
       ? 'Accepted by service' : item.state === 'PENDING' && item.attempts ? 'Waiting for a retry'
         : deliveryStatus[item.state] || 'Delivery status unavailable';
     entry.append(el('h4', title), el('p', status + ' · ' + item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts')));
@@ -626,14 +633,22 @@ function notificationPanel(record) {
       entry.append(el('p', 'Delivery must be confirmed before this request can be resolved or closed.'));
     }
     if (item.state === 'RECOVERY_REQUIRED' && !item.action) {
-      entry.append(el('p', 'Wait for matching delivery evidence. Automatic retries are paused to avoid a duplicate message.'));
+      entry.append(el('p', item.discordProof
+        ? 'Check the restricted Discord channel for this proof message. This exercise does not send another message.'
+        : 'Wait for matching delivery evidence. Automatic retries are paused to avoid a duplicate message.'));
     }
     if (item.state === 'DELIVERY_FAILED' && !item.action) entry.append(el('p', 'Ask the failed-delivery coordinator to review the destination and next steps.'));
     if (item.events.length) {
       const activity = el('details');
       activity.append(el('summary', 'Delivery activity'));
       const history = el('ol');
-      for (const event of [...item.events].reverse()) history.append(el('li', (notificationUpdates[event.reason] || 'Delivery status recorded') + ' · ' + date(event.at)));
+      for (const event of [...item.events].reverse()) {
+        const step = el('li', (notificationUpdates[event.reason] || 'Delivery status recorded') + ' · ' + date(event.at));
+        if (event.messageId) step.append(technical([['Message ID', event.messageId], ['Channel ID', event.channelId]], 'Discord diagnostics'));
+        if (event.evidence === 'CHANNEL_CREATED') step.append(el('p',
+          event.source === 'DISCORD_ACTUAL' ? 'Verified against Discord' : 'Verified against the local Discord fixture', 'meta'));
+        history.append(step);
+      }
       activity.append(history);
       entry.append(activity);
     }
@@ -654,7 +669,8 @@ function notificationPanel(record) {
       const confirmation = el('div');
       confirmation.hidden = true;
       confirmation.append(el('p', item.action === 'dispose' ? 'Close out this optional alert using the recorded rejection.'
-        : 'Record the outcome using the matching synthetic delivery evidence. This does not resolve the request or release a safety hold.'));
+        : item.discordProof ? 'Record the outcome using the matching Discord message evidence. The safety hold stays active.'
+          : 'Record the outcome using the matching synthetic delivery evidence. This does not resolve the request or release a safety hold.'));
       confirmation.append(button('Confirm outcome', save), button('Cancel', () => {
         deliveryDrafts.delete(item.id);
         confirmation.hidden = true;

@@ -36,10 +36,11 @@ async function receiptKey(directory) {
   return readFile(filename, 'utf8');
 }
 
-async function migrate(db, responsibilities, scopedProof, notifications) {
+async function migrate(db, responsibilities, scopedProof, notifications, discordProof) {
   await db.prepare('CREATE TABLE IF NOT EXISTS b09b_local_migrations (name TEXT PRIMARY KEY)').run();
   const selected = [...migrations, ...(responsibilities ? [responsibilityMigration] : []), ...(scopedProof ? [scopedProofMigration] : []),
-    ...(notifications ? ['epic-l-policy2-staff/0008_single_identity_proof.sql', notificationMigration] : [])];
+    ...(notifications ? ['epic-l-policy2-staff/0008_single_identity_proof.sql', notificationMigration] : []),
+    ...(discordProof ? ['epic-l-policy2-staff/0010_discord_connectivity_proof.sql'] : [])];
   for (const file of selected) {
     if (await db.prepare('SELECT name FROM b09b_local_migrations WHERE name = ?').bind(file).first()) continue;
     const source = await readFile(path.join(root, 'migrations', file), 'utf8');
@@ -123,15 +124,17 @@ function syntheticEndpoint(getDb, selectOutcome) {
 
 export async function startB09B({
   port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
-  notifications = false, notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
+  notifications = false, discordProof = false,
+  notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
 } = {}) {
   if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
   if (notifications && (!scopedProof || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) {
     throw new Error('Notifications require the isolated B10A synthetic workspace.');
   }
+  if (discordProof && !notifications) throw new Error('Discord proof requires isolated notification storage.');
   if (notifications && !port) port = await loopbackPort();
   if (directory) {
-    const batch = notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
+    const batch = discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
     const marker = path.join(directory, '.' + batch + '-local');
     if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
@@ -171,6 +174,7 @@ export async function startB09B({
       ...(scopedProof ? { STAFF_AUTHORIZATION_REVISION: staffing.authorizationRevision } : {}),
       ...(responsibilities && demo ? { LOCAL_C1_DEMO: 'true' } : {}),
       ...(notifications ? { LOCAL_B10A: 'true', LOCAL_NOTIFICATION_ORIGIN: 'http://127.0.0.1:' + port } : {}),
+      ...(discordProof ? { LOCAL_DISCORD_PROOF: 'true' } : {}),
     },
   });
   if (directory) options.resourcePersistencePath = path.join(directory, 'd1');
@@ -178,7 +182,7 @@ export async function startB09B({
   try {
     const [url, db] = await Promise.all([runtime.ready, runtime.getD1Database('STAFF_DB')]);
     notificationDb = db;
-    await migrate(db, responsibilities, scopedProof, notifications);
+    await migrate(db, responsibilities, scopedProof, notifications, discordProof);
     if (responsibilities) await initializeC1(db, scopedProof, seedStaff);
     else await initializeBindings(db);
     if (notifications && seedStaff) {

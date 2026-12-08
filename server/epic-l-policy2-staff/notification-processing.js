@@ -97,15 +97,19 @@ function projection(record, rows) {
   if (confirmed.has(ack.notificationId)) ack.status = 'DELIVERY_CONFIRMED';
 }
 
-function createNotificationProcessing(store, { transport, clock = () => new Date().toISOString() } = {}) {
-  const history = `INSERT INTO notification_history (event_id,notification_id,expected_version,action,state,
+function historyStatement(row, { id = 'ntfevt_' + randomUUID(), action, state, attempt = null, reason, evidence = null,
+  actor, grant, eligibleAt = 0 }, clock = () => new Date().toISOString()) {
+  return [`INSERT INTO notification_history (event_id,notification_id,expected_version,action,state,
     attempt_id,reason_code,evidence_ref,actor_ref,binding_version,grant_version,session_expires,eligible_at,occurred_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
-  const save = (row, { id = 'ntfevt_' + randomUUID(), action, state, attempt = null, reason, evidence = null,
-    actor, grant, eligibleAt = 0 }) => store.batch([[history, id, row.notification_id, row.version, action, state,
-    attempt, reason, evidence, actor?.id ?? null, actor?.version ?? null, grant?.version ?? null,
-    actor?.expiresAt ?? null, eligibleAt, clock()]]);
-  const observations = `SELECT o.attempt_id,o.evidence_ref,o.outcome FROM synthetic_notification_observations o
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, row.notification_id, row.version, action, state,
+  attempt, reason, evidence, actor?.id ?? null, actor?.version ?? null, grant?.version ?? null,
+  actor?.expiresAt ?? null, eligibleAt, clock()];
+}
+
+function createNotificationProcessing(store, { transport, discordProof = false, clock = () => new Date().toISOString() } = {}) {
+  const save = (row, event) => store.batch([historyStatement(row, event, clock)]);
+  const evidenceTable = discordProof ? 'notification_delivery_evidence' : 'synthetic_notification_observations';
+  const observations = `SELECT o.attempt_id,o.evidence_ref,o.outcome FROM ${evidenceTable} o
     JOIN notification_history h ON h.attempt_id = o.attempt_id AND h.notification_id = o.notification_id AND h.action = 'CLAIM'
     WHERE o.notification_id = ? AND h.expected_version = (SELECT max(expected_version) FROM notification_history
       WHERE notification_id = o.notification_id AND action = 'CLAIM')
@@ -146,7 +150,7 @@ function createNotificationProcessing(store, { transport, clock = () => new Date
     if (grant?.scope === 'assigned' && ['assigned','all'].includes(actor.scope) && record.data.assignedOwnerReference === actor.id) return grant;
     return null;
   }
-  async function list(actor, reference, record, before) {
+  async function list(actor, reference, record, before, restricted) {
     const grant = await grantFor(actor, record);
     if (!grant) return null;
     if (before && !OPAQUE.test(before)) throw new StaffError(422, 'INVALID_PAGE_CURSOR', 'Reload the first page.');
@@ -154,14 +158,16 @@ function createNotificationProcessing(store, { transport, clock = () => new Date
       ORDER BY notification_id LIMIT 9`, reference, before || '');
     const items = await Promise.all(rows.slice(0, 8).map(async (row) => {
       const events = await store.all(`SELECT h.action,h.reason_code AS reason,h.occurred_at AS at,o.outcome AS evidence
-        FROM notification_history h LEFT JOIN synthetic_notification_observations o ON o.evidence_ref = h.evidence_ref
-        WHERE h.notification_id = ? ORDER BY h.expected_version DESC LIMIT 12`, row.notification_id);
+        ${discordProof ? ',o.source,CASE WHEN ? THEN o.message_id END AS messageId,CASE WHEN ? THEN o.channel_id END AS channelId' : ''}
+        FROM notification_history h LEFT JOIN ${evidenceTable} o ON o.evidence_ref = h.evidence_ref
+        WHERE h.notification_id = ? ORDER BY h.expected_version DESC LIMIT 12`, ...(discordProof ? [Number(restricted), Number(restricted)] : []), row.notification_id);
       const evidence = ['RECOVERY_REQUIRED', 'DELIVERY_FAILED'].includes(row.state) ? await store.get(observations, row.notification_id) : null;
       const reconcile = row.state === 'RECOVERY_REQUIRED' && (evidence?.outcome === 'CONFIRMED' || evidence?.outcome === 'REJECTED'
-        || (evidence?.outcome === 'ACCEPTED' && !row.required));
+        || (['ACCEPTED', 'CHANNEL_CREATED'].includes(evidence?.outcome) && !row.required));
       const disposition = row.state === 'DELIVERY_FAILED' && !row.required && evidence?.outcome === 'REJECTED';
       return { id: row.notification_id, version: row.version, type: row.message_class, state: row.state, required: !!row.required,
-        attempts: row.attempt_count, events, action: reconcile ? 'reconcile' : disposition ? 'dispose' : null };
+        attempts: row.attempt_count, events, action: reconcile ? 'reconcile' : disposition ? 'dispose' : null,
+        ...(discordProof ? { discordProof: true } : {}) };
     }));
     return { items, next: rows.length > 8 ? rows[7].notification_id : null,
       responsibility: grant.scope === 'all' ? 'Failed-delivery oversight' : 'Assigned request recovery' };
@@ -188,7 +194,7 @@ function createNotificationProcessing(store, { transport, clock = () => new Date
     if (row.version !== input.version) throw new StaffError(409, 'NOTIFICATION_CHANGED', 'Review the latest delivery information and try again.');
     const evidence = await store.get(observations, row.notification_id);
     const failed = evidence?.outcome === 'REJECTED';
-    const confirmed = evidence?.outcome === 'CONFIRMED' || (evidence?.outcome === 'ACCEPTED' && !row.required);
+    const confirmed = evidence?.outcome === 'CONFIRMED' || (['ACCEPTED', 'CHANNEL_CREATED'].includes(evidence?.outcome) && !row.required);
     if ((action === 'RECONCILE' && (row.state !== 'RECOVERY_REQUIRED' || (!failed && !confirmed)))
       || (action === 'DISPOSITION' && (row.state !== 'DELIVERY_FAILED' || row.required || !failed))) {
       throw new StaffError(422, 'NOTIFICATION_EVIDENCE_REQUIRED', 'The delivery service needs to supply matching evidence before you can record an outcome.');
@@ -196,7 +202,8 @@ function createNotificationProcessing(store, { transport, clock = () => new Date
     const state = action === 'DISPOSITION' ? 'TERMINAL_DISPOSITION' : failed ? 'DELIVERY_FAILED' : 'DELIVERY_CONFIRMED';
     try {
       await save(row, { id, action, state, attempt: evidence.attempt_id, evidence: evidence.evidence_ref,
-        reason: action === 'DISPOSITION' ? 'OPTIONAL_ALERT_DISPOSITION' : 'SYNTHETIC_EVIDENCE_RECONCILED', actor, grant });
+        reason: action === 'DISPOSITION' ? 'OPTIONAL_ALERT_DISPOSITION'
+          : evidence.outcome === 'CHANNEL_CREATED' ? 'DISCORD_EVIDENCE_RECONCILED' : 'SYNTHETIC_EVIDENCE_RECONCILED', actor, grant });
     } catch (error) {
       if (await replay()) return { recorded: true };
       if (stale(error)) throw new StaffError(409, 'NOTIFICATION_CHANGED', 'Review the latest delivery information and try again.');
@@ -209,4 +216,4 @@ function createNotificationProcessing(store, { transport, clock = () => new Date
   return { tick, list, recover };
 }
 
-module.exports = { ACK, WARNING, notificationWrites, discordPayload, syntheticTransport, projection, createNotificationProcessing };
+module.exports = { ACK, WARNING, notificationWrites, discordPayload, syntheticTransport, projection, createNotificationProcessing, historyStatement };

@@ -71,8 +71,8 @@ function cursor(query) {
   return after;
 }
 
-function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, clock = () => new Date().toISOString() }) {
-  const delivery = notificationEnabled ? createNotificationProcessing(store) : null;
+function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, discordProof = false, clock = () => new Date().toISOString() }) {
+  const delivery = notificationEnabled ? createNotificationProcessing(store, { discordProof, clock }) : null;
   const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
   const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
   const responsibilityProjection = `, (SELECT json_group_array(z.operation) FROM staff_case_responsibility_access z
@@ -224,13 +224,13 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
     const { row, record } = await getCase(actor, reference);
     const summary = await caseSummary(row, record);
     const intake = record.data.syntheticFacts.supportIntake;
-    const transition = auth.can(actor, 'transition', record);
+    const transition = !discordProof && auth.can(actor, 'transition', record);
     const owner = record.data.assignedOwnerReference === actor.id;
     const transitions = stateMachine.ordinaryTransitions.filter(({ from, to }) => transition && !summary.safetyHold
       && from === record.state && to !== 'ACKNOWLEDGED' && !unavailableTargets.has(to)
       && (!stateMachine.transitionGuards.notificationDeliveryFailureBlocks.includes(to) || !summary.notificationPending)
       && (to !== 'RESOLVED' || owner)).map(({ to }) => to);
-    const allowed = Object.keys(fields).filter((operation) => operation !== 'request-reopening-review' && auth.can(actor, operation, record)
+    const allowed = Object.keys(fields).filter((operation) => !discordProof && operation !== 'request-reopening-review' && auth.can(actor, operation, record)
       && (!['reopen', 'safety-disposition'].includes(operation) || (auth.decisionAllowed?.(actor, operation) ?? actor.evidence))
       && (operation !== 'assign' || record.state !== 'CLOSED')
       && (operation !== 'acknowledge' || (record.state === 'SUBMITTED' && !summary.safetyHold))
@@ -238,7 +238,7 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
       && (operation !== 'reopen' || (stateMachine.reopening.fromStates.includes(record.state) && !summary.safetyHold))
       && (operation !== 'safety-interrupt' || stateMachine.globalSafetyInterruption.relevantNonterminalStates.includes(record.state))
       && (operation !== 'safety-disposition' || (summary.safetyHold && !summary.notificationPending)));
-    if (store.scopedProof && mayRequestReopening(actor, record)
+    if (!discordProof && store.scopedProof && mayRequestReopening(actor, record)
       && !await store.get('SELECT 1 FROM staff_active_reopening_reviews WHERE case_reference = ?', reference)
       && await reopeningReviewer()) allowed.push('request-reopening-review');
     const blocked = [];
@@ -263,7 +263,7 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
       reportedSafety: intake.safetyDisclosure, machineIdentity: technical ? intake.machineIdentity : null,
       originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
       allowed, transitions, blocked, evidence, mayViewEvidence: restricted,
-      ...(delivery ? { notifications: await delivery.list(actor, reference, record, query.get('notificationAfter')) } : {}),
+      ...(delivery ? { notifications: await delivery.list(actor, reference, record, query.get('notificationAfter'), restricted) } : {}),
       owners: allowed.includes('assign') ? auth.assignees() : [],
       routing: context && row.route_key ? {
         primary: scopeLabel(row.primary_role), fallback: scopeLabel(row.fallback_role), outcome: row.routing_disposition,
@@ -405,6 +405,7 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
     };
   }
   async function mutate(actor, reference, body) {
+    if (discordProof) missing();
     if (!body || !Object.hasOwn(fields, body.operation) || !Number.isSafeInteger(body.expectedVersion)
       || body.expectedVersion < 1 || typeof body.commandId !== 'string' || !uuid.test(body.commandId)) {
       invalid('INVALID_STAFF_COMMAND', 'Reload the current case and select an authorized action.');
