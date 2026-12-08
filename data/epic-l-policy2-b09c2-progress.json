@@ -38,7 +38,7 @@
     "baseline": "1eac3c720610d8b195273a936e92222806bf21ca",
     "decision": "data/epic-l-policy2-b09c2-hosted-origin-approval.json",
     "implementationRecord": "docs/project/implementation-records/epic-l-policy2-b09c2-workers-dev.md",
-    "hostedStatus": "BLOCKED_MFA_AND_PRIVATE_ROSTER",
+    "hostedStatus": "AWAITING_SINGLE_IDENTITY_SIGN_IN",
     "preflight": {
       "accountSubdomain": "mayhemmojomeister",
       "hostAvailability": "VERIFIED_UNUSED",
@@ -136,7 +136,25 @@
       "reconciliationUsage": { "rowsRead": 16, "rowsWritten": 0 },
       "hostedStaffAcceptanceSamples": 0
     },
-    "externalInfrastructureMutations": 6,
+    "singleIdentityProof": {
+      "scope": "ONE_SYNTHETIC_CASE_READ_ONLY",
+      "mfaStatus": "PRODUCT_OWNER_CONFIRMED_AUTH_POLICY_ENABLED",
+      "acceptedCloudflareMembers": 1,
+      "soleMemberMatchedAuthorizedOwner": true,
+      "repositoryRevision": "10304dc6ba05c85a5d65800c2a018557c1dbb050",
+      "deploymentId": "e771c026-e07d-4700-aed4-2d0280c535c2",
+      "versionId": "12d8fd88-c444-459b-9c3a-9012e98598d3",
+      "migration": "migrations/epic-l-policy2-staff/0008_single_identity_proof.sql",
+      "approvedCaseReference": "case_99aBhWSnUTpU53Ix4xmXJw",
+      "approvalExpiresUtc": "2026-12-09T17:02:55.000Z",
+      "reservationsAtDeployment": 1,
+      "staffGrantsAuthorized": 0,
+      "administratorGrantsAuthorized": 0,
+      "anonymousPathsVerified": 5,
+      "realProviderSignIn": "AWAITING_PRODUCT_OWNER",
+      "reciprocalApprovalStatus": "DEFERRED_TWO_TESTERS_REQUIRED"
+    },
+    "externalInfrastructureMutations": 9,
     "hostedTesterBindings": 0
   },
   "r3": { "R3-006": "BLOCKED", "R3-007": "BLOCKED_EXTERNAL" },
