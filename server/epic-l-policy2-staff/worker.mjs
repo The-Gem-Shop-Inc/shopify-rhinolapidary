@@ -8,6 +8,7 @@ import services from './workspace.js';
 import localIdentity from './synthetic-identity.js';
 import staffing from './responsibilities.js';
 import proofEnrollment from './proof-enrollment.js';
+import singleIdentityProof from './single-identity-proof.js';
 import hostedOriginApproval from '../../data/epic-l-policy2-b09c2-hosted-origin-approval.json';
 
 const { StaffError } = authentication;
@@ -18,6 +19,7 @@ const { createStaffWorkspace, states, categories } = services;
 const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, responsibilityFixtures, signFixture } = localIdentity;
 const { revision, authorizationRevision, createRoutingIntent, scopeLabel } = staffing;
 const { createProofEnrollment, renderEnrollment } = proofEnrollment;
+const { SINGLE_IDENTITY_MODE, createSingleIdentityProof, renderSingleIdentityProof } = singleIdentityProof;
 const proofRoutes = new Map([['/proof/enrollment', 'status'], ['/proof/register', 'register'], ['/proof/approve', 'approve']]);
 const localCookie = 'b09b_staff_fixture';
 const assets = new Set(['/', '/workspace.js', '/presentation.js', '/styles.css']);
@@ -66,7 +68,7 @@ function syntheticIntake(env, origin, responsibilities) {
 function routeAccess(request, url, env) {
   const local = env.STAFF_MODE === LOCAL_MODE && url.protocol === 'http:' && url.hostname === '127.0.0.1'
     && env.LOCAL_FIXTURE_KEY && env.LOCAL_PUBLIC_JWK && env.LOCAL_RECEIPT_KEY;
-  const hosted = env.STAFF_MODE === 'hosted-synthetic-staff-proof' && url.protocol === 'https:'
+  const hosted = ['hosted-synthetic-staff-proof', SINGLE_IDENTITY_MODE].includes(env.STAFF_MODE) && url.protocol === 'https:'
     && url.origin === env.STAFF_ORIGIN && url.origin === hostedOriginApproval.origin
     && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
   if (!local && !hosted) throw new StaffError(403, 'STAFF_WORKSPACE_DISABLED', 'This staff workspace is inactive.');
@@ -102,18 +104,28 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff responsibilities policy is outside the approved proof scope.');
         }
         if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities));
+        const singleProof = env.STAFF_MODE === SINGLE_IDENTITY_MODE;
         const verify = createStaffProvider(local ? {
           issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
           fetchKeys: async () => Response.json({ keys: [JSON.parse(env.LOCAL_PUBLIC_JWK)] }),
         } : {
           issuer: env.STAFF_ISSUER, audience: env.STAFF_AUDIENCE,
-          includeEmail: env.STAFF_PROOF_ENROLLMENT === 'reserved-testers',
+          includeEmail: singleProof || env.STAFF_PROOF_ENROLLMENT === 'reserved-testers',
           fetchKeys: proofKeys || ((url, options) => fetch(url, { ...options, redirect: 'error' })),
         });
         const identities = createIdentityRegistry(store);
         const token = tokenFrom(request, local);
         const { pathname } = url;
         const enrollmentAction = proofRoutes.get(pathname);
+        if (singleProof) {
+          if (env.STAFF_PROOF_ENROLLMENT !== 'disabled' || !['status', 'register'].includes(enrollmentAction)
+            || request.method !== (enrollmentAction === 'status' ? 'GET' : 'POST')) {
+            throw new StaffError(404, 'STAFF_ROUTE_NOT_FOUND', 'This staff route does not exist.');
+          }
+          const proof = createSingleIdentityProof(store, env.STAFF_PROOF_ROSTER_KEY);
+          const record = await proof[enrollmentAction](await verify(token));
+          return new Response(renderSingleIdentityProof(record), { headers: { ...baseHeaders, 'Content-Type': 'text/html; charset=utf-8' } });
+        }
         if (enrollmentAction) {
           if (local || !scopedProof || env.STAFF_PROOF_ENROLLMENT !== 'reserved-testers'
             || request.method !== (enrollmentAction === 'status' ? 'GET' : 'POST')) {

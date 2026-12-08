@@ -2,7 +2,13 @@
 
 The Product Owner approved `https://rhino-policy2-staff-proof.mayhemmojomeister.workers.dev` for the isolated synthetic proof. The approval supersedes the custom hostname and permits this single `workers.dev` route. The prior authorization, migration 0007, staff permissions, two-tester enrollment procedure, and seed generator remain the basis of the proof. [Successor origin approval](../../../data/epic-l-policy2-b09c2-hosted-origin-approval.json) · [Original authorization and tester checklists](epic-l-policy2-b09c2.md)
 
-## Current protected deployment
+## Single-identity acceptance scope
+
+The Product Owner requested a single-identity synthetic proof and confirmed turning on MFA for the auth policy. Account inventory confirmed one accepted Cloudflare member, matching the current authorized Product Owner account. The operator uses that membership record privately to reserve a time-limited approval for one synthetic case. The approval and subsequent verified sign-in have separate durable evidence. The proof page shows the reference and status of the designated case. The binding has zero staff grants and no role entry in the ordinary workspace. It cannot approve another identity, modify a case, or access the normal workspace APIs.
+
+Migration 0008 isolates the reservation and revocation evidence from reciprocal approvals. The Worker exposes only the protected proof page and its registration action in this mode. After the owner confirms seeing the approved case, revoke the reservation and verify that the same Access session loses proof access. Disable the proof mode and remove the temporary matching secret. Preserve approval, verification, and revocation evidence. Reciprocal administrator approval and Veronica's delegation exercise remain deferred for separate testers.
+
+## Protected deployment before the single-identity exercise
 
 The Product Owner explicitly approved existing Cloudflare account membership as the Access sign-in rule for this proof Worker and reported replacing the email-domain rule. The override applies to the edge only. Enrollment is still reserved for Avery and Veronica. A valid Access assertion requires an approved application binding and case grants for any staff operation. Account membership and account-wide Access settings stayed unchanged. Independent MFA remains required and unverified. [Cloudflare Worker Access policy options](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/independent-mfa/)
 

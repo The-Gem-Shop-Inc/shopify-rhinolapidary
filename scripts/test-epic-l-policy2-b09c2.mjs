@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { unstable_splitSqlQuery as splitSql } from 'wrangler';
 import { startB09B, submitB09B } from './lib/epic-l-policy2/b09b-local.mjs';
 import { prepareProofAdministrators } from './lib/epic-l-policy2/b09c1-local.mjs';
 import staffing from '../server/epic-l-policy2-staff/responsibilities.js';
@@ -170,7 +171,7 @@ test('offboarding a case grant stops an in-flight mutation while the Access asse
   assert.equal((await detail(C1.veronica, id)).version, before.version);
 });
 
-test('hosted-shaped enrollment verifies the proof assertion, restricts reserved sign-ins and commits reciprocal approvals once', async (t) => {
+async function hostedProof(t) {
   const directory = await mkdtemp(join(tmpdir(), 'rhino-staff-proof-test-'));
   t.after(() => rm(directory, { recursive: true }));
   const bundle = join(directory, 'worker.mjs');
@@ -179,6 +180,12 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
   const { createStaffWorker } = await import(pathToFileURL(bundle));
   const proof = await startB09B({ responsibilities: true, scopedProof: true, seedStaff: false });
   t.after(() => proof.close());
+  const worker = createStaffWorker({ proofKeys: async () => Response.json({ keys: [proof.publicJwk] }) });
+  return { proof, worker };
+}
+
+test('hosted-shaped enrollment verifies the proof assertion, restricts reserved sign-ins and commits reciprocal approvals once', async (t) => {
+  const { proof, worker } = await hostedProof(t);
   const db = proof.db;
   await db.prepare("UPDATE staff_workspace_guard SET purpose = 'HOSTED_SYNTHETIC'").run();
   const key = randomBytes(32).toString('base64url');
@@ -187,7 +194,6 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
     await db.prepare('INSERT INTO staff_proof_enrollment_slots VALUES (?,?,?,?,unixepoch()+3600)').bind(
       role, C1[role], enrollment.proofAddressDigest(key, addresses[role]), 'fixture_individual_' + randomUUID()).run();
   }
-  const worker = createStaffWorker({ proofKeys: async () => Response.json({ keys: [proof.publicJwk] }) });
   const origin = hostedApproval.origin;
   const flags = { STAFF_DB: db, STAFF_MODE: 'hosted-synthetic-staff-proof', STAFF_ISSUER: LOCAL_ISSUER,
     STAFF_AUDIENCE: LOCAL_AUDIENCE, STAFF_ORIGIN: origin, STAFF_RESPONSIBILITIES_REVISION: revision,
@@ -249,4 +255,63 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
   assert.equal(verifiedSession.actor.scope, 'assigned');
   assert.equal(verifiedSession.actor.registry, true);
   assert.equal((await request('/api/cases', 'GET', veronica, shutdown)).status, 200);
+});
+
+test('single-identity approval binds one signed human, reads one synthetic case, and supports durable revocation', async (t) => {
+  const { proof, worker } = await hostedProof(t);
+  await submitB09B(proof.url, { category: 'TECHNICAL_GUIDANCE' });
+  await submitB09B(proof.url, { category: 'WARRANTY_DECISION' });
+  const { db } = proof;
+  const cases = (await db.prepare('SELECT case_reference FROM private_support_cases ORDER BY case_reference').all()).results;
+  const [designated, other] = cases.map(c => c.case_reference);
+  const migration = await readFile('migrations/epic-l-policy2-staff/0008_single_identity_proof.sql', 'utf8');
+  await db.batch(splitSql(migration).map(sql => db.prepare(sql)));
+  const secret = randomBytes(32).toString('base64url');
+  const email = 'approved-owner@example.invalid';
+  const ref = 'staff_syn_individual_proof';
+  const reservation = db.prepare('INSERT INTO staff_single_identity_proof VALUES (1,?,?,?,?,?,unixepoch()+3600)')
+    .bind(ref, enrollment.proofAddressDigest(secret, email), designated, 'approval_fixture_owner', new Date().toISOString());
+  await assert.rejects(reservation.run(), /SINGLE_IDENTITY_PROOF_DENIED/);
+  await db.prepare("UPDATE staff_workspace_guard SET purpose = 'HOSTED_SYNTHETIC'").run();
+  await reservation.run();
+  const origin = hostedApproval.origin;
+  const flags = { STAFF_DB: db, STAFF_MODE: 'hosted-synthetic-identity-proof', STAFF_ISSUER: LOCAL_ISSUER,
+    STAFF_AUDIENCE: LOCAL_AUDIENCE, STAFF_ORIGIN: origin, STAFF_RESPONSIBILITIES_REVISION: revision,
+    STAFF_AUTHORIZATION_REVISION: authorizationRevision, STAFF_PROOF_ENROLLMENT: 'disabled', STAFF_PROOF_ROSTER_KEY: secret };
+  const owner = await signFixture(proof.privateJwk, C1.avery, { email });
+  const otherSubject = await signFixture(proof.privateJwk, C1.veronica, { email });
+  const outsider = await signFixture(proof.privateJwk, C1.warehouse_shared, { email: 'other@example.invalid' });
+  const request = (route, method = 'GET', token = owner, env = flags, host = origin) => worker.fetch(new Request(host + route, {
+    method, headers: { ...(token ? { 'Cf-Access-Jwt-Assertion': token } : {}), ...(method === 'POST' ? { Origin: host } : {}) },
+  }), env);
+  assert.equal((await request('/proof/enrollment', 'GET', '', flags)).status, 401);
+  assert.equal((await request('/proof/enrollment', 'GET', outsider)).status, 403);
+  assert.equal((await request('/proof/enrollment', 'GET', owner, { ...flags, STAFF_ORIGIN: 'https://invalid.example' }, 'https://invalid.example')).status, 403);
+  assert.match(await (await request('/proof/enrollment')).text(), /Verify my approved sign-in/);
+  assert.equal((await db.prepare('SELECT count(*) AS total FROM staff_bindings').first()).total, 0);
+  const completed = await Promise.all([request('/proof/register', 'POST'), request('/proof/register', 'POST')]);
+  for (const response of completed) {
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes(designated));
+    assert.ok(!html.includes(other) && !html.includes(email));
+  }
+  for (const route of ['/', '/api/session', '/api/identities', '/api/cases', '/api/cases/' + other, '/v1/catalog']) {
+    assert.equal((await request(route)).status, 404);
+  }
+  assert.equal((await request('/proof/approve', 'POST')).status, 404);
+  assert.equal((await request('/proof/register', 'POST', otherSubject)).status, 403);
+  assert.equal((await request('/api/session', 'GET', owner, { ...flags, STAFF_MODE: 'hosted-synthetic-staff-proof' })).status, 403);
+  assert.deepEqual(await db.prepare('SELECT state,verification,approval_evidence FROM staff_bindings WHERE staff_ref = ?').bind(ref).first(),
+    { state: 'ACTIVE', verification: 'VERIFIED', approval_evidence: 'approval_fixture_owner' });
+  await assert.rejects(db.prepare('INSERT INTO staff_individual_accounts VALUES (?,?,?,0)').bind(ref, 'avery', 'proof_evidence_fixture').run(), /SINGLE_IDENTITY_PROOF_READ_ONLY/);
+  for (const [table, count] of [['staff_authorization_events', 1], ['staff_grants', 0], ['staff_administrator_approvals', 0]]) {
+    assert.equal((await db.prepare('SELECT count(*) AS total FROM ' + table).first()).total, count);
+  }
+  await db.prepare('INSERT INTO staff_single_identity_proof_revocation VALUES (1,?,?)')
+    .bind('revocation_fixture_1', new Date().toISOString()).run();
+  assert.equal((await request('/proof/enrollment')).status, 403);
+  assert.equal((await request('/proof/register', 'POST')).status, 403);
+  assert.equal((await db.prepare('SELECT state FROM staff_bindings WHERE staff_ref = ?').bind(ref).first()).state, 'REVOKED');
+  await assert.rejects(db.prepare('DELETE FROM staff_single_identity_proof_revocation').run(), /SINGLE_IDENTITY_PROOF_APPEND_ONLY/);
 });
