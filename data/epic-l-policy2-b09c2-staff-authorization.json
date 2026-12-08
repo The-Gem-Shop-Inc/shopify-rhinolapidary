@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "decisionId": "EPIC-L-POLICY2-B09C-2-STAFF-AUTHORIZATION",
+  "supersedes": "data/epic-l-policy2-b09c1-staff-responsibilities.json",
+  "provenance": [
+    "B09C-2 Product Owner authorization receipt",
+    "Warehouse department model approval",
+    "Avery, Kevin, and Veronica supplemental permissions",
+    "Rhino storefront migration and staff proof hostname correction"
+  ],
+  "sharedWarehouseAccount": "NOTIFICATION_DESTINATION_ONLY",
+  "warehouseVisibility": [
+    "REPLACEMENT_PARTS",
+    "ACTIVE_TECHNICAL_BACKUP",
+    "ACTIVE_SHIPPING_BACKUP",
+    "PERSONALLY_ASSIGNED_AND_AUTHORIZED"
+  ],
+  "warehouseSafetyFallback": "NOTIFICATION_ONLY",
+  "proof": {
+    "account": "5730081da21c60a5171a41dc792371cd",
+    "zone": "thegemshop.com",
+    "origin": "https://rhino-staff-proof.thegemshop.com",
+    "worker": "rhino-policy2-staff-proof",
+    "access": "Rhino Policy 2.0 Staff Proof",
+    "database": "rhino-policy2-staff-proof-d1",
+    "purpose": "HOSTED_SYNTHETIC",
+    "testers": [
+      "avery",
+      "veronica"
+    ],
+    "condition": "VERIFIED_EXISTING_ALLOWANCES_AND_HOSTNAME",
+    "additionalExpenditureAuthorized": false
+  },
+  "roleChanges": {
+    "avery": {
+      "grants": {
+        "identity-admin": "all",
+        "case": "assigned",
+        "context": "assigned",
+        "note": "assigned",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "restricted": "assigned"
+      }
+    },
+    "veronica": {
+      "grants": {
+        "identity-admin": "all",
+        "case": "all",
+        "context": "all",
+        "assign": "all",
+        "note": "assigned",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "restricted": "assigned"
+      }
+    },
+    "kevin": {
+      "grants": {
+        "case": "assigned",
+        "context": "assigned",
+        "note": "assigned",
+        "restricted": "assigned",
+        "acknowledge": "assigned",
+        "transition": "assigned",
+        "evidence": "assigned",
+        "reopen": "assigned",
+        "safety-disposition": "safety"
+      },
+      "responsibilities": {
+        "case": "work",
+        "context": "work",
+        "restricted": "work",
+        "evidence": "work",
+        "reopen": "review"
+      }
+    }
+  },
+  "reopeningReview": {
+    "requesterGrant": "assign",
+    "requesterScope": "all",
+    "reviewerRole": "kevin",
+    "allowedStates": [
+      "CLOSED",
+      "RESOLVED"
+    ],
+    "maximumSeconds": 86400,
+    "evidenceRequiredForReopening": true
+  },
+  "warrantyDecisionActivation": false,
+  "productionStaffAuthority": false
+}

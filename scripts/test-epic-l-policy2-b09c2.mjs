@@ -1,0 +1,228 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+import { startB09B, submitB09B } from './lib/epic-l-policy2/b09b-local.mjs';
+import { prepareProofAdministrators } from './lib/epic-l-policy2/b09c1-local.mjs';
+import staffing from '../server/epic-l-policy2-staff/responsibilities.js';
+import identity from '../server/epic-l-policy2-staff/synthetic-identity.js';
+import enrollment from '../server/epic-l-policy2-staff/proof-enrollment.js';
+
+const { C1, LOCAL_ISSUER, LOCAL_AUDIENCE, signFixture } = identity;
+const { revision, authorizationRevision, scopedProofDecision } = staffing;
+let runtime;
+let entered;
+let release;
+const tokens = new Map();
+before(async () => {
+  runtime = await startB09B({ responsibilities: true, scopedProof: true, testControl: async () => {
+    entered.resolve();
+    await release.promise;
+    return new Response(null, { status: 204 });
+  } });
+  await prepareProofAdministrators(runtime);
+  for (const id of Object.values(C1)) tokens.set(id, await signFixture(runtime.privateJwk, id));
+});
+after(async () => { await runtime?.close(); });
+
+const stmt = (sql, ...args) => runtime.db.prepare(sql).bind(...args);
+const row = (sql, ...args) => stmt(sql, ...args).first();
+async function api(id, path, body, fault) {
+  const response = await fetch(runtime.url + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Cf-Access-Jwt-Assertion': tokens.get(id),
+      ...(body ? { Origin: runtime.url, 'Content-Type': 'application/json' } : {}),
+      ...(fault ? { 'X-B09B-Fixture': fault } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  return { status: response.status, data: await response.json() };
+}
+function expect(response, status, code) {
+  assert.equal(response.status, status, JSON.stringify(response.data));
+  if (code) assert.equal(response.data.error?.code, code);
+  return response.data;
+}
+async function createCase(category, safety = 'NO') {
+  const submission = await submitB09B(runtime.url, { category, safety });
+  const result = await row('SELECT case_reference FROM private_support_cases WHERE receipt_id = ?', submission.receipt.receiptId);
+  assert.ok(result);
+  return result.case_reference;
+}
+const path = (id) => '/api/cases/' + id;
+const detail = async (actor, id) => expect(await api(actor, path(id)), 200);
+const body = (version, operation, fields) => ({ commandId: randomUUID(), expectedVersion: version, operation, ...fields });
+const command = (actor, id, payload, fault) => api(actor, path(id) + '/commands', payload, fault);
+
+test('Avery handles personally assigned requests and Veronica retains separate comprehensive delegation', async () => {
+  const warranty = await createCase('WARRANTY_DECISION');
+  const unrelated = await createCase('SHIPPING_CLAIM');
+  const veronica = await detail(C1.veronica, warranty);
+  assert.ok(veronica.owners.some(({ id }) => id === C1.avery));
+  assert.equal(veronica.owner, 'Avery · Product Owner');
+  assert.ok(veronica.allowed.includes('assign'));
+  assert.ok(!veronica.allowed.includes('note'));
+  expect(await api(C1.avery, '/api/identities'), 200);
+  expect(await api(C1.avery, path(unrelated)), 404);
+  const own = expect(await api(C1.avery, '/api/cases'), 200).items;
+  assert.deepEqual(own.map(({ id }) => id), [warranty]);
+  const view = await detail(C1.avery, warranty);
+  assert.ok(view.allowed.includes('acknowledge'));
+  assert.ok(view.allowed.includes('evidence'));
+  assert.ok(!view.allowed.includes('assign'));
+  const saved = expect(await command(C1.avery, warranty, body(view.version, 'note', { text: 'Assigned request observation' })), 200);
+  expect(await command(C1.avery, warranty, body(saved.version, 'warranty-decision')), 422, 'INVALID_STAFF_COMMAND');
+  const session = expect(await api(C1.veronica, '/api/session'), 200).actor;
+  assert.equal(session.registry, true);
+  assert.equal(session.scope, 'all');
+  assert.equal(session.offboarding, true);
+  expect(await api(C1.veronica, path(unrelated)), 200);
+});
+
+test('Kevin can review technical and safety cases while unrelated records and evidence remain outside scope', async () => {
+  const tech = await createCase('TECHNICAL_GUIDANCE');
+  const parts = await createCase('PARTS_QUESTION');
+  const safety = await createCase('SHIPPING_CLAIM', 'YES');
+  const techVersion = (await detail(C1.veronica, tech)).version;
+  expect(await command(C1.veronica, tech, body(techVersion, 'assign', { owner: C1.avery, reason: 'Synthetic workload review' })), 200);
+  const mechanical = await detail(C1.kevin, tech);
+  assert.equal(mechanical.owner, 'Avery · Product Owner');
+  assert.equal(mechanical.mayViewEvidence, true);
+  expect(await command(C1.kevin, tech, body(mechanical.version, 'note', { text: 'Outside personal assignment' })), 403);
+  expect(await api(C1.kevin, path(parts)), 404);
+  const safetyCase = await detail(C1.kevin, safety);
+  assert.equal(safetyCase.safetyHold, true);
+  assert.equal(safetyCase.mayViewEvidence, true);
+  const recorded = expect(await command(C1.kevin, safety, body(safetyCase.version, 'evidence', { text: 'Evidence for synthetic safety exercise' })), 200);
+  const evidence = (await detail(C1.kevin, safety)).evidence[0].id;
+  expect(await command(C1.veronica, safety, body(recorded.version, 'safety-disposition', { evidence, reason: 'Outside decision scope' })), 403);
+  expect(await command(C1.kevin, safety, body(recorded.version, 'safety-disposition', { evidence, reason: 'Review while warning is pending' })),
+    422, 'WARNING_DELIVERY_UNRESOLVED');
+  // Synthetic-only representation of an earlier evidenced warning reconciliation.
+  const state = JSON.parse((await row('SELECT record_json FROM private_support_cases WHERE case_reference = ?', safety)).record_json);
+  state.data.unresolvedNotificationIds = [];
+  state.data.safetyInterruption.stopUseWarning.deliveryStatus = 'DELIVERY_CONFIRMED';
+  state.data.safetyInterruption.stopUseWarning.deliveryEvidence = { fixture: true, reference: 'fixture_reconciliation' };
+  state.version++;
+  await stmt('UPDATE private_support_cases SET record_json = ? WHERE case_reference = ?', JSON.stringify(state), safety).run();
+  expect(await command(C1.kevin, safety, body(state.version, 'safety-disposition', { evidence, reason: 'Documented synthetic safety outcome' })), 200);
+  assert.equal((await detail(C1.veronica, safety)).state, 'TRIAGED');
+  const department = await detail(C1.warehouse_second, parts);
+  assert.equal(department.mayViewEvidence, false);
+  expect(await command(C1.warehouse_second, parts, body((await detail(C1.veronica, parts)).version, 'note', { text: 'Department browsing only' })), 403);
+  expect(await api(C1.warehouse_second, path(safety)), 404);
+  expect(await api(C1.warehouse_shared, '/api/cases'), 403);
+});
+
+test('delegation opens one time-limited reopening review and consumes the scope when the case is reopened', async () => {
+  const id = await createCase('MANUFACTURER_REFERRAL');
+  const original = JSON.parse((await row('SELECT record_json FROM private_support_cases WHERE case_reference = ?', id)).record_json);
+  original.state = 'CLOSED';
+  original.version++;
+  await stmt("UPDATE private_support_cases SET state = 'CLOSED', record_json = ? WHERE case_reference = ?", JSON.stringify(original), id).run();
+  expect(await api(C1.kevin, path(id)), 404);
+  assert.ok((await detail(C1.veronica, id)).allowed.includes('request-reopening-review'));
+  const request = body(original.version, 'request-reopening-review', { reason: 'Review case-specific evidence before reopening' });
+  const recorded = expect(await command(C1.veronica, id, request), 200);
+  assert.equal(expect(await command(C1.veronica, id, request), 200).replayed, true);
+  expect(await command(C1.veronica, id, body(recorded.version, 'request-reopening-review', { reason: 'Duplicate review' })), 409, 'REOPENING_REVIEW_PENDING');
+  const active = await row('SELECT reviewer_reference,expires_at - unixepoch() AS ttl FROM staff_active_reopening_reviews WHERE case_reference = ?', id);
+  assert.equal(active.reviewer_reference, C1.kevin);
+  assert.ok(active.ttl > 0 && active.ttl <= 86400);
+  expect(await api(C1.avery, path(id)), 404);
+  expect(await command(C1.kevin, id, body(recorded.version, 'reopen', { reason: 'Missing evidence' })), 422, 'CASE_EVIDENCE_REQUIRED');
+  const saved = expect(await command(C1.kevin, id, body(recorded.version, 'evidence', { text: 'Synthetic reopening evidence' })), 200);
+  const evidence = (await detail(C1.kevin, id)).evidence[0].id;
+  expect(await command(C1.kevin, id, body(saved.version, 'reopen', { reason: 'Review completed', evidence })), 200);
+  assert.equal((await detail(C1.veronica, id)).state, 'TRIAGED');
+  assert.equal(await row('SELECT 1 FROM staff_active_reopening_reviews WHERE case_reference = ?', id), null);
+  expect(await api(C1.kevin, path(id)), 404);
+  const closedAgain = JSON.parse((await row('SELECT record_json FROM private_support_cases WHERE case_reference = ?', id)).record_json);
+  closedAgain.state = 'CLOSED';
+  closedAgain.version++;
+  await stmt("UPDATE private_support_cases SET state = 'CLOSED', record_json = ? WHERE case_reference = ?", JSON.stringify(closedAgain), id).run();
+  expect(await api(C1.kevin, path(id)), 404);
+  expect(await command(C1.veronica, id, body(closedAgain.version, 'request-reopening-review', { reason: 'Separate review after later closure' })), 200);
+});
+
+test('offboarding a case grant stops an in-flight mutation while the Access assertion remains valid', async () => {
+  const id = await createCase('WARRANTY_DECISION');
+  const before = await detail(C1.avery, id);
+  entered = Promise.withResolvers();
+  release = Promise.withResolvers();
+  const saving = command(C1.avery, id, body(before.version, 'note', { text: 'Must not be written' }), 'pause');
+  try {
+    await Promise.race([entered.promise, saving.then((value) => assert.fail(JSON.stringify(value)))]);
+    const binding = await row('SELECT version FROM staff_bindings WHERE staff_ref = ?', C1.avery);
+    expect(await api(C1.veronica, '/api/identities/' + C1.avery + '/actions', {
+      action: 'revoke-grant', expectedVersion: binding.version, operation: 'case', reason: 'Synthetic offboarding rehearsal',
+    }), 200);
+  } finally {
+    release.resolve();
+  }
+  expect(await saving, 403, 'AUTHORIZATION_CHANGED');
+  expect(await api(C1.avery, path(id)), 403, 'STAFF_PERMISSION_DENIED');
+  expect(await api(C1.avery, '/api/identities'), 200);
+  assert.equal((await detail(C1.veronica, id)).version, before.version);
+});
+
+test('hosted-shaped enrollment verifies the proof assertion, restricts reserved sign-ins and commits reciprocal approvals once', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'rhino-staff-proof-test-'));
+  t.after(() => rm(directory, { recursive: true }));
+  const bundle = join(directory, 'worker.mjs');
+  await build({ entryPoints: ['server/epic-l-policy2-staff/worker.mjs'], outfile: bundle, bundle: true,
+    platform: 'node', format: 'esm', banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } });
+  const { createStaffWorker } = await import(pathToFileURL(bundle));
+  const proof = await startB09B({ responsibilities: true, scopedProof: true, seedStaff: false });
+  t.after(() => proof.close());
+  const db = proof.db;
+  await db.prepare("UPDATE staff_workspace_guard SET purpose = 'HOSTED_SYNTHETIC'").run();
+  const key = randomBytes(32).toString('base64url');
+  const addresses = { avery: 'avery-proof@example.invalid', veronica: 'veronica-proof@example.invalid' };
+  for (const role of Object.keys(addresses)) {
+    await db.prepare('INSERT INTO staff_proof_enrollment_slots VALUES (?,?,?,?,unixepoch()+3600)').bind(
+      role, C1[role], enrollment.proofAddressDigest(key, addresses[role]), 'fixture_individual_' + randomUUID()).run();
+  }
+  const worker = createStaffWorker({ proofKeys: async () => Response.json({ keys: [proof.publicJwk] }) });
+  const origin = scopedProofDecision.proof.origin;
+  const flags = { STAFF_DB: db, STAFF_MODE: 'hosted-synthetic-staff-proof', STAFF_ISSUER: LOCAL_ISSUER,
+    STAFF_AUDIENCE: LOCAL_AUDIENCE, STAFF_ORIGIN: origin, STAFF_RESPONSIBILITIES_REVISION: revision,
+    STAFF_AUTHORIZATION_REVISION: authorizationRevision, STAFF_PROOF_ENROLLMENT: 'reserved-testers', STAFF_PROOF_ROSTER_KEY: key };
+  const request = (route, method = 'GET', token, env = flags, host = origin) => worker.fetch(new Request(host + route, {
+    method, headers: { ...(token ? { 'Cf-Access-Jwt-Assertion': token } : {}), ...(method === 'POST' ? { Origin: host } : {}) },
+  }), env);
+  const avery = await signFixture(proof.privateJwk, C1.avery, { email: addresses.avery });
+  const veronica = await signFixture(proof.privateJwk, C1.veronica, { email: addresses.veronica });
+  const outsider = await signFixture(proof.privateJwk, C1.warehouse_shared);
+  const sameSubject = await signFixture(proof.privateJwk, C1.avery, { email: addresses.veronica });
+  const wrongAudience = await signFixture(proof.privateJwk, C1.avery, { aud: ['different-dedicated-audience'], email: addresses.avery });
+  assert.equal((await request('/proof/enrollment')).status, 401);
+  assert.equal((await request('/proof/enrollment', 'GET', wrongAudience)).status, 401);
+  assert.equal((await request('/proof/register', 'POST', outsider)).status, 403);
+  assert.equal((await request('/proof/register', 'POST', avery, { ...flags, STAFF_PROOF_ENROLLMENT: 'disabled' })).status, 404);
+  assert.equal((await request('/proof/enrollment', 'GET', avery, flags, 'https://unapproved.example.invalid')).status, 403);
+  assert.equal((await request('/v1/catalog', 'GET', avery)).status, 403);
+  assert.match(await (await request('/proof/register', 'POST', avery)).text(), /other approved tester to enroll/);
+  assert.equal((await request('/api/cases', 'GET', avery)).status, 403);
+  assert.equal((await request('/proof/approve', 'POST', avery)).status, 403);
+  assert.equal((await request('/proof/register', 'POST', sameSubject)).status, 403);
+  assert.match(await (await request('/proof/register', 'POST', veronica)).text(), /Approve the other tester/);
+  assert.match(await (await request('/proof/approve', 'POST', avery)).text(), /Your approval is recorded/);
+  assert.equal((await db.prepare('SELECT count(*) AS total FROM staff_administrator_approvals').first()).total, 0);
+  const completed = await request('/proof/approve', 'POST', veronica);
+  assert.equal(completed.status, 200);
+  const html = await completed.text();
+  assert.match(html, /Both independent approvals are complete/);
+  assert.doesNotMatch(html, /example\.invalid|staff_syn|eyJ/);
+  assert.match(await (await request('/proof/approve', 'POST', veronica)).text(), /Both independent approvals are complete/);
+  assert.equal((await db.prepare('SELECT count(*) AS total FROM staff_administrator_approvals').first()).total, 2);
+  const shutdown = { ...flags, STAFF_PROOF_ENROLLMENT: 'disabled', STAFF_PROOF_ROSTER_KEY: '' };
+  assert.equal((await request('/proof/enrollment', 'GET', avery, shutdown)).status, 404);
+  const verifiedSession = await (await request('/api/session', 'GET', avery, shutdown)).json();
+  assert.equal(verifiedSession.actor.scope, 'assigned');
+  assert.equal(verifiedSession.actor.registry, true);
+  assert.equal((await request('/api/cases', 'GET', veronica, shutdown)).status, 200);
+});

@@ -24,6 +24,7 @@ const fields = Object.freeze({
   assign: ['owner', 'reason'], note: ['text'], evidence: ['text'], acknowledge: [],
   transition: ['toState', 'evidence'], reopen: ['reason', 'evidence'],
   'safety-interrupt': ['text'], 'safety-disposition': ['reason', 'evidence'],
+  'request-reopening-review': ['reason'],
 });
 const safetyPermissions = {
   SUPPORT_CASE_ASSIGN_OWNER: 'assign', SUPPORT_ACKNOWLEDGE: 'acknowledge', SUPPORT_CASE_TRANSITION: 'transition',
@@ -52,6 +53,7 @@ function caseRecord(row) {
   if (record.state !== row.state || !Number.isSafeInteger(record.version)) throw new Error('Inconsistent case projection');
   // Scope metadata belongs to the indexed routing row, not the durable case JSON.
   Object.defineProperty(record, 'routingDepartment', { value: row.department_key });
+  Object.defineProperty(record, 'responsibilityOperations', { value: JSON.parse(row.responsibility_operations || '[]') });
   return record;
 }
 function machineTitle(variantGid) { return LEGACY_MACHINE_TITLES.get(variantGid) || 'Machine context unavailable'; }
@@ -71,14 +73,19 @@ function cursor(query) {
 function createStaffWorkspace({ store, authorization: auth, clock = () => new Date().toISOString() }) {
   const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
   const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
+  const responsibilityProjection = `, (SELECT json_group_array(z.operation) FROM staff_case_responsibility_access z
+    WHERE z.case_reference = c.case_reference AND z.staff_ref = ?) AS responsibility_operations`;
+  const responsibilityAccess = `EXISTS (SELECT 1 FROM staff_case_responsibility_access z
+    WHERE z.case_reference = c.case_reference AND z.operation = 'case' AND z.staff_ref = ?)`;
   const departmentScope = `NOT (${SAFETY}) AND EXISTS (
     SELECT 1 FROM staff_department_members m WHERE m.department_key = r.department_key AND m.staff_ref = ? AND m.active = 1
   )`;
   async function getCase(actor, reference) {
     auth.requireAllowed(actor, 'case');
     const row = await store.get(`SELECT c.*, json_extract(p.payload_json, '$.summary') AS summary${routingColumns}
+      ${actor.responsibility ? responsibilityProjection : ''}
       FROM private_support_cases c JOIN private_submission_payloads p ON p.receipt_id = c.receipt_id${routingJoin}
-      WHERE c.case_reference = ?`, reference);
+      WHERE c.case_reference = ?`, ...(actor.responsibility ? [actor.id, reference] : [reference]));
     if (!row) missing();
     const record = caseRecord(row);
     if (!auth.can(actor, 'case', record)) missing();
@@ -112,6 +119,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     const conditions = ['c.case_reference > ?'];
     if (actor.scope === 'assigned') {
       if (actor.departments?.length) { conditions.push(`(${ASG} = ? OR (${departmentScope}))`); params.push(actor.id, actor.id); }
+      else if (actor.responsibility) { conditions.push(`(${ASG} = ? OR ${responsibilityAccess})`); params.push(actor.id, actor.id); }
       else { conditions.push(`${ASG} = ?`); params.push(actor.id); }
     }
     if (actor.scope === 'safety') conditions.push(SAFETY);
@@ -136,6 +144,10 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       else conditions.push('0');
     }
     if (query.get('work') === 'awaiting') conditions.push(store.responsibilities ? `(${ASG} IS NULL OR ${UNAVAILABLE})` : `${ASG} IS NULL`);
+    if (query.get('work') === 'responsibility') {
+      if (actor.responsibility) { conditions.push(responsibilityAccess); params.push(actor.id); }
+      else conditions.push('0');
+    }
     if (query.get('safety') === 'true') conditions.push(`(${SAFETY}
       OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED')`);
     if (query.get('attention') === 'true') conditions.push(`(${SAFETY} OR c.state = 'RECOVERY_REQUIRED'
@@ -197,7 +209,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       && from === record.state && to !== 'ACKNOWLEDGED' && !unavailableTargets.has(to)
       && (!stateMachine.transitionGuards.notificationDeliveryFailureBlocks.includes(to) || !summary.notificationPending)
       && (to !== 'RESOLVED' || owner)).map(({ to }) => to);
-    const allowed = Object.keys(fields).filter((operation) => auth.can(actor, operation, record)
+    const allowed = Object.keys(fields).filter((operation) => operation !== 'request-reopening-review' && auth.can(actor, operation, record)
       && (!['reopen', 'safety-disposition'].includes(operation) || (auth.decisionAllowed?.(actor, operation) ?? actor.evidence))
       && (operation !== 'assign' || record.state !== 'CLOSED')
       && (operation !== 'acknowledge' || (record.state === 'SUBMITTED' && !summary.safetyHold))
@@ -205,6 +217,9 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       && (operation !== 'reopen' || (stateMachine.reopening.fromStates.includes(record.state) && !summary.safetyHold))
       && (operation !== 'safety-interrupt' || stateMachine.globalSafetyInterruption.relevantNonterminalStates.includes(record.state))
       && (operation !== 'safety-disposition' || (summary.safetyHold && !summary.notificationPending)));
+    if (store.scopedProof && mayRequestReopening(actor, record)
+      && !await store.get('SELECT 1 FROM staff_active_reopening_reviews WHERE case_reference = ?', reference)
+      && await reopeningReviewer()) allowed.push('request-reopening-review');
     const blocked = [];
     if (summary.safetyHold) blocked.push('SAFETY_HOLD');
     if (summary.notificationPending) blocked.push('NOTIFICATION_PENDING');
@@ -270,6 +285,18 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       AND json_extract(details_json, '$.reference') = ?`, record.data.syntheticFacts.supportIntake.caseReference, input.evidence || '');
     if (!row) invalid('CASE_EVIDENCE_REQUIRED', 'Select a recorded evidence reference for this case.');
     return input.evidence;
+  }
+
+  function mayRequestReopening(actor, record) {
+    return auth.can(actor, 'assign', record) && actor.scope === 'all' && actor.operations?.get('assign')?.scope === 'all'
+      && stateMachine.reopening.fromStates.includes(record.state) && !record.data.safetyHoldActive;
+  }
+
+  async function reopeningReviewer() {
+    const reviewers = await store.all(`SELECT i.staff_ref FROM staff_individual_accounts i
+      JOIN staff_effective_grants g ON i.staff_ref = g.staff_ref
+      WHERE i.role_key = 'kevin' AND g.operation = 'reopen' AND g.decision_evidence IS NOT NULL LIMIT 2`);
+    return reviewers.length === 1 ? reviewers[0].staff_ref : null;
   }
   async function runDomain({ actor, record, commandId, input }) {
     const reference = record.data.syntheticFacts.supportIntake.caseReference;
@@ -343,6 +370,10 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
           eventType: input.operation === 'note' ? 'STAFF_PRIVATE_NOTE' : 'STAFF_EVIDENCE_REFERENCE',
           eventDetails: { text: input.text, ...(input.operation === 'evidence' ? { reference: `evidence_${randomUUID()}` } : {}) } });
         break;
+      case 'request-reopening-review':
+        privateRecords.update({ actor: domainActor, commandId, recordId: record.recordId, expectedVersion: record.version,
+          eventType: 'STAFF_REOPENING_REVIEW_REQUESTED', eventDetails: {} });
+        break;
     }
     return {
       record: privateRecords.requireRecord(record.recordId),
@@ -355,6 +386,9 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       || body.expectedVersion < 1 || typeof body.commandId !== 'string' || !uuid.test(body.commandId)) {
       invalid('INVALID_STAFF_COMMAND', 'Reload the current case and select an authorized action.');
     }
+    const reviewRequest = body.operation === 'request-reopening-review';
+    if (reviewRequest && !store.scopedProof) invalid('INVALID_STAFF_COMMAND', 'Reopening review requests are unavailable here.');
+    const permission = reviewRequest ? 'assign' : body.operation;
     const allowedFields = fields[body.operation];
     if (Object.keys(body).some((key) => !['operation', 'commandId', 'expectedVersion', ...allowedFields].includes(key))) {
       invalid('INVALID_STAFF_COMMAND_FIELDS', 'The action contains unsupported fields.');
@@ -367,7 +401,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     const commandId = `staff_cmd_${body.commandId}`;
     const fingerprint = createHash('sha256').update(stableStringify({ reference, actor: actor?.id || null, input })).digest('hex');
     const { row, record } = await getCase(actor, reference);
-    auth.requireAllowed(actor, input.operation, record);
+    auth.requireAllowed(actor, permission, record);
     const replay = async () => {
       const prior = await store.get('SELECT fingerprint, committed_version FROM staff_commands WHERE command_id = ?', commandId);
       if (prior) {
@@ -379,6 +413,8 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     const original = await replay();
     if (original) return original;
     if (record.version !== input.expectedVersion) throw new StaffError(409, 'RECORD_VERSION_CONFLICT', 'This case changed. Reload it before repeating your decision.');
+    const reviewer = reviewRequest && mayRequestReopening(actor, record) ? await reopeningReviewer() : null;
+    if (reviewRequest && !reviewer) throw new StaffError(403, 'REOPENING_REVIEW_DENIED', 'No eligible reopening review is available.');
     const result = await runDomain({ actor, record, commandId, input });
     const next = result.record;
     if (next.version <= record.version) invalid('STAFF_ACTION_ALREADY_RECORDED', 'This action is already recorded for the case.');
@@ -400,11 +436,14 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       updates.push(['INSERT INTO staff_notification_obligations VALUES (?,?,?,?,?)',
         notification.notificationId, reference, commandId, notification.state, JSON.stringify(notification)]);
     }
+    if (reviewer) updates.push([`INSERT INTO staff_reopening_reviews
+      (command_id,case_reference,requester_reference,reviewer_reference,expires_at)
+      VALUES (?,?,?,?,unixepoch()+86400)`, commandId, reference, actor.id, reviewer]);
     try {
-      auth.requireAllowed(actor, input.operation, record);
+      auth.requireAllowed(actor, permission, record);
       await store.commit({
         command: [commandId, reference, actor.id, fingerprint, record.version, next.version, input.operation, clock()],
-        updates, actor, operation: input.operation, assignee: input.owner || null,
+        updates, actor, operation: permission, assignee: input.owner || null,
       });
     } catch (error) {
       const completed = await replay();

@@ -18,10 +18,11 @@ const BINDING_FIELDS = `SELECT staff_ref AS id,role_label AS label,principal_typ
   version,identity_evidence AS identityEvidence,approval_evidence AS approvalEvidence FROM staff_bindings`;
 const APPROVED_INDIVIDUAL = 'AND EXISTS (SELECT 1 FROM staff_individual_accounts i WHERE i.staff_ref = staff_bindings.staff_ref)';
 
-function inScope(grant, actor, record) {
+function inScope(grant, actor, record, operation) {
   const scope = grant.scope;
   if (!record || scope === 'all') return true;
-  if (scope === 'assigned') return record.data.assignedOwnerReference === actor.id || (grant.departmentRead
+  if (scope === 'assigned') return record.data.assignedOwnerReference === actor.id
+    || (actor.responsibility && record.responsibilityOperations?.includes(operation)) || (grant.departmentRead
     && !record.data.safetyHoldActive && actor.departments.includes(record.routingDepartment));
   return scope === 'safety' && record.data.safetyHoldActive === true;
 }
@@ -64,6 +65,7 @@ function createIdentityRegistry(store, clock = () => new Date().toISOString()) {
       id: rows[0].id, label: rows[0].label, version: rows[0].version, expiresAt: principal.expiresAt,
       scope: operations.get('case')?.scope, operations, departments: memberships.map((row) => row.department_key),
       businessRole: rows[0].role_key,
+      responsibility: !!store.scopedProof && rows[0].role_key === 'kevin',
       offboarding: !store.responsibilities || !!rows[0].may_offboard, evidence: ['reopen', 'safety-disposition']
         .some((operation) => operations.get(operation)?.decision_evidence),
     };
@@ -73,7 +75,7 @@ function createIdentityRegistry(store, clock = () => new Date().toISOString()) {
     if (directory.length > 100) throw new StaffError(503, 'STAFF_DIRECTORY_LIMIT', 'The isolated staff directory limit was reached.');
     const names = new Map(directory.map((row) => [row.id, row]));
     const can = (candidate, operation, record) => candidate === actor && Date.now() < actor.expiresAt * 1000
-      && operations.has(operation) && inScope(operations.get(operation), actor, record);
+      && operations.has(operation) && inScope(operations.get(operation), actor, record, operation);
     const requireAllowed = (candidate, operation, record) => {
       if (!can(candidate, operation, record)) throw new StaffError(403, 'STAFF_PERMISSION_DENIED', 'The current staff grant does not permit this operation.');
     };

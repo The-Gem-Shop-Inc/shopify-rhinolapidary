@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 6,
+      "maxItems": 8,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -83,6 +83,16 @@
             "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-1" },
             "engineeringStatus": { "const": "BUSINESS_DIRECTION_CONFIRMED_PENDING_OPERATIONAL_IDENTITY_VERIFICATION" },
             "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09c1-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-006" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-2" },
+            "engineeringStatus": { "const": "SCOPED_STAFF_COMMANDS_VALIDATED_LOCAL_D1_HOSTED_PREFLIGHT_BLOCKED" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b09c2-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-2" },
+            "engineeringStatus": { "const": "RECIPROCAL_ENROLLMENT_VALIDATED_SYNTHETIC_IDENTITIES_ONLY" },
+            "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09c2-progress.json" }
           } }
         ]
       }

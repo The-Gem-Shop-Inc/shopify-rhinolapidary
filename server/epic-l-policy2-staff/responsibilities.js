@@ -2,6 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const policy = require('../../data/epic-l-policy2-b09c1-staff-responsibilities.json');
+const scopedProofDecision = require('../../data/epic-l-policy2-b09c2-staff-authorization.json');
 const { assignRoutedIntakeCase } = require('../epic-l-policy2-intake/domain-adapter');
 const { StaffError } = require('./authorization');
 
@@ -9,6 +10,11 @@ const individuals = policy.roles.filter(({ principal }) => principal === 'indivi
 const roles = new Map(policy.roles.map((role) => [role.id, role]));
 const scopeLabel = (key) => roles.get(key)?.label || 'Assigned employee';
 const revision = policy.decisionId;
+const authorizationRevision = scopedProofDecision.decisionId;
+
+function roleForProof(role, scopedProof) {
+  return scopedProof ? { ...role, ...scopedProofDecision.roleChanges[role.id] } : role;
+}
 
 function evaluateRouting(key, approvedTargets, owner = null) {
   const route = policy.routes[key];
@@ -63,22 +69,23 @@ function createRoutingIntent(db, clock = () => new Date().toISOString()) {
 
 // This ceremony is called by isolated fixture setup, never by a Worker route.
 // The approved operator controls the scoped database and the pinned assertion verifier.
-async function approveProofAdministrators({ store, verify, approvals, clock = () => new Date().toISOString() }) {
+async function commitProofAdministratorApprovals({ store, approvals, clock = () => new Date().toISOString() }) {
   const invalid = () => new StaffError(403, 'ADMIN_PROOF_APPROVAL_INVALID', 'Two independent verified approvals are required.');
   if (!store.responsibilities || !Array.isArray(approvals) || approvals.length !== 2
     || new Set(approvals.map(({ target }) => target)).size !== 2
     || new Set(approvals.map(({ evidence }) => evidence)).size !== 2) throw invalid();
   const writes = [];
   const activations = [];
-  for (const { assertion, target, evidence } of approvals) {
+  for (const { principal, target, evidence, actorVersion, targetVersion } of approvals) {
     if (!/^approval_[A-Za-z0-9_-]{12,100}$/.test(evidence || '')) throw invalid();
-    const principal = await verify(assertion);
-    if (principal.type !== 'human') throw invalid();
+    if (principal?.type !== 'human') throw invalid();
     const actor = await store.get('SELECT b.staff_ref,b.version FROM staff_bindings b JOIN staff_individual_accounts i ON i.staff_ref = b.staff_ref'
       + ' WHERE b.issuer = ? AND b.subject = ?', principal.issuer, principal.subject);
     const recipient = await store.get('SELECT b.version,i.role_key FROM staff_bindings b JOIN staff_individual_accounts i ON i.staff_ref = b.staff_ref'
       + ' WHERE b.staff_ref = ?', target);
     if (!actor || !recipient || actor.staff_ref === target || !approvals.some((item) => item.target === actor.staff_ref)) throw invalid();
+    if ((actorVersion !== undefined && actor.version !== actorVersion)
+      || (targetVersion !== undefined && recipient.version !== targetVersion)) throw invalid();
     writes.push(['INSERT INTO staff_administrator_approvals VALUES (?,?,?,?,?,?,?,?)',
       target, recipient.role_key, actor.staff_ref, recipient.version, actor.version, evidence, principal.expiresAt, clock()]);
     activations.push(
@@ -92,4 +99,14 @@ async function approveProofAdministrators({ store, verify, approvals, clock = ()
   await store.batch([...writes, ...activations]);
 }
 
-module.exports = { policy, revision, individuals, scopeLabel, evaluateRouting, createRoutingIntent, approveProofAdministrators };
+async function approveProofAdministrators({ store, verify, approvals, clock }) {
+  const verified = Array.isArray(approvals) ? await Promise.all(approvals.map(async (item) => ({
+    ...item, principal: await verify(item.assertion),
+  }))) : null;
+  return commitProofAdministratorApprovals({ store, approvals: verified, clock });
+}
+
+module.exports = {
+  policy, revision, scopedProofDecision, authorizationRevision, roleForProof, individuals, scopeLabel,
+  evaluateRouting, createRoutingIntent, approveProofAdministrators, commitProofAdministratorApprovals,
+};

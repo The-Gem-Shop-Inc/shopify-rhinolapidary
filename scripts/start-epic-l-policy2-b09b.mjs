@@ -5,6 +5,7 @@ import { prepareProofAdministrators } from './lib/epic-l-policy2/b09c1-local.mjs
 
 const args = process.argv.slice(2);
 const responsibilities = args.includes('--responsibilities');
+const scopedProof = args.includes('--scoped-proof');
 if (!args.includes('--synthetic') || process.env.NODE_ENV === 'production') throw new Error('Use --synthetic in local development.');
 const option = (flag, fallback) => {
   if (!args.includes(flag)) return fallback;
@@ -12,11 +13,11 @@ const option = (flag, fallback) => {
   if (!value || value.startsWith('--')) throw new Error(`A value is required for ${flag}.`);
   return value;
 };
-const port = Number(option('--port', responsibilities ? '4187' : '4185'));
+const port = Number(option('--port', scopedProof ? '4189' : responsibilities ? '4187' : '4185'));
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid loopback port.');
-const workspace = responsibilities ? 'Policy2StaffB09C1' : 'Policy2StaffB09B';
+const workspace = scopedProof ? 'Policy2StaffB09C2' : responsibilities ? 'Policy2StaffB09C1' : 'Policy2StaffB09B';
 const directory = option('--data-dir', path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'RhinoLapidary', workspace));
-const runtime = await startB09B({ port, directory, responsibilities, demo: true });
+const runtime = await startB09B({ port, directory, responsibilities, scopedProof, demo: true });
 try {
   if (responsibilities) {
     await prepareProofAdministrators(runtime);
@@ -35,7 +36,7 @@ try {
   } else {
     await seedDemo(runtime);
   }
-  console.log(`${responsibilities ? 'B09C-1' : 'B09B'} local D1 staff workspace at ${runtime.url}`);
+  console.log(`${scopedProof ? 'B09C-2' : responsibilities ? 'B09C-1' : 'B09B'} local D1 staff workspace at ${runtime.url}`);
 } catch (error) {
   await runtime.close();
   throw error;

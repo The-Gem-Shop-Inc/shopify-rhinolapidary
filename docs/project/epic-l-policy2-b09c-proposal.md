@@ -1,5 +1,7 @@
 # Proposed isolated B09C hosted staff proof
 
+The B09C-2 authorization supersedes the hostname, tester roster, and permission assumptions in this B09C-1 proposal. The revised candidate is `rhino-staff-proof.thegemshop.com`, subject to its outstanding preflight. [B09C-2 implementation and preflight](implementation-records/epic-l-policy2-b09c2.md)
+
 B09C-1 prepares the candidate and tests the responsibilities model locally. A separate approval is required for the following resources on Cloudflare account 5730081da21c60a5171a41dc792371cd.
 
 | Resource | Proposed name or boundary |

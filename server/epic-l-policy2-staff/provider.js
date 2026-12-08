@@ -6,7 +6,7 @@ const { StaffError } = require('./authorization');
 const STABLE_SUBJECT = /^[A-Za-z0-9][A-Za-z0-9.:_@-]{0,191}$/;
 const ACCESS_ISSUER = /^https:\/\/[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/;
 
-function createStaffProvider({ issuer, audience, fetchKeys = fetch, clock = () => Math.floor(Date.now() / 1000) }) {
+function createStaffProvider({ issuer, audience, fetchKeys = fetch, clock = () => Math.floor(Date.now() / 1000), includeEmail = false }) {
   if (!ACCESS_ISSUER.test(issuer || '') || typeof audience !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(audience)) {
     throw new StaffError(503, 'STAFF_PROVIDER_UNCONFIGURED', 'A dedicated Access issuer and audience are required.');
   }
@@ -29,7 +29,8 @@ function createStaffProvider({ issuer, audience, fetchKeys = fetch, clock = () =
     const subject = service ? claims.common_name : claims.sub;
     if (typeof subject !== 'string' || !STABLE_SUBJECT.test(subject)) throw denied();
     if (!service && (typeof claims.email !== 'string' || !claims.email.includes('@'))) throw denied();
-    return Object.freeze({ issuer, subject, type: service ? 'service' : 'human', expiresAt: claims.exp });
+    return Object.freeze({ issuer, subject, type: service ? 'service' : 'human', expiresAt: claims.exp,
+      ...(includeEmail && !service ? { email: claims.email.trim().toLowerCase() } : {}) });
   };
 }
 

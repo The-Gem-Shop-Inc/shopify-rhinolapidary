@@ -22,6 +22,7 @@ const migrations = [
 ];
 const fixtureDbId = 'b09b0000-0000-4000-8000-000000000005';
 const responsibilityMigration = 'epic-l-policy2-staff/0006_staff_responsibilities.sql';
+const scopedProofMigration = 'epic-l-policy2-staff/0007_scoped_proof_authorization.sql';
 const contentTypes = { '/': 'text/html', '/styles.css': 'text/css', '/workspace.js': 'text/javascript', '/presentation.js': 'text/javascript' };
 
 async function receiptKey(directory) {
@@ -33,9 +34,10 @@ async function receiptKey(directory) {
   return readFile(filename, 'utf8');
 }
 
-async function migrate(db, responsibilities) {
+async function migrate(db, responsibilities, scopedProof) {
   await db.prepare('CREATE TABLE IF NOT EXISTS b09b_local_migrations (name TEXT PRIMARY KEY)').run();
-  for (const file of responsibilities ? [...migrations, responsibilityMigration] : migrations) {
+  const selected = [...migrations, ...(responsibilities ? [responsibilityMigration] : []), ...(scopedProof ? [scopedProofMigration] : [])];
+  for (const file of selected) {
     if (await db.prepare('SELECT name FROM b09b_local_migrations WHERE name = ?').bind(file).first()) continue;
     const source = await readFile(path.join(root, 'migrations', file), 'utf8');
     await db.batch([
@@ -73,12 +75,15 @@ async function initializeBindings(db) {
   await db.batch(writes);
 }
 
-export async function startB09B({ port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, demo = false } = {}) {
+export async function startB09B({
+  port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
+} = {}) {
+  if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
   if (directory) {
-    const marker = path.join(directory, responsibilities ? '.b09c1-local' : '.b09b-local');
+    const marker = path.join(directory, scopedProof ? '.b09c2-local' : responsibilities ? '.b09c1-local' : '.b09b-local');
     if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
-    await writeFile(marker, responsibilities ? 'rhino-policy2-b09c1-local\n' : 'rhino-policy2-b09b-local\n');
+    await writeFile(marker, 'rhino-policy2-' + (scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b') + '-local\n');
   }
   const keys = await crypto.subtle.generateKey({
     ...ALGORITHM, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]),
@@ -109,6 +114,7 @@ export async function startB09B({ port = 0, directory, testControl, mode = LOCAL
       STAFF_MODE: mode, LOCAL_FIXTURE_KEY: JSON.stringify(privateJwk),
       LOCAL_PUBLIC_JWK: JSON.stringify(publicJwk), LOCAL_RECEIPT_KEY: await receiptKey(directory),
       ...(responsibilities ? { STAFF_RESPONSIBILITIES_REVISION: staffing.revision } : {}),
+      ...(scopedProof ? { STAFF_AUTHORIZATION_REVISION: staffing.authorizationRevision } : {}),
       ...(responsibilities && demo ? { LOCAL_C1_DEMO: 'true' } : {}),
     },
   });
@@ -116,8 +122,8 @@ export async function startB09B({ port = 0, directory, testControl, mode = LOCAL
   const runtime = new Miniflare(options);
   try {
     const [url, db] = await Promise.all([runtime.ready, runtime.getD1Database('STAFF_DB')]);
-    await migrate(db, responsibilities);
-    if (responsibilities) await initializeC1(db);
+    await migrate(db, responsibilities, scopedProof);
+    if (responsibilities) await initializeC1(db, scopedProof, seedStaff);
     else await initializeBindings(db);
     return { url: url.origin, db, privateJwk, publicJwk, close: () => runtime.dispose() };
   } catch (error) {

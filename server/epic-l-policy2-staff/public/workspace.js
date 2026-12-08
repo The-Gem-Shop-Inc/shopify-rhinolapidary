@@ -105,7 +105,8 @@ function session(profile) {
   listRequest++;
   detailRequest++;
   area = Object.entries(permissions()).find(([, allowed]) => allowed)?.[0];
-  if (area === 'cases' && actor.scope === 'assigned') view().work = actor.departments?.length ? 'department' : 'mine';
+  if (area === 'cases' && actor.scope === 'assigned') view().work = actor.responsibilityWork ? 'responsibility'
+    : actor.departments?.length ? 'department' : 'mine';
   if (area === 'cases' && actor.scope === 'safety') view().work = 'safety';
   if (area === 'identities') view().work = 'PENDING';
   $('#sections').hidden = !area;
@@ -125,6 +126,8 @@ function workViews() {
   if (area === 'identities') return [['', 'All employees'], ['PENDING', 'Awaiting approval'], ['ACTIVE', 'Active access'], ['REVOKED', 'Access removed']];
   if (area !== 'cases') return [];
   if (actor.scope === 'safety') return [['safety', 'Safety reviews']];
+  if (actor.responsibilityWork) return [['responsibility', 'Technical and review requests'], ['mine', 'My assigned requests'],
+    ['safety', 'Safety reviews']];
   if (actor.departments?.length) return [['department', 'Department requests'], ['mine', 'My assigned requests'],
     ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
   if (actor.responsibilities && actor.scope === 'all') return [['', 'All requests'], ['mine', 'My assigned requests'],
@@ -227,7 +230,7 @@ function activeListQuery() {
   else if (!$('#assignee-filter').hidden && fields.get('assignment')) query.set('assignment', fields.get('assignment'));
   if (current.work === 'attention') query.set('attention', 'true');
   if (current.work === 'safety') query.set('safety', 'true');
-  if (['department', 'awaiting'].includes(current.work)) query.set('work', current.work);
+  if (['department', 'awaiting', 'responsibility'].includes(current.work)) query.set('work', current.work);
   return query;
 }
 async function loadList() {
@@ -355,6 +358,7 @@ function caseActions(record) {
         evidence: [{ name: 'text', label: 'Evidence description' }],
         reopen: [{ name: 'reason', label: 'Reason to reopen' }, evidenceField(record)],
         'safety-disposition': [{ name: 'reason', label: 'Review outcome and reason' }, evidenceField(record)],
+        'request-reopening-review': [{ name: 'reason', label: 'Reason for reopening review' }],
         'safety-interrupt': [{ name: 'text', label: 'Safety concern' }],
       };
       if (operation === 'assign' && !record.owners.length) continue;
@@ -450,6 +454,7 @@ function editor(record, draft, updated) {
   const confirmations = {
     RESOLVED: 'Confirm resolution', CLOSED: 'Confirm closure', reopen: 'Confirm reopening',
     'safety-disposition': 'Confirm safety review outcome', 'safety-interrupt': 'Confirm safety hold',
+    'request-reopening-review': 'Confirm review request',
     approve: 'Confirm employee access', 'revoke-grant': 'Confirm permission removal', 'revoke-binding': 'Confirm workspace access removal',
   };
   const finish = el('button', draft.saving ? 'Saving…' : draft.uncertain === 'command' ? 'Retry same save'

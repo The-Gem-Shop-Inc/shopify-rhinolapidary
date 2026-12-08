@@ -7,6 +7,7 @@ import persistence from './d1-administration.js';
 import services from './workspace.js';
 import localIdentity from './synthetic-identity.js';
 import staffing from './responsibilities.js';
+import proofEnrollment from './proof-enrollment.js';
 
 const { StaffError } = authentication;
 const { createStaffProvider } = provider;
@@ -14,7 +15,9 @@ const { createIdentityRegistry } = registry;
 const { createD1StaffStore } = persistence;
 const { createStaffWorkspace, states, categories } = services;
 const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, responsibilityFixtures, signFixture } = localIdentity;
-const { revision, createRoutingIntent, scopeLabel } = staffing;
+const { revision, authorizationRevision, scopedProofDecision, createRoutingIntent, scopeLabel } = staffing;
+const { createProofEnrollment, renderEnrollment } = proofEnrollment;
+const proofRoutes = new Map([['/proof/enrollment', 'status'], ['/proof/register', 'register'], ['/proof/approve', 'approve']]);
 const localCookie = 'b09b_staff_fixture';
 const assets = new Set(['/', '/workspace.js', '/presentation.js', '/styles.css']);
 const intakeRoutes = /^\/v1\/(catalog|intake\/(registration|support)|receipts\/rcpt_[a-zA-Z0-9_-]{8,80})$/;
@@ -41,7 +44,7 @@ function session(auth) {
     id: actor.id, label: actor.label, scope: actor.scope, cases: auth.can(actor, 'case'), registry: auth.can(actor, 'identity-admin'),
     registration: auth.can(actor, 'registration'), recovery: auth.can(actor, 'recovery'),
     ...(actor.departments?.length ? { departments: actor.departments.map(scopeLabel) } : {}),
-    offboarding: actor.offboarding, responsibilities: !!actor.businessRole,
+    offboarding: actor.offboarding, responsibilities: !!actor.businessRole, responsibilityWork: actor.responsibility,
   };
 }
 async function readBody(request) {
@@ -63,7 +66,8 @@ function routeAccess(request, url, env) {
   const local = env.STAFF_MODE === LOCAL_MODE && url.protocol === 'http:' && url.hostname === '127.0.0.1'
     && env.LOCAL_FIXTURE_KEY && env.LOCAL_PUBLIC_JWK && env.LOCAL_RECEIPT_KEY;
   const hosted = env.STAFF_MODE === 'hosted-synthetic-staff-proof' && url.protocol === 'https:'
-    && url.origin === env.STAFF_ORIGIN && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
+    && url.origin === env.STAFF_ORIGIN && url.origin === scopedProofDecision.proof.origin
+    && !env.LOCAL_FIXTURE_KEY && !env.LOCAL_PUBLIC_JWK;
   if (!local && !hosted) throw new StaffError(403, 'STAFF_WORKSPACE_DISABLED', 'This staff workspace is inactive.');
   const origin = request.headers.get('Origin');
   if ((origin && origin !== url.origin) || (request.method === 'POST' && origin !== url.origin)
@@ -71,25 +75,29 @@ function routeAccess(request, url, env) {
   return !!local;
 }
 
-export function createStaffWorker({ executeCaseBatch } = {}) {
+export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
   return {
     async fetch(request, env) {
       try {
         const url = new URL(request.url);
         const local = routeAccess(request, url, env);
         const responsibilities = env.STAFF_RESPONSIBILITIES_REVISION === revision;
+        const scopedProof = responsibilities && env.STAFF_AUTHORIZATION_REVISION === authorizationRevision;
         const store = createD1StaffStore(env.STAFF_DB,
-          executeCaseBatch ? (statements) => executeCaseBatch(env, request, statements) : undefined, responsibilities);
+          executeCaseBatch ? (statements) => executeCaseBatch(env, request, statements) : undefined, responsibilities, scopedProof);
         const guard = await store.get('SELECT * FROM staff_workspace_guard WHERE singleton = 1');
+        const scopedMismatch = (env.STAFF_AUTHORIZATION_REVISION || guard?.authorization_revision || !local)
+          && (!scopedProof || guard?.authorization_revision !== authorizationRevision);
         if (local && url.pathname === '/health' && request.method === 'GET') {
-          const ready = guard?.purpose === 'LOCAL_SYNTHETIC' && (!responsibilities || guard.policy_revision === revision)
+          const ready = guard?.purpose === 'LOCAL_SYNTHETIC' && !scopedMismatch && (!responsibilities || guard.policy_revision === revision)
             && (env.LOCAL_C1_DEMO !== 'true'
               || !!await store.get("SELECT name FROM b09b_local_migrations WHERE name = 'c1-demonstration-ready'"));
           return json({ mode: LOCAL_MODE, responsibilities, ready }, ready ? 200 : 503);
         }
         if (guard?.purpose !== (local ? 'LOCAL_SYNTHETIC' : 'HOSTED_SYNTHETIC')) throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff database is outside the approved proof scope.');
-        if ((env.STAFF_RESPONSIBILITIES_REVISION || guard.policy_revision || !local)
-          && (!responsibilities || guard.policy_revision !== revision)) {
+        const responsibilityMismatch = (env.STAFF_RESPONSIBILITIES_REVISION || guard.policy_revision || !local)
+          && (!responsibilities || guard.policy_revision !== revision);
+        if (responsibilityMismatch || scopedMismatch) {
           throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff responsibilities policy is outside the approved proof scope.');
         }
         if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities));
@@ -98,11 +106,22 @@ export function createStaffWorker({ executeCaseBatch } = {}) {
           fetchKeys: async () => Response.json({ keys: [JSON.parse(env.LOCAL_PUBLIC_JWK)] }),
         } : {
           issuer: env.STAFF_ISSUER, audience: env.STAFF_AUDIENCE,
-          fetchKeys: (url, options) => fetch(url, { ...options, redirect: 'error' }),
+          includeEmail: env.STAFF_PROOF_ENROLLMENT === 'reserved-testers',
+          fetchKeys: proofKeys || ((url, options) => fetch(url, { ...options, redirect: 'error' })),
         });
         const identities = createIdentityRegistry(store);
         const token = tokenFrom(request, local);
         const { pathname } = url;
+        const enrollmentAction = proofRoutes.get(pathname);
+        if (enrollmentAction) {
+          if (local || !scopedProof || env.STAFF_PROOF_ENROLLMENT !== 'reserved-testers'
+            || request.method !== (enrollmentAction === 'status' ? 'GET' : 'POST')) {
+            throw new StaffError(404, 'STAFF_ROUTE_NOT_FOUND', 'This staff route does not exist.');
+          }
+          const proof = createProofEnrollment({ store, registry: identities, key: env.STAFF_PROOF_ROSTER_KEY });
+          const stage = await proof[enrollmentAction](await verify(token));
+          return new Response(renderEnrollment(stage), { headers: { ...baseHeaders, 'Content-Type': 'text/html; charset=utf-8' } });
+        }
         const choices = local ? (responsibilities ? responsibilityFixtures.filter((item) => !item.notificationOnly && !item.external) : fixtures)
           .map(({ id, label }) => ({ id, label })) : [];
         if (request.method === 'GET' && assets.has(pathname)) {
