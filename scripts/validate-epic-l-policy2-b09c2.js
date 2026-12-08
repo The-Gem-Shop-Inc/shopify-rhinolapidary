@@ -143,7 +143,10 @@ assert.equal(diagnosis.assertionHeaderPresent, true);
 assert.equal(diagnosis.accessCookiePresent, true);
 assert.equal(diagnosis.rootCause, 'REDIRECT_ERROR_UNSUPPORTED_AT_PINNED_COMPATIBILITY_DATE');
 assert.equal(diagnosis.correction, 'MANUAL_REDIRECT_HANDLING_REJECTING_NON_2XX_KEY_RESPONSES');
-assert.equal(continuation.externalInfrastructureMutations, 10);
+assert.equal(diagnosis.correctedDeployment.localPinnedRuntimeKeyFetchHttpStatus, 200);
+assert.equal(diagnosis.correctedDeployment.anonymousPathsVerified, 6);
+for (const id of ['deploymentId', 'versionId']) assert.match(diagnosis.correctedDeployment[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+assert.equal(continuation.externalInfrastructureMutations, 11);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 
