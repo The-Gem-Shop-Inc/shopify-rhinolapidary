@@ -83,7 +83,7 @@ assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdom
 assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
 assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
 assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
-assert.equal(continuation.hostedStatus, 'AWAITING_BROWSER_ORIGIN_PROOF_ACCEPTANCE');
+assert.equal(continuation.hostedStatus, 'SINGLE_IDENTITY_VERIFIED_REVOKED_BROWSER_CHECK_PENDING');
 assert.equal(continuation.dashboardConfirmation.workersPaidActive, true);
 assert.ok(continuation.dashboardConfirmation.availableAccessSeats >= approvedHost.testers.length);
 const checkpoint = continuation.deploymentCheckpoint;
@@ -155,7 +155,17 @@ assert.equal(originFix.temporaryDiagnosticsEnabled, false);
 assert.equal(originFix.reservationExtended, false);
 assert.equal(originFix.anonymousPathsVerified, 6);
 for (const id of ['deploymentId', 'versionId']) assert.match(originFix[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
-assert.equal(continuation.externalInfrastructureMutations, 12);
+const accepted = continuation.singleIdentityAcceptance;
+assert.equal(accepted.browserReportedCase, single.approvedCaseReference);
+assert.equal(accepted.browserReportedCaseStatus, 'SUBMITTED');
+assert.equal(accepted.versionId, originFix.versionId);
+assert.equal(accepted.deploymentId, originFix.deploymentId);
+assert.equal(accepted.approvedReservationMatched, true);
+for (const field of ['verifiedHumanBindings', 'matchingIdentityVerificationEvents', 'proofRevocationEvents']) assert.equal(accepted[field], 1);
+for (const field of ['staffRoles', 'staffGrants', 'administratorApprovals', 'staffCommands']) assert.equal(accepted[field], 0);
+assert.ok(Date.parse(accepted.verifiedAtUtc) < Date.parse(accepted.proofRevokedAtUtc));
+assert.equal(accepted.durableBindingState, 'REVOKED');
+assert.equal(continuation.externalInfrastructureMutations, 13);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 

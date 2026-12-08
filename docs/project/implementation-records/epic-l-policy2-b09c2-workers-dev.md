@@ -30,6 +30,14 @@ The exact HTTPS single-identity enrollment route now accepts top-level cross-sit
 
 Deployment `fb16ae24-f324-4d14-9673-8e3c134e897e` serves version `2a1147ec-c09b-495a-910a-204d80445fbf`. Verified preview URLs remain disabled, all six anonymous paths redirect to the same Access audience, and the temporary diagnostics setting has been removed. The original approval deadline is unchanged. Six integration tests and the browser regression passed. The real proof binding and revocation evidence are pending.
 
+## Hosted single-identity acceptance
+
+On December 8, 2026, the Product Owner's authenticated browser showed `case_99aBhWSnUTpU53Ix4xmXJw` with status `SUBMITTED` on the expected deployment. Hosted D1 confirmed one individually verified human binding matching the operator-approved reservation, one identity-verification event at 20:21:42.440 UTC, and zero staff roles, grants, administrator approvals, or staff commands. The proof exposed only the permitted case reference and status. The signed-fixture regression separately verified denial of other case, identity, and mutation endpoints.
+
+I revoked the approval at 20:22:34.457 UTC. The same transaction appended one revocation record and set the verified binding to `REVOKED` at version 3. The synthetic case remained `SUBMITTED`. The Product Owner was asked to refresh in the same Access session to observe the denial before disabling the proof mode.
+
+For the tested Worker version, a bounded Workers Analytics window beginning at 20:21 UTC showed two HTTP 200 invocations with a median CPU time of 5.242 ms, maximum CPU time of 6.642 ms, median Worker wall time of 348.835 ms, maximum Worker wall time of 471.250 ms, and two total fetch subrequests. This records the small proof sample. Revocation used 12 D1 rows read and three rows written. The proof database occupied 520,192 bytes. [Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
+
 ## Protected deployment before the single-identity exercise
 
 The Product Owner explicitly approved existing Cloudflare account membership as the Access sign-in rule for this proof Worker and reported replacing the email-domain rule. The override applies to the edge only. Enrollment is still reserved for Avery and Veronica. A valid Access assertion requires an approved application binding and case grants for any staff operation. Account membership and account-wide Access settings stayed unchanged. Independent MFA remains required and unverified. [Cloudflare Worker Access policy options](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/independent-mfa/)
