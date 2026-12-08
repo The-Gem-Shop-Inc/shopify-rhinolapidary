@@ -38,7 +38,7 @@
     "baseline": "1eac3c720610d8b195273a936e92222806bf21ca",
     "decision": "data/epic-l-policy2-b09c2-hosted-origin-approval.json",
     "implementationRecord": "docs/project/implementation-records/epic-l-policy2-b09c2-workers-dev.md",
-    "hostedStatus": "BLOCKED_CAPACITY_CONFIRMATION",
+    "hostedStatus": "BLOCKED_ACCESS_CONFIGURATION",
     "preflight": {
       "accountSubdomain": "mayhemmojomeister",
       "hostAvailability": "VERIFIED_UNUSED",
@@ -66,7 +66,38 @@
         "d1RowsWritten": 2829
       }
     },
-    "externalInfrastructureMutations": 0,
+    "dashboardConfirmation": {
+      "source": "Product Owner dashboard confirmation",
+      "workersPaidActive": true,
+      "availableAccessSeats": 49,
+      "standardRequestsUsed": "1.57k",
+      "standardRequestsIncluded": "10M",
+      "workerCpuMillisecondsUsed": "5.3k",
+      "workerCpuMillisecondsIncluded": "30M",
+      "d1RowsWrittenUsed": "724",
+      "d1RowsWrittenIncluded": "50M",
+      "d1RowsReadUsed": "11.66k",
+      "d1RowsReadIncluded": "25B"
+    },
+    "deploymentCheckpoint": {
+      "repositoryRevision": "069fdbb31d57382ec9828af24da7063165257be7",
+      "workerId": "f7f1e3a383f84f4bb7c32ccc8213c564",
+      "deploymentId": "516a707e-375e-42c3-993f-dd7d21d2e39e",
+      "versionId": "fe9dbea5-3336-424c-ab04-e19c168c04be",
+      "mode": "inactive",
+      "workersDevEnabled": false,
+      "previewUrlsEnabled": false,
+      "cpuLimitMilliseconds": 100,
+      "subrequestLimit": 50,
+      "publicPathStatuses": { "/": 404, "/proof/enrollment": 404, "/api/session": 404, "/workspace.js": 404 },
+      "accessCreationHttpStatus": 403,
+      "accessCreationCloudflareCode": 1010,
+      "verifiedAccessApplication": false,
+      "proofD1Provisioned": false,
+      "enrollmentEnabled": false,
+      "localSeedImport": { "receipts": 5, "supportCases": 4, "registrations": 2, "routingIntents": 4, "staffBindings": 0 }
+    },
+    "externalInfrastructureMutations": 1,
     "hostedTesterBindings": 0
   },
   "r3": { "R3-006": "BLOCKED", "R3-007": "BLOCKED_EXTERNAL" },

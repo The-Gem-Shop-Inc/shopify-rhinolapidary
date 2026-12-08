@@ -2,6 +2,16 @@
 
 The Product Owner approved `https://rhino-policy2-staff-proof.mayhemmojomeister.workers.dev` for the isolated synthetic proof. The approval supersedes the custom hostname and permits this single `workers.dev` route. The prior authorization, migration 0007, staff permissions, two-tester enrollment procedure, and seed generator remain the basis of the proof. [Successor origin approval](../../../data/epic-l-policy2-b09c2-hosted-origin-approval.json) · [Original authorization and tester checklists](epic-l-policy2-b09c2.md)
 
+## Capacity confirmed and inactive Worker deployed
+
+The Product Owner confirmed active Workers Paid, 49 available Zero Trust seats, 1.57k of 10M Standard Worker requests, 5.3k of 30M CPU milliseconds, 724 of 50M D1 rows written, and 11.66k of 25B rows read. These dashboard readings clear the capacity gate. The earlier API measurements below have their own measurement windows.
+
+The inactive deployment uses repository revision `069fdbb31d57382ec9828af24da7063165257be7`. Worker `rhino-policy2-staff-proof` has ID `f7f1e3a383f84f4bb7c32ccc8213c564`, deployment `516a707e-375e-42c3-993f-dd7d21d2e39e`, and version `fe9dbea5-3336-424c-ab04-e19c168c04be` at 100%. The 100 ms CPU and 50 subrequest limits are live. `workers.dev` and previews are disabled. The workspace, enrollment, staff API, and JavaScript paths returned HTTP 404. No D1 binding or enrollment exists.
+
+Cloudflare rejected the dedicated Access application create request with HTTP 403, code `1010`. The dashboard opened a human verification challenge. An existing Access administrator can complete rollout step 2 in their ordinary Cloudflare dashboard using the two approved individual sign-ins and the organization’s existing independent MFA configuration. Keep both route and previews disabled until the dedicated policy can be verified. Enter the roster only in Cloudflare. [Worker Access configuration](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/independent-mfa/)
+
+The inactive Worker is the only infrastructure change. B08 and quotation deployment identities remain as recorded below. A fresh local import of the prepared seed into migrations 0001–0007 produced five receipts, four support cases, two registrations, four routing intents and zero staff bindings. Hosted D1, Access policy, enrollment, end-to-end proof measurements, and the tester session are pending. There were zero production activations or new subscriptions.
+
 ## Read-only results
 
 | Check | Result |
@@ -15,12 +25,12 @@ The Product Owner approved `https://rhino-policy2-staff-proof.mayhemmojomeister.
 
 The Analytics totals describe shared account consumption. Hosted proof measurements and billing confirmation are pending. The proof envelope remains 10,000 monthly requests, 1 million CPU milliseconds, 10 million D1 reads, 100,000 D1 writes, 0.1 GB, one database and two seats. The projected incremental cost is US$0 within existing included capacity. [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) · [D1 billing](https://developers.cloudflare.com/d1/observability/billing/) · [Access seats](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/)
 
-### Remaining dashboard evidence
+### Dashboard checks used for capacity confirmation
 
 - **Billing → Subscriptions and Billable Usage.** Confirm the current Workers Paid entitlement and that the proof envelope fits the remaining included Workers and D1 usage in the current billing cycle.
 - **Zero Trust → Overview → Seats.** Confirm Avery and Veronica fit within the existing included seat capacity. Use an existing Access administrator for the dedicated application if writes are unavailable through the existing Wrangler session. [Cloudflare One seat management](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/)
 
-## Rollout after capacity is confirmed
+## Rollout sequence
 
 1. Create `rhino-policy2-staff-proof` with the top-level `wrangler.b09c2.jsonc` configuration, explicitly selecting `--env=""`. It has no D1 binding, `STAFF_MODE=inactive`, `workers.dev` disabled, and preview URLs disabled. Keep the 100 ms CPU and 50 subrequest ceilings and observability disabled.
 2. Use **Workers & Pages → rhino-policy2-staff-proof → Access → Protect this Worker behind Access → All traffic**. Use the dedicated `Rhino Policy 2.0 Staff Proof` application, its own audience, an Allow rule for the two approved individual accounts, and independent MFA. An exact-hostname self-hosted Access application is the fallback if the individual Worker application does not supply the JWT boundary the Worker verifies. Verify the expected header, issuer, and audience. [Worker Access configuration](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
@@ -33,4 +43,4 @@ Wrong hostnames, the retired custom hostname, a preview hostname, HTTP, mismatch
 
 The established Policy 2.0 gates, the B09C-2 integration and browser checks, both Wrangler dry runs, register validation, scoped credential and diff checks, and Theme Check passed. The B08B-2 browser startup timed out in the parallel run and passed on the isolated rerun. The independent admin report retains its staged entry and its two preexisting whitespace findings.
 
-If a material failure occurs, retain Access protection and disable the route or application. Preserve the proof database and its audit history. No hosted resource was provisioned, no enrollment was enabled, and no expenditure or production activation occurred. R3-006 remains operationally blocked, R3-007 remains externally blocked, and all eight readiness blockers remain active.
+If a material failure occurs, retain Access protection and disable the route or application. Preserve the proof database and its audit history. R3-006 remains operationally blocked, R3-007 remains externally blocked, and all eight readiness blockers remain active.

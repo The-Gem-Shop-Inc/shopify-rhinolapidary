@@ -83,8 +83,22 @@ assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdom
 assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
 assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
 assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
-assert.equal(continuation.hostedStatus, 'BLOCKED_CAPACITY_CONFIRMATION');
-assert.equal(continuation.externalInfrastructureMutations, 0);
+assert.equal(continuation.hostedStatus, 'BLOCKED_ACCESS_CONFIGURATION');
+assert.equal(continuation.dashboardConfirmation.workersPaidActive, true);
+assert.ok(continuation.dashboardConfirmation.availableAccessSeats >= approvedHost.testers.length);
+const checkpoint = continuation.deploymentCheckpoint;
+for (const id of ['deploymentId', 'versionId']) assert.match(checkpoint[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+assert.match(checkpoint.workerId, /^[a-f0-9]{32}$/);
+assert.equal(checkpoint.mode, config.vars.STAFF_MODE);
+assert.equal(checkpoint.workersDevEnabled, config.workers_dev);
+assert.equal(checkpoint.previewUrlsEnabled, config.preview_urls);
+assert.equal(checkpoint.cpuLimitMilliseconds, config.limits.cpu_ms);
+assert.equal(checkpoint.subrequestLimit, config.limits.subrequests);
+assert.deepEqual(checkpoint.publicPathStatuses, { '/': 404, '/proof/enrollment': 404, '/api/session': 404, '/workspace.js': 404 });
+assert.equal(checkpoint.accessCreationHttpStatus, 403);
+for (const field of ['verifiedAccessApplication', 'proofD1Provisioned', 'enrollmentEnabled']) assert.equal(checkpoint[field], false);
+assert.deepEqual(checkpoint.localSeedImport, progress.localVerification.seedImport);
+assert.equal(continuation.externalInfrastructureMutations, 1);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 
