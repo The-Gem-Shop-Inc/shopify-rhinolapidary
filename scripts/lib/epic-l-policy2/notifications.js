@@ -40,6 +40,7 @@ class InMemoryNotificationOutbox {
     clock = () => new Date().toISOString(),
     notificationIdFactory = () => createOpaqueIdentifier(16, 'ntf_'),
     attemptIdFactory = () => createOpaqueIdentifier(16, 'att_'),
+    deferAttempts = false,
   }) {
     requireValue(transport && typeof transport.deliver === 'function', 'NOTIFICATION_TRANSPORT_REQUIRED', 'A notification transport port is required');
     this.transport = transport;
@@ -47,6 +48,7 @@ class InMemoryNotificationOutbox {
     this.clock = clock;
     this.notificationIdFactory = notificationIdFactory;
     this.attemptIdFactory = attemptIdFactory;
+    this.deferAttempts = deferAttempts;
     this.notifications = new Map();
     this.commandReceipts = new Map();
   }
@@ -77,6 +79,7 @@ class InMemoryNotificationOutbox {
 
   attempt({ actor, commandId, notificationId }) {
     requireAuthorization(this.authorize, actor, 'NOTIFICATION_ATTEMPT', { notificationId });
+    if (this.deferAttempts) return this.get(notificationId);
     return this.idempotent(commandId, { operation: 'attempt', notificationId }, () => {
       const current = this.requireNotification(notificationId);
       requireValue(['PENDING', 'DELIVERY_FAILED', 'RECOVERY_REQUIRED'].includes(current.state), 'NOTIFICATION_ATTEMPT_NOT_ALLOWED', 'Notification is not eligible for an attempt');

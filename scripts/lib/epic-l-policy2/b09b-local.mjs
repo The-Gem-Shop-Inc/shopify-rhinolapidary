@@ -4,6 +4,7 @@ import { unstable_splitSqlQuery as splitSql } from 'wrangler';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import identity from '../../../server/epic-l-policy2-staff/synthetic-identity.js';
@@ -23,6 +24,7 @@ const migrations = [
 const fixtureDbId = 'b09b0000-0000-4000-8000-000000000005';
 const responsibilityMigration = 'epic-l-policy2-staff/0006_staff_responsibilities.sql';
 const scopedProofMigration = 'epic-l-policy2-staff/0007_scoped_proof_authorization.sql';
+const notificationMigration = 'epic-l-policy2-staff/0009_notification_processing.sql';
 const contentTypes = { '/': 'text/html', '/styles.css': 'text/css', '/workspace.js': 'text/javascript', '/presentation.js': 'text/javascript' };
 
 async function receiptKey(directory) {
@@ -34,9 +36,10 @@ async function receiptKey(directory) {
   return readFile(filename, 'utf8');
 }
 
-async function migrate(db, responsibilities, scopedProof) {
+async function migrate(db, responsibilities, scopedProof, notifications) {
   await db.prepare('CREATE TABLE IF NOT EXISTS b09b_local_migrations (name TEXT PRIMARY KEY)').run();
-  const selected = [...migrations, ...(responsibilities ? [responsibilityMigration] : []), ...(scopedProof ? [scopedProofMigration] : [])];
+  const selected = [...migrations, ...(responsibilities ? [responsibilityMigration] : []), ...(scopedProof ? [scopedProofMigration] : []),
+    ...(notifications ? ['epic-l-policy2-staff/0008_single_identity_proof.sql', notificationMigration] : [])];
   for (const file of selected) {
     if (await db.prepare('SELECT name FROM b09b_local_migrations WHERE name = ?').bind(file).first()) continue;
     const source = await readFile(path.join(root, 'migrations', file), 'utf8');
@@ -75,15 +78,64 @@ async function initializeBindings(db) {
   await db.batch(writes);
 }
 
+async function loopbackPort() {
+  const listener = createServer();
+  return new Promise((resolve, reject) => {
+    listener.once('error', reject);
+    listener.listen(0, '127.0.0.1', () => {
+      const { port } = listener.address();
+      listener.close((error) => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+function syntheticEndpoint(getDb, selectOutcome) {
+  return async (request) => {
+    if (request.method !== 'POST' || request.url !== 'http://synthetic-notifications.invalid/deliver') return new Response(null, { status: 404 });
+    const id = request.headers.get('X-Synthetic-Notification');
+    const attempt = request.headers.get('X-Synthetic-Attempt');
+    const db = getDb();
+    const row = await db.prepare('SELECT message_class,channel FROM notification_ledger WHERE notification_id = ? AND current_attempt = ?').bind(id, attempt).first();
+    if (!row) return new Response(null, { status: 409 });
+    const payload = await request.json();
+    const outcome = await selectOutcome(row, payload);
+    const observation = {
+      CONFIRMED: 'CONFIRMED', LOST_AFTER_ACCEPTANCE: 'CONFIRMED', ACCEPTED: 'ACCEPTED', PERMANENT_REJECTION: 'REJECTED',
+    }[outcome];
+    if (observation) {
+      await db.prepare('INSERT INTO synthetic_notification_observations VALUES (?,?,?,?)')
+        .bind(attempt, id, 'ntfevidence_' + randomUUID(), observation).run();
+    }
+    switch (outcome) {
+      case 'CONFIRMED':
+      case 'ACCEPTED':
+        return new Response(null, { status: 204, headers: { 'X-Synthetic-Outcome': outcome } });
+      case 'LOST_AFTER_ACCEPTANCE': return new Response(null, { status: 204, headers: { 'X-Synthetic-Outcome': 'LOST_RESPONSE' } });
+      case 'TEMPORARY_REJECTION': return new Response(null, { status: 503 });
+      case 'PERMANENT_REJECTION': return new Response(null, { status: 400 });
+      case 'RATE_LIMITED': return new Response(null, { status: 429, headers: { 'Retry-After': '60' } });
+      case 'TIMEOUT': return new Response(null, { status: 504 });
+      case 'DESTINATION_UNAVAILABLE': return new Response(null, { status: 410 });
+      default: return new Response(null, { status: 204 });
+    }
+  };
+}
+
 export async function startB09B({
   port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
+  notifications = false, notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
 } = {}) {
   if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
+  if (notifications && (!scopedProof || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) {
+    throw new Error('Notifications require the isolated B10A synthetic workspace.');
+  }
+  if (notifications && !port) port = await loopbackPort();
   if (directory) {
-    const marker = path.join(directory, scopedProof ? '.b09c2-local' : responsibilities ? '.b09c1-local' : '.b09b-local');
+    const batch = notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
+    const marker = path.join(directory, '.' + batch + '-local');
     if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
-    await writeFile(marker, 'rhino-policy2-' + (scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b') + '-local\n');
+    await writeFile(marker, 'rhino-policy2-' + batch + '-local\n');
   }
   const keys = await crypto.subtle.generateKey({
     ...ALGORITHM, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]),
@@ -105,27 +157,40 @@ export async function startB09B({
     const bytes = await readFile(path.join(staff, 'public', filename === '/' ? 'index.html' : filename.slice(1)));
     return new Response(bytes, { headers: { 'Content-Type': `${contentTypes[filename]}; charset=utf-8` } });
   };
+  let notificationDb;
   const options = convertV4MiniflareOptions({
     host: '127.0.0.1', port, compatibilityDate: '2026-10-30', compatibilityFlags: ['nodejs_compat'],
     modules: [{ type: 'ESModule', path: path.join(root, 'b09b-local-bundle.mjs'), contents: outputFiles[0].text }],
     d1Databases: { STAFF_DB: fixtureDbId },
-    serviceBindings: { ASSETS: staticAssets, ...(testControl ? { TEST_CONTROL: testControl } : {}) },
+    serviceBindings: { ASSETS: staticAssets, ...(testControl ? { TEST_CONTROL: testControl } : {}),
+      ...(notifications ? { SYNTHETIC_NOTIFICATIONS: syntheticEndpoint(() => notificationDb, notificationOutcome) } : {}) },
     bindings: {
       STAFF_MODE: mode, LOCAL_FIXTURE_KEY: JSON.stringify(privateJwk),
       LOCAL_PUBLIC_JWK: JSON.stringify(publicJwk), LOCAL_RECEIPT_KEY: await receiptKey(directory),
       ...(responsibilities ? { STAFF_RESPONSIBILITIES_REVISION: staffing.revision } : {}),
       ...(scopedProof ? { STAFF_AUTHORIZATION_REVISION: staffing.authorizationRevision } : {}),
       ...(responsibilities && demo ? { LOCAL_C1_DEMO: 'true' } : {}),
+      ...(notifications ? { LOCAL_B10A: 'true', LOCAL_NOTIFICATION_ORIGIN: 'http://127.0.0.1:' + port } : {}),
     },
   });
   if (directory) options.resourcePersistencePath = path.join(directory, 'd1');
   const runtime = new Miniflare(options);
   try {
     const [url, db] = await Promise.all([runtime.ready, runtime.getD1Database('STAFF_DB')]);
-    await migrate(db, responsibilities, scopedProof);
+    notificationDb = db;
+    await migrate(db, responsibilities, scopedProof, notifications);
     if (responsibilities) await initializeC1(db, scopedProof, seedStaff);
     else await initializeBindings(db);
-    return { url: url.origin, db, privateJwk, publicJwk, close: () => runtime.dispose() };
+    if (notifications && seedStaff) {
+      await db.prepare(`INSERT OR IGNORE INTO notification_recovery_grants (staff_ref,scope,active)
+        SELECT staff_ref,CASE role_key WHEN 'stephanie' THEN 'all' ELSE 'assigned' END,1 FROM staff_individual_accounts
+        WHERE role_key IN ('stephanie','kevin','warehouse_employee','avery','sarah','veronica')`).run();
+    }
+    return { url: url.origin, db, privateJwk, publicJwk, close: () => runtime.dispose(),
+      ...(notifications ? { tick: async () => {
+        const result = await (await runtime.getWorker()).scheduled();
+        if (result.outcome !== 'ok') throw new Error('Local notification processing did not complete.');
+      } } : {}) };
   } catch (error) {
     await runtime.dispose();
     throw error;

@@ -1,0 +1,30 @@
+{
+  "revision": "B10A_SYNTHETIC_V1",
+  "contentApproval": "SYNTHETIC_FIXTURES_ONLY",
+  "routingSource": "data/epic-l-policy2-b09c1-staff-responsibilities.json",
+  "externalDelivery": false,
+  "retry": { "maximumAttempts": 3, "backoffSeconds": [15, 30], "leaseSeconds": 30 },
+  "classes": {
+    "SYNTHETIC_SUPPORT_ACKNOWLEDGEMENT_NO_POLICY_PROMISES": {
+      "trigger": "SUPPORT_ACKNOWLEDGEMENT_CREATED", "recipient": "requester", "primary": "case_destination", "fallback": null,
+      "channel": "SYNTHETIC_EMAIL", "evidence": "DELIVERY_CONFIRMED", "blocksCompletion": true, "safetyWarning": false
+    },
+    "STATIC_APPROVED_STOP_USE_WARNING_REQUIRED": {
+      "trigger": "SAFETY_INTERRUPT_ENTERED", "recipient": "requester", "primary": "case_destination", "fallback": null,
+      "channel": "SYNTHETIC_EMAIL", "evidence": "DELIVERY_CONFIRMED", "blocksCompletion": true, "safetyWarning": true
+    },
+    "ASSIGNMENT_ALERT": {
+      "trigger": "SUPPORT_CASE_OWNER_ASSIGNED", "recipient": "assigned_employee", "primary": "assigned_employee", "fallback": null,
+      "channel": "SYNTHETIC_INTERNAL", "evidence": "PROVIDER_ACCEPTED", "blocksCompletion": false, "safetyWarning": false
+    },
+    "INCIDENT_ALERT": {
+      "trigger": "SAFETY_INTERRUPT_ENTERED_OR_SAFETY_REVIEW_REQUIRED", "recipient": "serious_safety_route", "primary": "kevin", "fallback": "warehouse_support",
+      "channel": "SYNTHETIC_DISCORD", "evidence": "PROVIDER_ACCEPTED", "blocksCompletion": false, "safetyWarning": false
+    }
+  },
+  "recovery": {
+    "primary": "assigned_employee", "fallback": "stephanie", "explicitGrantRequired": true,
+    "automaticRetry": ["TEMPORARY_REJECTION", "RATE_LIMITED"],
+    "requiresReconciliation": ["ACCEPTED_AWAITING_DELIVERY", "TIMEOUT", "LOST_RESPONSE", "MALFORMED_RESPONSE", "LEASE_EXPIRED"]
+  }
+}

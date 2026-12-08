@@ -8,6 +8,7 @@ const records = $('#records');
 const notice = $('#notice');
 const panel = $('#workspace');
 const drafts = new Map();
+const deliveryDrafts = new Map();
 let views = {};
 let actor = null;
 let area = 'cases';
@@ -98,6 +99,7 @@ function draftFor(record) { return drafts.get(draftKey(record)); }
 function session(profile) {
   actor = profile;
   drafts.clear();
+  deliveryDrafts.clear();
   views = Object.fromEntries(Object.keys(staffCopy.areas).map((key) => [key, newView()]));
   filters.reset();
   $('#filter-options').open = false;
@@ -120,9 +122,14 @@ function session(profile) {
   setError($('#error'));
   detail.replaceChildren();
   records.replaceChildren();
+  const linkedRequest = new URLSearchParams(location.search).get('request');
+  if (area === 'cases' && /^case_[A-Za-z0-9_-]{8,80}$/.test(linkedRequest || '')) {
+    view().selected = { id: linkedRequest };
+    view().open = true;
+  }
   if (area) updateArea();
 }
-function workViews() {
+function ordinaryWorkViews() {
   if (area === 'identities') return [['', 'All employees'], ['PENDING', 'Awaiting approval'], ['ACTIVE', 'Active access'], ['REVOKED', 'Access removed']];
   if (area !== 'cases') return [];
   if (actor.scope === 'safety') return [['safety', 'Safety reviews']];
@@ -134,6 +141,11 @@ function workViews() {
     ['awaiting', 'Awaiting assignment'], ['department', 'Department requests'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
   if (actor.scope === 'assigned') return [['mine', 'My requests'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
   return [['', 'All requests'], ['mine', 'My requests'], ['unassigned', 'Unassigned'], ['attention', 'Needs attention'], ['safety', 'Safety reviews']];
+}
+function workViews() {
+  const choices = ordinaryWorkViews();
+  if (area === 'cases' && actor.notificationRecovery) choices.push(['notification-recovery', 'Delivery needs attention']);
+  return choices;
 }
 function updateNavigation() {
   const allowed = permissions();
@@ -230,7 +242,7 @@ function activeListQuery() {
   else if (!$('#assignee-filter').hidden && fields.get('assignment')) query.set('assignment', fields.get('assignment'));
   if (current.work === 'attention') query.set('attention', 'true');
   if (current.work === 'safety') query.set('safety', 'true');
-  if (['department', 'awaiting', 'responsibility'].includes(current.work)) query.set('work', current.work);
+  if (['department', 'awaiting', 'responsibility', 'notification-recovery'].includes(current.work)) query.set('work', current.work);
   return query;
 }
 async function loadList() {
@@ -578,12 +590,142 @@ async function saveDraft(record, draft, formData) {
 }
 
 
+const notificationNames = {
+  SYNTHETIC_SUPPORT_ACKNOWLEDGEMENT_NO_POLICY_PROMISES: 'Request acknowledgement',
+  STATIC_APPROVED_STOP_USE_WARNING_REQUIRED: 'Customer safety warning',
+  ASSIGNMENT_ALERT: 'Employee assignment alert', INCIDENT_ALERT: 'Internal incident alert',
+};
+const notificationUpdates = {
+  RESERVED: 'Delivery attempt started', CONFIRMED: 'Delivery evidence recorded', ACCEPTED: 'Service accepted the alert',
+  ACCEPTED_AWAITING_DELIVERY: 'Service accepted the message. Delivery is still unconfirmed.',
+  RATE_LIMITED: 'Service asked us to slow down', TEMPORARY_REJECTION: 'Service was temporarily unavailable',
+  DESTINATION_UNAVAILABLE: 'Destination unavailable', PERMANENT_REJECTION: 'Service declined the message',
+  TIMEOUT: 'Service response timed out', LOST_RESPONSE: 'Delivery response was incomplete',
+  LEASE_EXPIRED: 'Delivery was interrupted', MALFORMED_RESPONSE: 'Service returned an unexpected response',
+  SYNTHETIC_EVIDENCE_RECONCILED: 'Delivery evidence reviewed', OPTIONAL_ALERT_DISPOSITION: 'Optional alert closed out',
+};
+const deliveryStatus = {
+  PENDING: 'Waiting to send', DELIVERY_ATTEMPTED: 'Sending', DELIVERY_CONFIRMED: 'Delivery confirmed',
+  DELIVERY_FAILED: 'Delivery failed', RECOVERY_REQUIRED: 'Delivery uncertain', TERMINAL_DISPOSITION: 'Optional alert closed out',
+};
+
+function notificationPanel(record) {
+  const section = sectionContent('Notification delivery');
+  const { items, responsibility, next } = record.notifications;
+  section.append(el('p', responsibility + ' · Synthetic delivery exercise', 'muted'));
+  if (!items.length) section.append(el('p', 'No notifications are recorded for this request.'));
+  const list = el('ul', '', 'timeline');
+  for (const item of items) {
+    const entry = el('li');
+    const title = notificationNames[item.type] || 'Request notification';
+    const status = item.state === 'DELIVERY_CONFIRMED' && item.events[0]?.evidence === 'ACCEPTED'
+      ? 'Accepted by service' : item.state === 'PENDING' && item.attempts ? 'Waiting for a retry'
+        : deliveryStatus[item.state] || 'Delivery status unavailable';
+    entry.append(el('h4', title), el('p', status + ' · ' + item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts')));
+    if (item.required && item.state !== 'DELIVERY_CONFIRMED') {
+      entry.append(el('p', 'Delivery must be confirmed before this request can be resolved or closed.'));
+    }
+    if (item.state === 'RECOVERY_REQUIRED' && !item.action) {
+      entry.append(el('p', 'Wait for matching delivery evidence. Automatic retries are paused to avoid a duplicate message.'));
+    }
+    if (item.state === 'DELIVERY_FAILED' && !item.action) entry.append(el('p', 'Ask the failed-delivery coordinator to review the destination and next steps.'));
+    if (item.events.length) {
+      const activity = el('details');
+      activity.append(el('summary', 'Delivery activity'));
+      const history = el('ol');
+      for (const event of [...item.events].reverse()) history.append(el('li', (notificationUpdates[event.reason] || 'Delivery status recorded') + ' · ' + date(event.at)));
+      activity.append(history);
+      entry.append(activity);
+    }
+    let draft = deliveryDrafts.get(item.id);
+    if (item.action || draft?.uncertain) {
+      const alert = el('div');
+      alert.setAttribute('role', 'alert');
+      setError(alert, draft?.issue, false);
+      const actionControl = button(draft?.uncertain ? 'Retry the same save' : 'Review ' + title.toLowerCase(), () => {
+        draft ||= { input: { id: item.id, version: item.version, action: item.action, commandId: crypto.randomUUID() } };
+        deliveryDrafts.set(item.id, draft);
+        if (!draft.uncertain) {
+          actionControl.hidden = true;
+          confirmation.hidden = false;
+          focus(confirmation.querySelector('button'));
+        } else save();
+      }, 'secondary');
+      const confirmation = el('div');
+      confirmation.hidden = true;
+      confirmation.append(el('p', item.action === 'dispose' ? 'Close out this optional alert using the recorded rejection.'
+        : 'Record the outcome using the matching synthetic delivery evidence. This does not resolve the request or release a safety hold.'));
+      confirmation.append(button('Confirm outcome', save), button('Cancel', () => {
+        deliveryDrafts.delete(item.id);
+        confirmation.hidden = true;
+        actionControl.hidden = false;
+        draft = null;
+        focus(actionControl);
+      }, 'secondary'));
+      async function save() {
+        const sessionAtSave = sessionVersion;
+        const requestAtSave = detailRequest;
+        for (const control of [actionControl, ...confirmation.querySelectorAll('button')]) control.disabled = true;
+        try {
+          await api('/api/cases/' + record.id + '/notifications', draft.input);
+          deliveryDrafts.delete(item.id);
+          if (sessionAtSave !== sessionVersion || requestAtSave !== detailRequest) return;
+          await refresh('Notification outcome recorded.');
+        } catch (issue) {
+          if (sessionAtSave !== sessionVersion || requestAtSave !== detailRequest) return;
+          draft.uncertain = !issue.status || issue.status >= 500;
+          draft.issue = draft.uncertain ? { code: 'SAVE_UNCERTAIN' } : issue;
+          if (draft.uncertain) {
+            renderDetail();
+            focus(detail.querySelector('[role=alert]:not([hidden])'));
+          } else {
+            deliveryDrafts.delete(item.id);
+            setError(alert, issue);
+            confirmation.replaceChildren(button('Review latest delivery information', () => refresh()));
+            confirmation.hidden = false;
+          }
+        }
+      }
+      entry.append(alert, actionControl, confirmation);
+    }
+    list.append(entry);
+  }
+  async function refresh(message) {
+    try {
+      const request = detailRequest;
+      const latest = await api('/api/cases/' + record.id);
+      if (request !== detailRequest) return;
+      view().record = latest;
+      if (message) notice.textContent = message;
+      renderDetail();
+      focus($('#record-section'));
+    } catch (issue) { setError($('#error'), issue); }
+  }
+  section.append(list);
+  if (next) section.append(button('Show more notifications', async () => {
+    try {
+      const request = detailRequest;
+      const latest = await api('/api/cases/' + record.id + '?notificationAfter=' + encodeURIComponent(next));
+      if (request !== detailRequest) return;
+      view().record = { ...record, notifications: { ...latest.notifications, items: [...items, ...latest.notifications.items] } };
+      renderDetail();
+      focus($('#record-section'));
+    } catch (issue) { setError($('#error'), issue); }
+  }, 'secondary'));
+  detail.append(section);
+}
+
 function caseContent(record) {
   const maySeeTechnical = record.version !== null || !!record.receipt;
   const tabs = [['overview', 'Overview'], ['activity', 'Activity']];
+  if (record.notifications) tabs.push(['notifications', 'Notifications']);
   if (record.mayViewEvidence) tabs.push(['evidence', 'Evidence']);
   if (maySeeTechnical) tabs.push(['administrative', 'Administrative details']);
   detail.append(sectionLinks(tabs));
+  if (record.notifications && view().section === 'notifications') {
+    notificationPanel(record);
+    return;
+  }
   if (view().section === 'activity') {
     const part = sectionContent('Request activity');
     part.append(facts([['Last updated', date(record.lastActivity)],

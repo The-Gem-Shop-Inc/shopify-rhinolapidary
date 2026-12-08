@@ -112,6 +112,9 @@ const staffCopy = (() => {
   };
   const errors = {
     RECORD_VERSION_CONFLICT: ['Someone updated this request.', 'Your draft is still here. Review the latest request, then decide whether to save it.'],
+    NOTIFICATION_CHANGED: ['Delivery information changed.', 'Review the latest delivery activity before confirming an outcome.'],
+    NOTIFICATION_RECOVERY_DENIED: ['Recovery is restricted for this request.', 'Ask the assigned employee or failed-delivery coordinator to review it.'],
+    NOTIFICATION_EVIDENCE_REQUIRED: ['Matching delivery evidence is missing.', 'Wait for the delivery service to supply evidence for this attempt.'],
     BINDING_CHANGED: ['Someone updated this employee’s access.', 'Review the latest permissions before saving your change. Your reason is still here.'],
     SAVE_UNCERTAIN: ['The workspace could not confirm the save.', 'Retry the same save. The workspace will check whether it was already recorded.'],
     ACCESS_SAVE_UNCERTAIN: ['The workspace could not confirm the access change.', 'Review access history and current permissions before submitting another change. Your reason is still here.'],

@@ -124,7 +124,8 @@ async function processReceipt(store, opened, env, failurePoint = null) {
   const claim = await store.claim(opened.receipt.receiptId, lease, opened.row);
   if (!claim || claim.busy || claim.alreadyFinal) return claim?.row || opened.row;
   try {
-    const result = processGovernedSubmission({ receipt: receiptContext(opened), payload: opened.payload });
+    const result = processGovernedSubmission({ receipt: receiptContext(opened), payload: opened.payload,
+      deferNotifications: env.EXECUTION_MODE === 'isolated-synthetic' && env.INTAKE_DEFER_NOTIFICATIONS === true });
     if (failurePoint === 'after-domain') throw new Error('B08B2_INJECTED_AFTER_DOMAIN');
     const staffRouting = env.EXECUTION_MODE === 'isolated-synthetic' && env.INTAKE_STAFF_ROUTING;
     const routingWrites = typeof staffRouting === 'function' && result.targetType === 'SUPPORT_CASE' ? await staffRouting(result.results[0]) : undefined;

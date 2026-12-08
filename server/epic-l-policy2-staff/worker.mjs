@@ -10,6 +10,7 @@ import staffing from './responsibilities.js';
 import proofEnrollment from './proof-enrollment.js';
 import singleIdentityProof from './single-identity-proof.js';
 import hostedOriginApproval from '../../data/epic-l-policy2-b09c2-hosted-origin-approval.json';
+import notificationProcessing from './notification-processing.js';
 
 const { StaffError } = authentication;
 const { createStaffProvider } = provider;
@@ -20,6 +21,7 @@ const { LOCAL_MODE, LOCAL_ISSUER, LOCAL_AUDIENCE, fixtures, responsibilityFixtur
 const { revision, authorizationRevision, createRoutingIntent, scopeLabel } = staffing;
 const { createProofEnrollment, renderEnrollment } = proofEnrollment;
 const { SINGLE_IDENTITY_MODE, createSingleIdentityProof, renderSingleIdentityProof } = singleIdentityProof;
+const { createNotificationProcessing, notificationWrites, syntheticTransport } = notificationProcessing;
 const proofRoutes = new Map([['/proof/enrollment', 'status'], ['/proof/register', 'register'], ['/proof/approve', 'approve']]);
 const localCookie = 'b09b_staff_fixture';
 const assets = new Set(['/', '/workspace.js', '/presentation.js', '/styles.css']);
@@ -41,13 +43,15 @@ function tokenFrom(request, local) {
   if (assertion || !local) return assertion;
   return request.headers.get('Cookie')?.split(/;\s*/).find((entry) => entry.startsWith(`${localCookie}=`))?.slice(localCookie.length + 1);
 }
-function session(auth) {
+async function session(auth, store, notificationEnabled) {
   const { actor } = auth;
   return {
     id: actor.id, label: actor.label, scope: actor.scope, cases: auth.can(actor, 'case'), registry: auth.can(actor, 'identity-admin'),
     registration: auth.can(actor, 'registration'), recovery: auth.can(actor, 'recovery'),
     ...(actor.departments?.length ? { departments: actor.departments.map(scopeLabel) } : {}),
     offboarding: actor.offboarding, responsibilities: !!actor.businessRole, responsibilityWork: actor.responsibility,
+    ...(notificationEnabled ? { notificationRecovery: !!await store.get(
+      'SELECT 1 FROM notification_recovery_grants WHERE staff_ref = ? AND active = 1', actor.id) } : {}),
   };
 }
 async function readBody(request) {
@@ -56,13 +60,20 @@ async function readBody(request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new StaffError(400, 'INVALID_BODY', 'A JSON object is required.');
   return body;
 }
-function syntheticIntake(env, origin, responsibilities) {
+function syntheticIntake(env, origin, responsibilities, notificationEnabled) {
+  const routing = responsibilities ? createRoutingIntent(env.STAFF_DB) : null;
   return {
     INTAKE_DB: env.STAFF_DB, SERVICE_ENABLED: 'true', EXECUTION_MODE: 'isolated-synthetic',
     ENVIRONMENT_ID: 'epic-l-policy2-intake-local', ALLOWED_ORIGINS: origin,
     TURNSTILE_MODE: 'synthetic', TURNSTILE_EXPECTED_ACTIONS: 'private_registration,private_support',
     TURNSTILE_EXPECTED_HOSTNAMES: '127.0.0.1', RECEIPT_SIGNING_SECRET: env.LOCAL_RECEIPT_KEY, ATTACHMENTS_ENABLED: 'false',
-    ...(responsibilities ? { INTAKE_STAFF_ROUTING: createRoutingIntent(env.STAFF_DB) } : {}),
+    ...(routing ? { INTAKE_STAFF_ROUTING: async (item) => {
+      const writes = await routing(item);
+      if (!notificationEnabled) return writes;
+      const notices = notificationWrites({ ...item, reference: item.targetReference, now: new Date().toISOString() });
+      return [...writes, ...notices.map(([sql, ...args]) => env.STAFF_DB.prepare(sql).bind(...args))];
+    } } : {}),
+    INTAKE_DEFER_NOTIFICATIONS: notificationEnabled,
   };
 }
 function routeAccess(request, url, env) {
@@ -84,6 +95,17 @@ function routeAccess(request, url, env) {
 
 export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
   return {
+    async scheduled(_event, env) {
+      if (env.STAFF_MODE !== LOCAL_MODE || env.LOCAL_B10A !== 'true' || !env.SYNTHETIC_NOTIFICATIONS
+        || !env.LOCAL_FIXTURE_KEY || !env.LOCAL_PUBLIC_JWK
+        || !/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(env.LOCAL_NOTIFICATION_ORIGIN)) return;
+      const store = createD1StaffStore(env.STAFF_DB);
+      const guard = await store.get('SELECT * FROM staff_workspace_guard WHERE singleton = 1');
+      if (!notificationScope(env, guard, true, env.LOCAL_NOTIFICATION_ORIGIN)) return;
+      await createNotificationProcessing(store, { transport: syntheticTransport({
+        binding: env.SYNTHETIC_NOTIFICATIONS, origin: env.LOCAL_NOTIFICATION_ORIGIN,
+      }) }).tick();
+    },
     async fetch(request, env) {
       let diagnostics = false;
       try {
@@ -108,7 +130,8 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         if (responsibilityMismatch || scopedMismatch) {
           throw new StaffError(403, 'STAFF_DATABASE_DENIED', 'The staff responsibilities policy is outside the approved proof scope.');
         }
-        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities));
+        const notificationEnabled = notificationScope(env, guard, local, url.origin);
+        if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities, notificationEnabled));
         const singleProof = env.STAFF_MODE === SINGLE_IDENTITY_MODE;
         const secondsUntilDiagnosticsExpire = (Date.parse(env.STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL) - Date.now()) / 1000;
         diagnostics = !local && singleProof && env.STAFF_PROOF_ENROLLMENT === 'disabled'
@@ -171,7 +194,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           const principal = await verify(assertion);
           await identities.observe(principal);
           try {
-            return json({ actor: session(await identities.forPrincipal(principal)) }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
+            return json({ actor: await session(await identities.forPrincipal(principal), store, notificationEnabled) }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
           } catch (error) {
             if (error.status !== 403) throw error;
             return json({ actor: null, error: { code: error.code } }, 200, { 'Set-Cookie': cookie(assertion, 3600) });
@@ -181,7 +204,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         if (pathname === '/api/session' && request.method === 'GET') {
           if (local && !token) return json({ actor: null, choices, states, categories, local });
           try {
-            return json({ actor: session(await identities.forPrincipal(await verify(token))), choices, states, categories, local });
+            return json({ actor: await session(await identities.forPrincipal(await verify(token)), store, notificationEnabled), choices, states, categories, local });
           } catch (error) {
             if (!local || ![401, 403].includes(error.status)) throw error;
             return json({ actor: null, choices, states, categories, local, error: { code: error.code } });
@@ -189,7 +212,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         }
         const auth = await identities.forPrincipal(await verify(token));
         const { actor } = auth;
-        const workspace = createStaffWorkspace({ store, authorization: auth });
+        const workspace = createStaffWorkspace({ store, authorization: auth, notificationEnabled });
         const [, api, area, reference, action, ...extra] = pathname.split('/');
         if (api === 'api' && !extra.length && (!reference || referenceFormat.test(reference))) {
           if (area === 'identities') {
@@ -209,6 +232,9 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           if (request.method === 'POST' && area === 'cases' && reference && action === 'commands') {
             return json(await workspace.mutate(actor, reference, await readBody(request)));
           }
+          if (request.method === 'POST' && area === 'cases' && reference && action === 'notifications') {
+            return json(await workspace.recoverNotification(actor, reference, await readBody(request)));
+          }
         }
         throw new StaffError(404, 'WORKSPACE_ROUTE_NOT_FOUND', 'This workspace route is unavailable.');
       } catch (error) {
@@ -224,6 +250,11 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
       }
     },
   };
+}
+
+function notificationScope(env, guard, local, origin) {
+  return local && env.LOCAL_B10A === 'true' && !!env.SYNTHETIC_NOTIFICATIONS && origin === env.LOCAL_NOTIFICATION_ORIGIN
+    && guard?.purpose === 'LOCAL_SYNTHETIC' && guard.policy_revision === revision && guard.authorization_revision === authorizationRevision;
 }
 
 export default createStaffWorker();

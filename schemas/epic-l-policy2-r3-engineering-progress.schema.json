@@ -40,15 +40,15 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 8,
+      "maxItems": 10,
       "uniqueItems": true,
       "items": {
         "type": "object",
         "required": ["itemId", "batchId", "engineeringStatus", "operationalStatus", "evidence"],
         "additionalProperties": false,
         "properties": {
-          "itemId": { "enum": ["R3-006", "R3-007"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2"] },
+          "itemId": { "enum": ["R3-006", "R3-007", "R3-008"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -93,6 +93,16 @@
             "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09C-2" },
             "engineeringStatus": { "const": "RECIPROCAL_ENROLLMENT_VALIDATED_SYNTHETIC_IDENTITIES_ONLY" },
             "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b09c2-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-007" }, "batchId": { "const": "EPIC-L-POLICY2-B09-HOSTED-CLOSURE" },
+            "engineeringStatus": { "const": "HOSTED_SINGLE_IDENTITY_READ_ONLY_AND_REVOCATION_ACCEPTED" },
+            "operationalStatus": { "const": "BLOCKED_EXTERNAL" }, "evidence": { "const": "data/epic-l-policy2-b10a-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-008" }, "batchId": { "const": "EPIC-L-POLICY2-B10A" },
+            "engineeringStatus": { "const": "DURABLE_NOTIFICATION_RECOVERY_AND_REDACTED_ALERTS_VALIDATED_LOCAL_SYNTHETIC" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b10a-progress.json" }
           } }
         ]
       }

@@ -79,12 +79,13 @@ function resolveMachineReference(machineKey) {
   return entry;
 }
 
-function createRecordServices(clock) {
+function createRecordServices(clock, deferAttempts = false) {
   const privateRecords = new InMemoryPrivateRecordStore({ authorize: permissionAuthorizer, clock });
   const notifications = new InMemoryNotificationOutbox({
     authorize: permissionAuthorizer,
     clock,
     transport: IMMUTABLE_NOTIFICATION_TRANSPORT,
+    deferAttempts,
   });
   return { notifications, privateRecords };
 }
@@ -103,8 +104,8 @@ function createRegistrationServices(clock) {
   return { ...services, registration };
 }
 
-function createSupportServices(clock) {
-  const services = createRecordServices(clock);
+function createSupportServices(clock, deferAttempts) {
+  const services = createRecordServices(clock, deferAttempts);
   const safety = new SupportSafetyService({
     contract: IMMUTABLE_SUPPORT_CONTRACT,
     immutableContract: true,
@@ -225,8 +226,8 @@ function processRegistration({ receipt, payload, clock = () => new Date().toISOS
   return { targetType: 'REGISTRATION', results };
 }
 
-function processSupport({ receipt, payload, clock = () => new Date().toISOString() }) {
-  const services = createSupportServices(clock);
+function processSupport({ receipt, payload, deferNotifications = false, clock = () => new Date().toISOString() }) {
+  const services = createSupportServices(clock, deferNotifications);
   const principal = principalFor(receipt);
   const actor = domainActor(principal, 'SUPPORT');
   const resolved = payload.machineKey ? resolveMachineReference(payload.machineKey) : null;
@@ -250,6 +251,14 @@ function processSupport({ receipt, payload, clock = () => new Date().toISOString
   }, commandId, clock());
   const normalized = normalizedInput(envelope, principal);
   const result = services.supportIntake.createCase({ actor, commandId, input: normalized });
+  if (deferNotifications && hazardDisclosure === 'NOT_REPORTED') {
+    services.supportIntake.createAcknowledgement({
+      actor: { ...SYSTEM_ACTOR, permissions: [...SYSTEM_ACTOR.permissions, 'SUPPORT_ACKNOWLEDGE'] },
+      commandId: commandId + ':intake-acknowledgement',
+      caseReference: result.case.data.syntheticFacts.supportIntake.caseReference, expectedVersion: result.case.version,
+    });
+    result.case = services.privateRecords.requireRecord(result.case.recordId);
+  }
   return {
     targetType: 'SUPPORT_CASE',
     results: [{
@@ -264,6 +273,7 @@ function processSupport({ receipt, payload, clock = () => new Date().toISOString
           ? 'PRIVATE_SAFETY_REVIEW_REQUIRED'
           : 'NO_HAZARD_REPORTED',
       events: auditFor(services.privateRecords, result.case.recordId),
+      ...(deferNotifications ? { notifications: [...services.notifications.notifications.values()] } : {}),
     }],
   };
 }

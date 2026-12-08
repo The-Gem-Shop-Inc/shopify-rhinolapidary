@@ -11,6 +11,7 @@ const { SupportSafetyService } = require('../../scripts/lib/epic-l-policy2/suppo
 const { resolveMachine, listActiveMachineOptions } = require('../epic-l-policy2-intake/domain-adapter');
 const { StaffError } = require('./authorization');
 const { scopeLabel } = require('./responsibilities');
+const { createNotificationProcessing, notificationWrites, projection } = require('./notification-processing');
 
 const { stateMachine } = contract;
 const categories = contract.routes.map(({ category }) => category);
@@ -70,7 +71,8 @@ function cursor(query) {
   return after;
 }
 
-function createStaffWorkspace({ store, authorization: auth, clock = () => new Date().toISOString() }) {
+function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, clock = () => new Date().toISOString() }) {
+  const delivery = notificationEnabled ? createNotificationProcessing(store) : null;
   const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
   const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
   const responsibilityProjection = `, (SELECT json_group_array(z.operation) FROM staff_case_responsibility_access z
@@ -89,9 +91,17 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     if (!row) missing();
     const record = caseRecord(row);
     if (!auth.can(actor, 'case', record)) missing();
+    if (delivery) projection(record, await store.all(`SELECT notification_id,state FROM notification_ledger
+      WHERE case_reference = ? AND required = 1 AND state = 'DELIVERY_CONFIRMED'`, reference));
     return { row, record };
   }
   async function pendingNotification(record) {
+    if (delivery) return !!await store.get(`SELECT 1 FROM notification_ledger WHERE case_reference = ?
+      AND required = 1 AND state <> 'DELIVERY_CONFIRMED' LIMIT 1`, record.data.syntheticFacts.supportIntake.caseReference)
+      || !!await store.get(`SELECT 1 FROM json_each(?) old WHERE NOT EXISTS (
+        SELECT 1 FROM notification_ledger n WHERE n.notification_id = old.value AND n.case_reference = ?
+          AND n.state = 'DELIVERY_CONFIRMED') LIMIT 1`, JSON.stringify(record.data.unresolvedNotificationIds),
+      record.data.syntheticFacts.supportIntake.caseReference);
     if (record.data.unresolvedNotificationIds.length) return true;
     return !!await store.get('SELECT 1 FROM staff_notification_obligations WHERE case_reference = ? LIMIT 1',
       record.data.syntheticFacts.supportIntake.caseReference);
@@ -148,12 +158,23 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       if (actor.responsibility) { conditions.push(responsibilityAccess); params.push(actor.id); }
       else conditions.push('0');
     }
+    if (query.get('work') === 'notification-recovery') {
+      if (!delivery) conditions.push('0');
+      else {
+        conditions.push(`EXISTS (SELECT 1 FROM notification_recovery_grants g
+          WHERE g.staff_ref = ? AND g.active = 1 AND ((g.scope = 'all' AND ? = 'all')
+            OR (g.scope = 'assigned' AND ${ASG} = g.staff_ref)))
+          AND EXISTS (SELECT 1 FROM notification_ledger n WHERE n.case_reference = c.case_reference
+            AND n.state IN ('DELIVERY_FAILED','RECOVERY_REQUIRED'))`);
+        params.push(actor.id, actor.scope ?? null);
+      }
+    }
     if (query.get('safety') === 'true') conditions.push(`(${SAFETY}
       OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED')`);
     if (query.get('attention') === 'true') conditions.push(`(${SAFETY} OR c.state = 'RECOVERY_REQUIRED'
-      OR json_array_length(c.record_json, '$.data.unresolvedNotificationIds') > 0
+      ${delivery ? "OR EXISTS (SELECT 1 FROM notification_ledger n WHERE n.case_reference = c.case_reference AND n.required = 1 AND n.state <> 'DELIVERY_CONFIRMED')"
+        : "OR json_array_length(c.record_json, '$.data.unresolvedNotificationIds') > 0 OR EXISTS (SELECT 1 FROM staff_notification_obligations n WHERE n.case_reference = c.case_reference)"}
       OR json_extract(c.record_json, '$.data.syntheticFacts.supportIntake.safetyDisclosure') = 'AMBIGUOUS_REVIEW_REQUIRED'
-      OR EXISTS (SELECT 1 FROM staff_notification_obligations n WHERE n.case_reference = c.case_reference)
       ${store.persistentIdentity ? `OR ${UNAVAILABLE}` : ''})`);
     const search = (query.get('search') || '').trim().slice(0, 120);
     if (search) {
@@ -242,6 +263,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
       reportedSafety: intake.safetyDisclosure, machineIdentity: technical ? intake.machineIdentity : null,
       originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
       allowed, transitions, blocked, evidence, mayViewEvidence: restricted,
+      ...(delivery ? { notifications: await delivery.list(actor, reference, record, query.get('notificationAfter')) } : {}),
       owners: allowed.includes('assign') ? auth.assignees() : [],
       routing: context && row.route_key ? {
         primary: scopeLabel(row.primary_role), fallback: scopeLabel(row.fallback_role), outcome: row.routing_disposition,
@@ -309,6 +331,7 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     privateRecords.records.set(record.recordId, record);
     const notifications = new InMemoryNotificationOutbox({
       authorize: domainAuthorize, clock, transport: { deliver: () => ({ outcome: 'UNCERTAIN', reasonCode: 'B09A_DELIVERY_DISABLED' }) },
+      deferAttempts: !!delivery,
     });
     const safety = new SupportSafetyService({ contract, privateRecords, notifications, authorize: domainAuthorize, systemActor: system, clock });
     const intake = new GovernedSupportIntakeService({
@@ -432,9 +455,14 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     updates.push([addEvent, `evt_${randomUUID()}`, row.receipt_id, reference, 'STAFF_COMMAND_RECORDED', clock(),
       JSON.stringify({ operation: input.operation, version: next.version, reason: input.reason || null,
         evidence: input.evidence || null, authority: auth.commandEvidence ? auth.commandEvidence(actor, input.operation) || null : actor.evidence || null }), commandId, actor.id]);
-    for (const notification of result.notifications) {
-      updates.push(['INSERT INTO staff_notification_obligations VALUES (?,?,?,?,?)',
-        notification.notificationId, reference, commandId, notification.state, JSON.stringify(notification)]);
+    if (delivery) {
+      updates.push(...notificationWrites({ reference, record: next, now: clock(), notifications: result.notifications,
+        events: result.events.map((event) => ({ ...event, eventId: event.auditEventId })) }));
+    } else {
+      for (const notification of result.notifications) {
+        updates.push(['INSERT INTO staff_notification_obligations VALUES (?,?,?,?,?)',
+          notification.notificationId, reference, commandId, notification.state, JSON.stringify(notification)]);
+      }
     }
     if (reviewer) updates.push([`INSERT INTO staff_reopening_reviews
       (command_id,case_reference,requester_reference,reviewer_reference,expires_at)
@@ -452,7 +480,12 @@ function createStaffWorkspace({ store, authorization: auth, clock = () => new Da
     }
     return { commandId, version: next.version, replayed: false };
   }
-  return { listCases, detail, registrations, registration, recovery, mutate };
+  async function recoverNotification(actor, reference, input) {
+    if (!delivery) missing();
+    const { record } = await getCase(actor, reference);
+    return delivery.recover(actor, reference, record, input);
+  }
+  return { listCases, detail, registrations, registration, recovery, mutate, recoverNotification };
 }
 
 module.exports = { createStaffWorkspace, states: stateMachine.states, categories };
