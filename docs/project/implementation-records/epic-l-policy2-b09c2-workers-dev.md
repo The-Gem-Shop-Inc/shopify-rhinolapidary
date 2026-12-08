@@ -8,7 +8,7 @@ The Product Owner requested a single-identity synthetic proof and confirmed turn
 
 Migration 0008 isolates the reservation and revocation evidence from reciprocal approvals. The Worker exposes only the protected proof page and its registration action in this mode. After the owner confirms seeing the approved case, revoke the reservation and verify that the same Access session loses proof access. Disable the proof mode and remove the temporary matching secret. Preserve approval, verification, and revocation evidence. Reciprocal administrator approval and Veronica's delegation exercise remain deferred for separate testers.
 
-Migration 0008 is applied to the isolated D1. The active deployment is `e771c026-e07d-4700-aed4-2d0280c535c2`, version `12d8fd88-c444-459b-9c3a-9012e98598d3`, at 100%. The reservation ends December 9, 2026 at 17:02:55 UTC. Its single approved case is `case_99aBhWSnUTpU53Ix4xmXJw`. The route remains Access protected, previews remain disabled, and five unauthenticated paths redirected to Access. The Product Owner's real sign-in, MFA observation, binding reconciliation, and revocation remain pending.
+Migration 0008 was applied to the isolated D1 before the initial single-identity deployment `e771c026-e07d-4700-aed4-2d0280c535c2`, version `12d8fd88-c444-459b-9c3a-9012e98598d3`, at 100%. The reservation had an expiry of December 9, 2026 at 17:02:55 UTC and covered one case, `case_99aBhWSnUTpU53Ix4xmXJw`. Five unauthenticated paths redirected to Access and previews were disabled.
 
 ## Real Access assertion diagnosis
 
@@ -20,7 +20,7 @@ Deployment `220377e7-5884-451a-8b7a-8ce7eb96bd72`, version `d560a0a8-2050-4b43-9
 
 The authenticated browser returned `SIGNING_KEY_RETRIEVAL`, with both presence flags true. At the Worker's pinned `2026-10-30` compatibility date, local `workerd` fetching the actual issuer endpoint threw `TypeError` for `redirect: "error"` and returned HTTP 200 with two keys for `redirect: "manual"`. Cloudflare documents that the former requires a later compatibility date or an opt-in flag, and otherwise rejects before sending a request. The staff fetch now uses `manual` and the shared B08 verifier still rejects non-2xx responses, so signing-key redirects cannot be followed. The regression checks the exact pinned endpoint, rejects a simulated redirect, and retains the signature, claim, and authorization checks. [Workers redirect compatibility](https://developers.cloudflare.com/workers/runtime-apis/request/)
 
-Corrected staff deployment `6a1e1e34-0f9d-4892-9759-e6303403c994`, version `b5f463a7-50dc-4e42-a8e2-7b071887e866`, kept the Access issuer, dedicated audience, isolated D1, resource limits, preview restrictions, and unchanged reservation deadline. Six anonymous paths still redirect to Access. Policy 2.0 and browser regressions passed. The corrected deployment awaits real sign-in and the revocation check.
+Corrected staff deployment `6a1e1e34-0f9d-4892-9759-e6303403c994`, version `b5f463a7-50dc-4e42-a8e2-7b071887e866`, kept the Access issuer, dedicated audience, isolated D1, resource limits, preview restrictions, and unchanged reservation deadline. Six anonymous paths still redirected to Access. Policy 2.0 and browser regressions passed. The real sign-in exercise continued on the subsequent browser-origin deployment.
 
 ## Browser origin handling for single-identity enrollment
 
@@ -28,15 +28,21 @@ The Product Owner next reported `ORIGIN_DENIED`. Chromium reproduced two browser
 
 The exact HTTPS single-identity enrollment route now accepts top-level cross-site GET navigation without an Origin header while requiring the same signed Access assertion and approved D1 binding. The proof HTML uses `Referrer-Policy: same-origin`. Every enrollment POST still requires the exact Origin and rejects cross-site requests. The regressions cover authenticated navigation, absent and unauthorized assertions, cross-site writes, a null Origin, and cross-site API, fetch, and frame requests.
 
-Deployment `fb16ae24-f324-4d14-9673-8e3c134e897e` serves version `2a1147ec-c09b-495a-910a-204d80445fbf`. Verified preview URLs remain disabled, all six anonymous paths redirect to the same Access audience, and the temporary diagnostics setting has been removed. The original approval deadline is unchanged. Six integration tests and the browser regression passed. The real proof binding and revocation evidence are pending.
+Deployment `fb16ae24-f324-4d14-9673-8e3c134e897e` served version `2a1147ec-c09b-495a-910a-204d80445fbf` for the completed single-identity exercise. Preview URLs remained disabled, all six anonymous paths redirected to the same Access audience, and the temporary diagnostics setting was removed. The original approval deadline was unchanged. Six integration tests and the browser regression passed.
 
 ## Hosted single-identity acceptance
 
 On December 8, 2026, the Product Owner's authenticated browser showed `case_99aBhWSnUTpU53Ix4xmXJw` with status `SUBMITTED` on the expected deployment. Hosted D1 confirmed one individually verified human binding matching the operator-approved reservation, one identity-verification event at 20:21:42.440 UTC, and zero staff roles, grants, administrator approvals, or staff commands. The proof exposed only the permitted case reference and status. The signed-fixture regression separately verified denial of other case, identity, and mutation endpoints.
 
-I revoked the approval at 20:22:34.457 UTC. The same transaction appended one revocation record and set the verified binding to `REVOKED` at version 3. The synthetic case remained `SUBMITTED`. The Product Owner was asked to refresh in the same Access session to observe the denial before disabling the proof mode.
+The approval was revoked at 20:22:34.457 UTC. The same transaction appended one revocation record and set the verified binding to `REVOKED` at version 3. The synthetic case remained `SUBMITTED`. The Product Owner refreshed in the same signed-in Access session and reported `STAFF_SINGLE_PROOF_DENIED`, confirming that application revocation took effect while the provider session was still valid.
 
 For the tested Worker version, a bounded Workers Analytics window beginning at 20:21 UTC showed two HTTP 200 invocations with a median CPU time of 5.242 ms, maximum CPU time of 6.642 ms, median Worker wall time of 348.835 ms, maximum Worker wall time of 471.250 ms, and two total fetch subrequests. This records the small proof sample. Revocation used 12 D1 rows read and three rows written. The proof database occupied 520,192 bytes. [Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
+
+The proof application is now inactive. Deployment `f17cb8b6-f357-4294-ae1b-8c26e2471f88` serves version `3e5117d7-0def-40cb-910c-88b4cff824b8` at 100%. Enrollment and diagnostics are disabled, and the temporary roster-matching secret was removed. The approved route remains protected by Access. Anonymous requests to all six checked paths returned HTTP 302 to the same issuer and dedicated audience. Preview URLs and observability are disabled. The limits remain 100 ms CPU and 50 subrequests.
+
+Read-only reconciliation of the existing synthetic database read eight rows and wrote zero. It retained the approval, one verified and revoked binding, one verification event, one revocation event, and the unchanged case status. Staff grants, staff commands, and reciprocal enrollment slots remained at zero. The final cleanup changed only the proof deployment and its temporary secret. The existing B08 intake and quotation deployment IDs and versions matched the isolation checkpoint. Cleanup incurred no additional subscription expenditure and activated zero production workflows.
+
+Hosted acceptance is complete for the single individually verified read-only case exercise. Reciprocal administrator approval and Veronica's hosted delegation exercise remain deferred. R3-006 remains operationally blocked, R3-007 remains externally blocked, and all eight readiness blockers remain active.
 
 ## Protected deployment before the single-identity exercise
 

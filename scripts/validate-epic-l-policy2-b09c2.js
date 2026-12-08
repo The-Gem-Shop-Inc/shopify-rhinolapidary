@@ -83,7 +83,7 @@ assert.equal(continuation.preflight.accountSubdomain, approvedHost.accountSubdom
 assert.equal(continuation.preflight.hostAvailability, 'VERIFIED_UNUSED');
 assert.equal(continuation.preflight.billableUsageApi, 'UNAVAILABLE_WITH_EXISTING_SESSION');
 assert.equal(continuation.preflight.accessSeatCapacity, 'UNVERIFIED');
-assert.equal(continuation.hostedStatus, 'SINGLE_IDENTITY_VERIFIED_REVOKED_BROWSER_CHECK_PENDING');
+assert.equal(continuation.hostedStatus, 'HOSTED_SINGLE_IDENTITY_PROOF_COMPLETE');
 assert.equal(continuation.dashboardConfirmation.workersPaidActive, true);
 assert.ok(continuation.dashboardConfirmation.availableAccessSeats >= approvedHost.testers.length);
 const checkpoint = continuation.deploymentCheckpoint;
@@ -119,6 +119,7 @@ assert.deepEqual(live.seedCounts, { ...progress.localVerification.seedImport, en
 assert.equal(live.hostedStaffAcceptanceSamples, 0);
 const single = continuation.singleIdentityProof;
 assert.equal(single.scope, 'ONE_SYNTHETIC_CASE_READ_ONLY');
+assert.equal(single.realProviderSignIn, 'VERIFIED_HOSTED_SINGLE_IDENTITY');
 assert.equal(single.mfaStatus, 'PRODUCT_OWNER_CONFIRMED_AUTH_POLICY_ENABLED');
 assert.equal(single.acceptedCloudflareMembers, 1);
 assert.equal(single.soleMemberMatchedAuthorizedOwner, true);
@@ -165,7 +166,27 @@ for (const field of ['verifiedHumanBindings', 'matchingIdentityVerificationEvent
 for (const field of ['staffRoles', 'staffGrants', 'administratorApprovals', 'staffCommands']) assert.equal(accepted[field], 0);
 assert.ok(Date.parse(accepted.verifiedAtUtc) < Date.parse(accepted.proofRevokedAtUtc));
 assert.equal(accepted.durableBindingState, 'REVOKED');
-assert.equal(continuation.externalInfrastructureMutations, 13);
+assert.equal(accepted.sameSessionDenial, 'STAFF_SINGLE_PROOF_DENIED');
+assert.equal(accepted.sameSessionDenialEvidence, 'PRODUCT_OWNER_BROWSER_OBSERVATION');
+const retirement = continuation.singleIdentityRetirement;
+for (const id of ['deploymentId', 'versionId']) {
+  assert.match(retirement[id], /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+  assert.notEqual(retirement[id], accepted[id]);
+}
+assert.ok(Date.parse(retirement.deployedAtUtc) > Date.parse(accepted.proofRevokedAtUtc));
+assert.equal(retirement.mode, 'inactive');
+assert.equal(retirement.trafficPercentage, 100);
+for (const flag of ['enrollmentEnabled', 'diagnosticsEnabled', 'rosterMatchingSecretPresent',
+  'previewUrlsEnabled', 'observabilityEnabled']) assert.equal(retirement[flag], false);
+assert.equal(retirement.workersDevEnabled, true);
+assert.equal(retirement.cpuMs, 100);
+assert.equal(retirement.subrequests, 50);
+assert.equal(retirement.anonymousPathsRedirectedToDedicatedAccess, 6);
+assert.equal(retirement.databaseId, live.databaseId);
+const durable = retirement.durableEvidenceReconciliation;
+for (const field of ['revokedVerifiedBindings', 'identityVerificationEvents', 'revocationEvents']) assert.equal(durable[field], 1);
+for (const field of ['rowsWritten', 'staffGrants', 'staffCommands', 'reciprocalEnrollmentSlots']) assert.equal(durable[field], 0);
+assert.equal(continuation.externalInfrastructureMutations, 15);
 assert.equal(continuation.hostedTesterBindings, 0);
 assert.ok(fs.statSync(continuation.implementationRecord).size > 0);
 
