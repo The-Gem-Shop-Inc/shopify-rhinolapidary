@@ -12,6 +12,7 @@ import { prepareProofAdministrators } from './lib/epic-l-policy2/b09c1-local.mjs
 import staffing from '../server/epic-l-policy2-staff/responsibilities.js';
 import identity from '../server/epic-l-policy2-staff/synthetic-identity.js';
 import enrollment from '../server/epic-l-policy2-staff/proof-enrollment.js';
+import provider from '../server/epic-l-policy2-staff/provider.js';
 import hostedApproval from '../data/epic-l-policy2-b09c2-hosted-origin-approval.json' with { type: 'json' };
 
 const { C1, LOCAL_ISSUER, LOCAL_AUDIENCE, signFixture } = identity;
@@ -284,6 +285,45 @@ test('single-identity approval binds one signed human, reads one synthetic case,
   const request = (route, method = 'GET', token = owner, env = flags, host = origin) => worker.fetch(new Request(host + route, {
     method, headers: { ...(token ? { 'Cf-Access-Jwt-Assertion': token } : {}), ...(method === 'POST' ? { Origin: host } : {}) },
   }), env);
+  const diagnosticEnv = { ...flags, STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL: new Date(Date.now() + 60_000).toISOString() };
+  const claim = (overrides) => signFixture(proof.privateJwk, C1.avery, { email, ...overrides });
+  const [header, payload, signature] = owner.split('.');
+  const withHeader = (replacement) => [Buffer.from(JSON.stringify(replacement)).toString('base64url'), payload, signature].join('.');
+  const now = Math.floor(Date.now() / 1000);
+  const diagnosticCases = [
+    ['', 'MISSING_ASSERTION'], ['not-a-token', 'TOKEN_STRUCTURE'],
+    [withHeader({ alg: 'HS256', kid: proof.publicJwk.kid }), 'SIGNING_ALGORITHM'],
+    [withHeader({ alg: 'RS256' }), 'MISSING_KEY_ID'],
+    [await claim({ iss: 'https://other.cloudflareaccess.com' }), 'ISSUER_MISMATCH'],
+    [await claim({ aud: [LOCAL_AUDIENCE, 'unexpected-audience'] }), 'AUDIENCE_MISMATCH'],
+    [await claim({ exp: now - 1 }), 'TOKEN_EXPIRED'],
+    [await claim({ nbf: now + 300 }), 'TOKEN_VALIDITY_TIME'],
+    [withHeader({ alg: 'RS256', kid: 'unknown-key-id' }), 'UNKNOWN_SIGNING_KEY'],
+    [[header, payload, (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1)].join('.'), 'INVALID_SIGNATURE'],
+    [await claim({ type: 'org' }), 'TOKEN_TYPE'],
+    [await claim({ sub: '[invalid]' }), 'SUBJECT_FORMAT'],
+    [await claim({ email: null }), 'HUMAN_IDENTITY_CLAIMS'],
+  ];
+  for (const [assertion, stage] of diagnosticCases) {
+    const response = await request('/proof/enrollment', 'GET', assertion, diagnosticEnv);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      error: { code: 'STAFF_ASSERTION_INVALID', message: 'A valid staff application assertion is required.' },
+      diagnostic: { stage, assertionHeaderPresent: Boolean(assertion), accessCookiePresent: false },
+    });
+  }
+  const cookieOnly = await worker.fetch(new Request(origin + '/proof/enrollment', {
+    headers: { Cookie: 'CF_Authorization=do-not-return-this-value' },
+  }), diagnosticEnv);
+  assert.deepEqual((await cookieOnly.json()).diagnostic, { stage: 'MISSING_ASSERTION', assertionHeaderPresent: false, accessCookiePresent: true });
+  const verifyUnavailable = provider.createStaffProvider({ issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
+    diagnostics: true, fetchKeys: async () => Response.json({}, { status: 503 }) });
+  await assert.rejects(verifyUnavailable(owner), { code: 'STAFF_PROVIDER_UNAVAILABLE', assertionStage: 'SIGNING_KEY_RETRIEVAL' });
+  for (const env of [flags, { ...diagnosticEnv, STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL: new Date(Date.now() - 1000).toISOString() },
+    { ...diagnosticEnv, STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL: new Date(Date.now() + 3 * 3_600_000).toISOString() }]) {
+    assert.equal((await (await request('/proof/enrollment', 'GET', '', env)).json()).diagnostic, undefined);
+  }
+  assert.equal((await (await request('/proof/register', 'POST', '', diagnosticEnv)).json()).diagnostic, undefined);
   assert.equal((await request('/proof/enrollment', 'GET', '', flags)).status, 401);
   assert.equal((await request('/proof/enrollment', 'GET', outsider)).status, 403);
   assert.equal((await request('/proof/enrollment', 'GET', owner, { ...flags, STAFF_ORIGIN: 'https://invalid.example' }, 'https://invalid.example')).status, 403);

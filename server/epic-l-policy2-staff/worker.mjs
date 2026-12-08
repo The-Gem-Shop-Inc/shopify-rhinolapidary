@@ -81,6 +81,7 @@ function routeAccess(request, url, env) {
 export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
   return {
     async fetch(request, env) {
+      let diagnostics = false;
       try {
         const url = new URL(request.url);
         const local = routeAccess(request, url, env);
@@ -105,12 +106,19 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         }
         if (local && intakeRoutes.test(url.pathname)) return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities));
         const singleProof = env.STAFF_MODE === SINGLE_IDENTITY_MODE;
+        const secondsUntilDiagnosticsExpire = (Date.parse(env.STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL) - Date.now()) / 1000;
+        diagnostics = !local && singleProof && env.STAFF_PROOF_ENROLLMENT === 'disabled'
+          && url.pathname === '/proof/enrollment' && request.method === 'GET'
+          && secondsUntilDiagnosticsExpire > 0 && secondsUntilDiagnosticsExpire <= 7200
+          && !!await store.get(`SELECT 1 FROM staff_single_identity_proof p WHERE expires_at > unixepoch() AND
+            NOT EXISTS (SELECT 1 FROM staff_single_identity_proof_revocation r WHERE r.singleton = p.singleton)`);
         const verify = createStaffProvider(local ? {
           issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
           fetchKeys: async () => Response.json({ keys: [JSON.parse(env.LOCAL_PUBLIC_JWK)] }),
         } : {
           issuer: env.STAFF_ISSUER, audience: env.STAFF_AUDIENCE,
           includeEmail: singleProof || env.STAFF_PROOF_ENROLLMENT === 'reserved-testers',
+          diagnostics,
           fetchKeys: proofKeys || ((url, options) => fetch(url, { ...options, redirect: 'error' })),
         });
         const identities = createIdentityRegistry(store);
@@ -196,8 +204,13 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
       } catch (error) {
         const status = error.status || (error.name === 'AuthorizationError' ? 403 : error.name === 'ConflictError' ? 409
           : ['ValidationError', 'TransitionError'].includes(error.name) ? 422 : 500);
+        const diagnostic = diagnostics && error.assertionStage ? {
+          stage: error.assertionStage,
+          assertionHeaderPresent: request.headers.has('Cf-Access-Jwt-Assertion'),
+          accessCookiePresent: /(?:^|;\s*)CF_Authorization=/.test(request.headers.get('Cookie') || ''),
+        } : undefined;
         return json({ error: { code: status === 500 ? 'WORKSPACE_UNAVAILABLE' : error.code,
-          message: status === 500 ? 'The workspace could not save or read the record.' : error.message } }, status);
+          message: status === 500 ? 'The workspace could not save or read the record.' : error.message }, ...(diagnostic ? { diagnostic } : {}) }, status);
       }
     },
   };
