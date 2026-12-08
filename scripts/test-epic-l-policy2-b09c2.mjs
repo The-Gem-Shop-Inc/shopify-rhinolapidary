@@ -172,7 +172,7 @@ test('offboarding a case grant stops an in-flight mutation while the Access asse
   assert.equal((await detail(C1.veronica, id)).version, before.version);
 });
 
-async function hostedProof(t) {
+async function hostedProof(t, keyResponse = (publicKey) => Response.json({ keys: [publicKey] })) {
   const directory = await mkdtemp(join(tmpdir(), 'rhino-staff-proof-test-'));
   t.after(() => rm(directory, { recursive: true }));
   const bundle = join(directory, 'worker.mjs');
@@ -181,7 +181,11 @@ async function hostedProof(t) {
   const { createStaffWorker } = await import(pathToFileURL(bundle));
   const proof = await startB09B({ responsibilities: true, scopedProof: true, seedStaff: false });
   t.after(() => proof.close());
-  const worker = createStaffWorker({ proofKeys: async () => Response.json({ keys: [proof.publicJwk] }) });
+  const worker = createStaffWorker({ proofKeys: async (url, options) => {
+    assert.equal(url, LOCAL_ISSUER + '/cdn-cgi/access/certs');
+    assert.equal(options.redirect, 'manual');
+    return keyResponse(proof.publicJwk);
+  } });
   return { proof, worker };
 }
 
@@ -259,7 +263,9 @@ test('hosted-shaped enrollment verifies the proof assertion, restricts reserved 
 });
 
 test('single-identity approval binds one signed human, reads one synthetic case, and supports durable revocation', async (t) => {
-  const { proof, worker } = await hostedProof(t);
+  let keyRedirect = false;
+  const { proof, worker } = await hostedProof(t, (publicKey) => keyRedirect
+    ? Response.redirect('https://untrusted.example.invalid/keys', 302) : Response.json({ keys: [publicKey] }));
   await submitB09B(proof.url, { category: 'TECHNICAL_GUIDANCE' });
   await submitB09B(proof.url, { category: 'WARRANTY_DECISION' });
   const { db } = proof;
@@ -319,6 +325,11 @@ test('single-identity approval binds one signed human, reads one synthetic case,
   const verifyUnavailable = provider.createStaffProvider({ issuer: LOCAL_ISSUER, audience: LOCAL_AUDIENCE,
     diagnostics: true, fetchKeys: async () => Response.json({}, { status: 503 }) });
   await assert.rejects(verifyUnavailable(owner), { code: 'STAFF_PROVIDER_UNAVAILABLE', assertionStage: 'SIGNING_KEY_RETRIEVAL' });
+  keyRedirect = true;
+  const redirectedKeys = await request('/proof/enrollment', 'GET', owner, diagnosticEnv);
+  assert.equal(redirectedKeys.status, 503);
+  assert.equal((await redirectedKeys.json()).diagnostic.stage, 'SIGNING_KEY_RETRIEVAL');
+  keyRedirect = false;
   for (const env of [flags, { ...diagnosticEnv, STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL: new Date(Date.now() - 1000).toISOString() },
     { ...diagnosticEnv, STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL: new Date(Date.now() + 3 * 3_600_000).toISOString() }]) {
     assert.equal((await (await request('/proof/enrollment', 'GET', '', env)).json()).diagnostic, undefined);

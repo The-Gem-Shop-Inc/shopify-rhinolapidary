@@ -119,7 +119,11 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           issuer: env.STAFF_ISSUER, audience: env.STAFF_AUDIENCE,
           includeEmail: singleProof || env.STAFF_PROOF_ENROLLMENT === 'reserved-testers',
           diagnostics,
-          fetchKeys: proofKeys || ((url, options) => fetch(url, { ...options, redirect: 'error' })),
+          // The pinned compatibility date supports manual redirect handling. The verifier rejects non-2xx responses.
+          fetchKeys: (url, options) => {
+            const requestOptions = { ...options, redirect: 'manual' };
+            return proofKeys ? proofKeys(url, requestOptions) : fetch(url, requestOptions);
+          },
         });
         const identities = createIdentityRegistry(store);
         const token = tokenFrom(request, local);
