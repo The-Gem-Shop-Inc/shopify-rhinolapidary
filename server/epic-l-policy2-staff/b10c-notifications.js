@@ -74,9 +74,13 @@ function createB10CSimulation({ store, binding, signingSecret, digestKey, config
     const info = await store.get('SELECT route_key FROM b10c_notification_intents WHERE notification_id=?', row.notification_id);
     const template = staffClasses[row.message_class];
     const severity = template === 'safety' ? row.case_state === 'SAFETY_HOLD' ? 'serious' : 'safety_review' : 'ordinary';
-    const assignee = b10d && info?.route_key === 'ASSIGNMENT' ? await store.get(`SELECT a.role_key FROM private_events e
-      JOIN staff_individual_accounts a ON a.staff_ref=json_extract(e.details_json,'$.ownerReference') WHERE e.event_id=?`, row.event_id) : null;
-    const rendered = info && routes.payload(info.route_key, template, { caseReference: row.case_reference, severity, state: row.case_state }, assignee?.role_key);
+    const assignee = b10d && info?.route_key === 'ASSIGNMENT' ? await store.get(`SELECT a.role_key,
+      json_extract(c.record_json,'$.data.syntheticFacts.supportIntake.category') AS category FROM private_events e
+      JOIN staff_individual_accounts a ON a.staff_ref=json_extract(e.details_json,'$.ownerReference')
+      JOIN private_support_cases c ON c.case_reference=e.domain_reference
+      WHERE e.event_id=? AND e.domain_reference=? AND e.event_type='SUPPORT_CASE_OWNER_ASSIGNED'`, row.event_id, row.case_reference) : null;
+    const rendered = info && routes.payload(info.route_key, template, { caseReference: row.case_reference, severity, state: row.case_state },
+      assignee?.role_key, assignee?.category);
     if (!rendered) return { outcome: 'DESTINATION_UNAVAILABLE' };
     const posted = postDiscord ? await postDiscord(rendered) : await postStaffFixture(binding, rendered);
     if (!posted.evidence) return { outcome: posted.reason === 'DISCORD_REJECTED' ? 'PERMANENT_REJECTION'

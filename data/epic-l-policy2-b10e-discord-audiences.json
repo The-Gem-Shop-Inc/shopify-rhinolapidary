@@ -1,0 +1,31 @@
+{
+  "revision": "EPIC_L_B10E_DISCORD_AUDIENCES_V2",
+  "baseNotificationPolicyRevision": "EPIC_L_B10D_APPROVED_NOTIFICATION_DIRECTION",
+  "provenance": "B10E Product Owner confirmed Discord role membership and Policy routing",
+  "roles": {
+    "inspector": "Rhino Inspector",
+    "service": "Rhino Service Representative",
+    "delegator": "Rhino Delegator",
+    "policy": "Rhino Policy"
+  },
+  "membership": {
+    "avery": ["policy"],
+    "veronica": ["delegator", "policy"],
+    "kevin": ["inspector"],
+    "stephanie": ["service", "delegator"],
+    "sarah": ["service", "delegator"],
+    "warehouse_employee": ["service"]
+  },
+  "routeOverrides": { "WARRANTY_DECISION": ["policy", "delegator"] },
+  "assignmentPreferences": {
+    "avery": { "default": "policy" },
+    "veronica": { "default": "delegator", "WARRANTY_DECISION": "policy" },
+    "kevin": { "default": "inspector" },
+    "stephanie": { "default": "service", "COORDINATION": "delegator" },
+    "sarah": { "default": "service", "COORDINATION": "delegator" },
+    "warehouse_employee": { "default": "service" }
+  },
+  "hostedIncidentAudience": "inspector",
+  "operationalAuthorization": false,
+  "staffAuthorityGranted": false
+}

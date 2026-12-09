@@ -2,10 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["mode","policyRevision","revision","verificationReference","guildId","channelId","webhookId","roles","assignmentAudiences"],
+  "required": ["mode","policyRevision","revision","verificationReference","guildId","channelId","webhookId","roles"],
+  "if": { "required": ["audienceRevision"] },
+  "then": { "required": ["membership"], "properties": { "roles": { "type": "object", "required": ["policy"] } },
+    "not": { "required": ["assignmentAudiences"] } },
+  "else": { "required": ["assignmentAudiences"], "properties": { "roles": { "type": "object", "not": { "required": ["policy"] } } },
+    "not": { "required": ["membership"] } },
   "properties": {
     "mode": { "enum": ["LOCAL_SYNTHETIC","HOSTED_SYNTHETIC"] },
     "policyRevision": { "const": "EPIC_L_B10D_APPROVED_NOTIFICATION_DIRECTION" },
+    "audienceRevision": { "const": "EPIC_L_B10E_DISCORD_AUDIENCES_V2" },
     "revision": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" },
     "verificationReference": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" },
     "guildId": { "$ref": "#/$defs/snowflake" },
@@ -13,7 +19,18 @@
     "webhookId": { "$ref": "#/$defs/snowflake" },
     "roles": {
       "type": "object", "required": ["inspector","service","delegator"], "additionalProperties": false,
-      "properties": { "inspector": { "$ref": "#/$defs/role" }, "service": { "$ref": "#/$defs/role" }, "delegator": { "$ref": "#/$defs/role" } }
+      "properties": { "inspector": { "$ref": "#/$defs/role" }, "service": { "$ref": "#/$defs/role" }, "delegator": { "$ref": "#/$defs/role" }, "policy": { "$ref": "#/$defs/role" } }
+    },
+    "membership": {
+      "type": "object", "additionalProperties": false,
+      "required": ["avery","veronica","kevin","stephanie","sarah","warehouse_employee"],
+      "properties": {
+        "avery": { "const": ["policy"] }, "kevin": { "const": ["inspector"] },
+        "warehouse_employee": { "const": ["service"] },
+        "veronica": { "$ref": "#/$defs/policyDelegatorMembership" },
+        "stephanie": { "$ref": "#/$defs/serviceDelegatorMembership" },
+        "sarah": { "$ref": "#/$defs/serviceDelegatorMembership" }
+      }
     },
     "assignmentAudiences": {
       "type": "object",
@@ -22,6 +39,10 @@
     }
   },
   "$defs": {
+    "policyDelegatorMembership": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+      "items": { "enum": ["policy","delegator"] } },
+    "serviceDelegatorMembership": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+      "items": { "enum": ["service","delegator"] } },
     "snowflake": { "type": "string", "pattern": "^[1-9][0-9]{16,19}$" },
     "role": {
       "type": "object", "required": ["id","approved","mentionable"], "additionalProperties": false,

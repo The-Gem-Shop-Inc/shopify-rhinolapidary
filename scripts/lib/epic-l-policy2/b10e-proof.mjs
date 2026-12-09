@@ -5,6 +5,7 @@ import Ajv from 'ajv/dist/2020.js';
 import { startB10C } from './b10c-local.mjs';
 import { submitB09B } from './b09b-local.mjs';
 import policy from '../../../data/epic-l-policy2-b10d-notification-decisions.json' with { type: 'json' };
+import audiencesDecision from '../../../data/epic-l-policy2-b10e-discord-audiences.json' with { type: 'json' };
 import schema from '../../../schemas/epic-l-policy2-b10d-routing.schema.json' with { type: 'json' };
 import audiences from '../../../server/epic-l-policy2-staff/notification-audiences.js';
 import { ORIGIN } from '../../../server/epic-l-policy2-staff/notification-worker.mjs';
@@ -16,20 +17,21 @@ export const webhookEvents = Object.freeze([
   'email.sent', 'email.delivered', 'email.bounced', 'email.complained',
   'email.delivery_delayed', 'email.failed', 'email.suppressed',
 ]);
-const validate = new Ajv({ strict: true }).compile(schema);
-const fixtureKeys = Object.keys(policy.assignmentAudienceFixture).sort();
-
-export function routingConfiguration({ guildId, webhookId, roleIds, mentionable, assignmentAudiences, restrictedChannelConfirmed }) {
-  if (restrictedChannelConfirmed !== true || mentionable?.inspector !== true
-    || JSON.stringify(Object.keys(assignmentAudiences || {}).sort()) !== JSON.stringify(fixtureKeys)) {
-    throw new Error('Restricted channel, Inspector mentionability and assignment audiences require confirmation.');
+const validate = new Ajv({ strict: true, strictRequired: false }).compile(schema);
+export function routingConfiguration({ guildId, webhookId, roleIds, mentionable, restrictedChannelConfirmed }) {
+  if (restrictedChannelConfirmed !== true || mentionable?.inspector !== true) {
+    throw new Error('Restricted channel and Inspector mentionability require confirmation.');
+  }
+  const keys = Object.keys(audiencesDecision.roles);
+  if ([roleIds, mentionable].some((values) => Object.keys(values || {}).sort().join() !== [...keys].sort().join())) {
+    throw new Error('Supply exactly the four approved Discord roles.');
   }
   const config = {
-    mode: 'HOSTED_SYNTHETIC', policyRevision: policy.revision, revision: 'b10e-' + randomUUID(),
+    mode: 'HOSTED_SYNTHETIC', policyRevision: policy.revision, audienceRevision: audiencesDecision.revision, revision: 'b10e-v2-' + randomUUID(),
     verificationReference: 'operator-confirmed-' + randomUUID(), guildId, channelId, webhookId,
-    roles: Object.fromEntries(Object.keys(policy.roles).map((name) => [name, {
+    roles: Object.fromEntries(keys.map((name) => [name, {
       id: roleIds?.[name], approved: true, mentionable: mentionable?.[name],
-    }])), assignmentAudiences,
+    }])), membership: structuredClone(audiencesDecision.membership),
   };
   if (!validate(config)) throw new Error('Invalid proof routing metadata.');
   audiences.consolidatedRouting(config, 'HOSTED_SYNTHETIC');
@@ -47,6 +49,7 @@ export async function callbackConfiguration(databaseId) {
   config.workers_dev = true;
   config.keep_vars = true;
   config.vars.NOTIFICATION_MODE = 'hosted-synthetic-notifications';
+  config.vars.NOTIFICATION_AUDIENCE_REVISION = audiencesDecision.revision;
   config.vars.RESEND_PROOF_SENDER = 'onboarding@resend.dev';
   config.d1_databases = [{ binding: 'NOTIFICATION_DB', database_name: databaseName, database_id: databaseId }];
   return config;
@@ -71,9 +74,11 @@ export async function prepareSeed(routing, expiresAt) {
   if (!Number.isInteger(expiresAt) || expiresAt - now < 900 || expiresAt - now > 14400) {
     throw new Error('Choose a proof expiry between 15 minutes and four hours from now.');
   }
-  if (!validate(routing.config) || routing.config.mode !== 'HOSTED_SYNTHETIC' || routing.config.channelId !== channelId
+  if (!validate(routing.config) || routing.config.audienceRevision !== audiencesDecision.revision
+    || routing.config.mode !== 'HOSTED_SYNTHETIC' || routing.config.channelId !== channelId
     || JSON.stringify(routing.config) !== routing.bytes
     || createHash('sha256').update(routing.bytes).digest('hex') !== routing.digest) throw new Error('Proof routing digest mismatch.');
+  audiences.consolidatedRouting(routing.config, 'HOSTED_SYNTHETIC');
   const runtime = await startB10C({ b10d: true, seedStaff: false });
   try {
     const manifest = [];

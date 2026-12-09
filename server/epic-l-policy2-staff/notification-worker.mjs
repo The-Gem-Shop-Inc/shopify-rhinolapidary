@@ -5,6 +5,7 @@ import simulation from './b10c-notifications.js';
 import discord from './discord-transport.js';
 import audiences from './notification-audiences.js';
 import decisions from '../../data/epic-l-policy2-b10d-notification-decisions.json' with { type: 'json' };
+import successor from '../../data/epic-l-policy2-b10e-discord-audiences.json' with { type: 'json' };
 
 const { createD1StaffStore } = persistence;
 const { createNotificationProcessing } = processing;
@@ -24,7 +25,8 @@ export function createNotificationWorker({ fetcher = fetch } = {}) {
     if (!scope || typeof env.NOTIFICATION_ROUTING_CONFIG !== 'string'
       || createHash('sha256').update(env.NOTIFICATION_ROUTING_CONFIG).digest('hex') !== scope.config_digest) return null;
     const config = JSON.parse(env.NOTIFICATION_ROUTING_CONFIG);
-    if (config.revision !== scope.config_revision) return null;
+    if (config.revision !== scope.config_revision || (env.NOTIFICATION_AUDIENCE_REVISION !== undefined
+      && (env.NOTIFICATION_AUDIENCE_REVISION !== successor.revision || config.audienceRevision !== successor.revision))) return null;
     audiences.consolidatedRouting(config, 'HOSTED_SYNTHETIC');
     return { store, scope, config };
   }

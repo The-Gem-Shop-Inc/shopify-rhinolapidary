@@ -5,26 +5,115 @@ import { test } from 'node:test';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { unstable_splitSqlQuery as splitSql } from 'wrangler';
 import { Webhook } from 'standardwebhooks';
+import Ajv from 'ajv/dist/2020.js';
+import { startB10C, consolidatedFixture } from './lib/epic-l-policy2/b10c-local.mjs';
+import { submitB09B } from './lib/epic-l-policy2/b09b-local.mjs';
+import audiences from '../server/epic-l-policy2-staff/notification-audiences.js';
+import notifications from '../server/epic-l-policy2-staff/b10c-notifications.js';
+import persistence from '../server/epic-l-policy2-staff/d1-administration.js';
+import identity from '../server/epic-l-policy2-staff/synthetic-identity.js';
 import { callback, callbackConfiguration, channelId, exportSql, prepareSeed, routingConfiguration } from './lib/epic-l-policy2/b10e-proof.mjs';
 import { ORIGIN, createNotificationWorker } from '../server/epic-l-policy2-staff/notification-worker.mjs';
 import policy from '../data/epic-l-policy2-b10d-notification-decisions.json' with { type: 'json' };
+import successor from '../data/epic-l-policy2-b10e-discord-audiences.json' with { type: 'json' };
+import schema from '../schemas/epic-l-policy2-b10d-routing.schema.json' with { type: 'json' };
 
 const metadata = { guildId: '100000000000000001', webhookId: '100000000000000002', restrictedChannelConfirmed: true,
-  roleIds: { inspector: '100000000000000003', service: '100000000000000004', delegator: '100000000000000005' },
-  mentionable: { inspector: true, service: false, delegator: false }, assignmentAudiences: policy.assignmentAudienceFixture };
+  roleIds: { inspector: '100000000000000003', service: '100000000000000004', delegator: '100000000000000005', policy: '100000000000000007' },
+  mentionable: { inspector: true, service: true, delegator: true, policy: true } };
 const mockEndpoint = 'https://discord.com/api/webhooks/' + metadata.webhookId + '/' + 'fixture_'.repeat(5);
 
 test('private proof configuration pins channel, Worker, and D1 boundaries', async () => {
   assert.throws(() => routingConfiguration({ ...metadata, restrictedChannelConfirmed: false }));
   assert.throws(() => routingConfiguration({ ...metadata, mentionable: { ...metadata.mentionable, inspector: false } }));
-  assert.throws(() => routingConfiguration({ ...metadata, assignmentAudiences: {} }));
+  assert.throws(() => routingConfiguration({ ...metadata, roleIds: { ...metadata.roleIds, policy: metadata.roleIds.service } }));
+  assert.throws(() => routingConfiguration({ ...metadata, roleIds: { ...metadata.roleIds, unrelated: '100000000000000008' } }));
   await assert.rejects(callbackConfiguration('6e0147a4-8a69-426a-ad61-a7918ecef357'));
   const config = await callbackConfiguration(randomUUID());
   assert.equal(config.preview_urls, false);
   assert.equal(config.workers_dev, true);
   assert.equal(config.triggers, undefined);
   assert.equal(config.keep_vars, true);
+  assert.equal(config.vars.NOTIFICATION_AUDIENCE_REVISION, successor.revision);
   assert.equal(config.d1_databases[0].database_name, 'rhino-policy2-notifications-proof-d1');
+});
+
+test('successor membership selects one contextual audience and preserves historical routing', () => {
+  const validate = new Ajv({ strictRequired: false }).compile(schema);
+  const legacy = consolidatedFixture();
+  const config = { ...routingConfiguration(metadata).config, mode: 'LOCAL_SYNTHETIC' };
+  assert.ok(validate(legacy));
+  assert.ok(validate(config));
+  assert.deepEqual(config.membership, { avery: ['policy'], veronica: ['delegator','policy'], kevin: ['inspector'],
+    stephanie: ['service','delegator'], sarah: ['service','delegator'], warehouse_employee: ['service'] });
+  const projection = { caseReference: 'case_fixture_001', severity: 'ordinary', state: 'SUBMITTED' };
+  const route = (key, person, category) => audiences.consolidatedRouting(config, config.mode)
+    .payload(key, 'assignment', projection, person, category);
+  for (const [key, person, category, target] of [
+    ['WARRANTY_DECISION', null, null, 'policy'], ['COORDINATION', null, null, 'delegator'],
+    ['ASSIGNMENT','avery','WARRANTY_DECISION','policy'], ['ASSIGNMENT','veronica','WARRANTY_DECISION','policy'],
+    ['ASSIGNMENT','veronica','COORDINATION','delegator'], ['ASSIGNMENT','stephanie','SHIPPING_CLAIM','service'],
+    ['ASSIGNMENT','sarah','PARTS_QUESTION','service'], ['ASSIGNMENT','sarah','COORDINATION','delegator'],
+    ['ASSIGNMENT','kevin','TECHNICAL_GUIDANCE','inspector'], ['ASSIGNMENT','warehouse_employee','PARTS_QUESTION','service'],
+  ]) {
+    const result = route(key, person, category);
+    assert.equal(result.route.reference, target);
+    assert.deepEqual(result.payload.allowed_mentions, { parse: [], roles: [metadata.roleIds[target]], users: [], replied_user: false });
+  }
+  config.roles.policy.mentionable = false;
+  assert.equal(route('WARRANTY_DECISION').route.reference, 'delegator');
+  config.roles.delegator.mentionable = false;
+  assert.equal(route('ASSIGNMENT', 'sarah', 'COORDINATION'), null);
+  assert.equal(route('WARRANTY_DECISION'), null);
+  const safety = { ...projection, severity: 'serious', state: 'SAFETY_HOLD' };
+  const incident = (mode) => audiences.consolidatedRouting({ ...config, mode }, mode).payload('SERIOUS_SAFETY', 'safety', safety);
+  assert.equal(incident('HOSTED_SYNTHETIC').route.reference, 'inspector');
+  config.roles.inspector.mentionable = false;
+  assert.equal(incident('HOSTED_SYNTHETIC'), null);
+  assert.equal(incident('LOCAL_SYNTHETIC').route.reference, 'service');
+  for (const bad of [{ ...config, audienceRevision: 'unknown' },
+    { ...config, membership: { ...config.membership, sarah: ['service','service'] } },
+    { ...config, membership: { ...config.membership, avery: ['unknown'] } }]) {
+    assert.equal(validate(bad), false);
+    assert.throws(() => audiences.consolidatedRouting(bad, 'LOCAL_SYNTHETIC'), /CONFIGURATION_DENIED/);
+  }
+  assert.equal(audiences.consolidatedRouting(legacy, 'LOCAL_SYNTHETIC').payload('WARRANTY_DECISION', 'assignment', projection).route.reference, 'service');
+});
+
+test('assignment notices use the persisted case category and original assignment event without granting staff access', async () => {
+  const config = { ...routingConfiguration(metadata).config, mode: 'LOCAL_SYNTHETIC' };
+  const app = await startB10C({ b10d: true, routing: config });
+  const { C1, signFixture } = identity;
+  try {
+    const store = persistence.createD1StaffStore(app.db);
+    let rendered;
+    const transport = notifications.createB10CSimulation({ store, config, b10d: true, binding: {},
+      digestKey: 'local-fixture', signingSecret: 'whsec_' + randomBytes(32).toString('base64'),
+      postDiscord: async (message) => { rendered = message; return { reason: 'DISCORD_RESPONSE_INVALID' }; },
+    });
+    const request = async (reference, actor, command) => fetch(app.url + '/api/cases/' + reference + (command ? '/commands' : ''), {
+      method: command ? 'POST' : 'GET', headers: { 'Cf-Access-Jwt-Assertion': await signFixture(app.privateJwk, actor),
+        ...(command ? { 'Content-Type': 'application/json', Origin: app.url } : {}) },
+      ...(command ? { body: JSON.stringify(command) } : {}),
+    });
+    for (const [category, actor, owner] of [
+      ['SHIPPING_CLAIM', C1.stephanie, C1.sarah], ['PARTS_QUESTION', C1.sarah, C1.stephanie],
+    ]) {
+      const { receipt } = await submitB09B(app.url, { category });
+      const row = await store.get('SELECT case_reference, state FROM private_support_cases WHERE receipt_id=?', receipt.receiptId);
+      assert.equal((await request(row.case_reference, C1.avery)).status, 403);
+      const view = await (await request(row.case_reference, actor)).json();
+      const assigned = await request(row.case_reference, actor, { commandId: randomUUID(), expectedVersion: view.version,
+        operation: 'assign', owner, reason: 'Synthetic assignment routing verification' });
+      assert.equal(assigned.status, 200, await assigned.text());
+      const notice = await store.get("SELECT * FROM notification_ledger WHERE case_reference=? AND message_class='ASSIGNMENT_ALERT'", row.case_reference);
+      assert.ok(notice);
+      rendered = undefined;
+      await transport.deliver({ ...notice, case_state: row.state }, 'fixture-not-sent');
+      assert.equal(rendered.route.reference, 'service');
+      assert.deepEqual(rendered.payload.allowed_mentions.roles, [metadata.roleIds.service]);
+    }
+  } finally { await app.close(); }
 });
 
 test('fresh migrated D1 imports the synthetic seed atomically and caps hosted sends across suspensions', async () => {
@@ -81,6 +170,7 @@ test('fresh migrated D1 imports the synthetic seed atomically and caps hosted se
     const signingSecret = 'whsec_' + randomBytes(32).toString('base64');
     const signer = new Webhook(signingSecret);
     const env = { NOTIFICATION_MODE: 'hosted-synthetic-notifications', NOTIFICATION_ORIGIN: ORIGIN, NOTIFICATION_POLICY_REVISION: policy.revision,
+      NOTIFICATION_AUDIENCE_REVISION: successor.revision,
       NOTIFICATION_DB: db, NOTIFICATION_ROUTING_CONFIG: routing.bytes, RESEND_PROOF_SENDER: 'onboarding@resend.dev',
       RHINO_DISCORD_WEBHOOK_URL: mockEndpoint, RESEND_API_KEY: 'fixture', RESEND_WEBHOOK_SECRET: signingSecret,
       RESEND_CORRELATION_KEY: randomBytes(32).toString('hex') };
@@ -90,6 +180,8 @@ test('fresh migrated D1 imports the synthetic seed atomically and caps hosted se
       assert.equal((await worker.fetch(new Request(ORIGIN + path, { method: 'POST' }), env)).status, 404);
     }
     assert.equal((await post('{}')).status, 401);
+    const request = new Request(callback, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+    assert.equal((await worker.fetch(request, { ...env, NOTIFICATION_ROUTING_CONFIG: routing.bytes + ' ' })).status, 404);
     assert.equal((await post('x'.repeat(17000))).status, 413);
     const now = new Date();
     const signed = (body, id, date = now) => ({ 'Svix-Id': id, 'Svix-Timestamp': String(Math.floor(date.getTime() / 1000)),
