@@ -21,4 +21,29 @@ Use `scripts/read-epic-l-policy2-b10e-evidence.sql` against the newly approved d
 
 After the bounded attempts, set `suspended=1` in the proof singleton and redeploy the callback-only configuration without a schedule. Verify the trigger was removed and obtain sanitized evidence of any signed callbacks that arrive during suspension. Review the Resend delivery log for pending retries before removing the callback. Preserve any late accepted evidence. Once settled, remove the Resend webhook, revoke the dedicated sending key, remove the notification Worker's five proof secrets, and restore its tracked inactive configuration unless retention is separately approved. The isolated D1 stays intact. If evidence is uncertain, suspend first, reconcile the original attempt through provider evidence, and preserve identifiers and results. A delayed callback does not authorize resending.
 
-Current disposition is provisioned and waiting for private provider configuration. There is one Worker and one D1 database. At handoff there were zero credential bindings, send reservations, provider messages, verified provider callbacks, active schedules, and production activations. B08, retired B09, quotation infrastructure and all eight readiness blockers retain their established dispositions.
+## Hosted execution
+
+The Product Owner completed private configuration. The secret upload created deployment `1dc2afd4-3d28-409b-b58c-06d4d148a06c`, version `8c7e18e7-478c-4565-a3b5-6dcff333e217`. The read-only checks confirmed all five encrypted binding names, the four-role successor, the exact D1 UUID, and the manifest digest. The seed imported once with four cases, four permits, zero attempts, and zero staff bindings while dispatch was suspended. Hosted probes rejected missing and invalid signatures with 401, oversized callbacks with 413, and unsupported media with 415. The callback GET, dispatcher, staff route, and unexpected callback query returned 404. [Hosted execution evidence](../../qa/evidence/epic-l/b10e-hosted-provider-acceptance.json)
+
+The strict schedule began at 20:22:18 UTC on December 9, 2026 and used the pinned post-upload version. The Worker permits one claim per invocation and one attempt per permitted notification. Proof resources remain isolated from intake, staff, quotation, and production workloads. Authenticated case-link acceptance remains deferred.
+
+The four permits each produced one claim during the scheduled exercise. The first invocation arrived at 20:35:41 UTC. Each of the seven verified Resend callbacks returned HTTP 200 and was matched to its original case, notification, provider message, and attempt. Earlier and later observations remain separate in D1. [Correlated delivery evidence](../../qa/evidence/epic-l/b10e-hosted-provider-acceptance.json)
+
+| Proof | Provider evidence | Final notification state |
+| --- | --- | --- |
+| HRDE Inspector alert | Message `1580325843299860571` in channel `1506684202706403510`, with exactly the configured Inspector role metadata | `DELIVERY_CONFIRMED` |
+| Resend delivery | Send response and signed `SENT` and `DELIVERED` events | `DELIVERY_CONFIRMED` |
+| Resend bounce | Send response and signed `SENT` and `BOUNCED` events | `RECOVERY_REQUIRED` |
+| Resend complaint | Send response and signed `SENT`, `DELIVERED`, and `COMPLAINED` events | `RECOVERY_REQUIRED` |
+
+Discord confirms channel message creation and the configured role mention. Human acknowledgement remains unobserved. Resend delivery evidence is for the provider's synthetic test recipient. The required customer safety warning remained pending, had zero attempts, and had no acknowledgement or staff-contact evidence. The case stayed on `SAFETY_HOLD`, and the proof database retained zero staff bindings.
+
+Four scheduled invocations used 7–12 ms CPU and 0.660–4.146 s wall time. Seven signed callback invocations used 5–10 ms CPU and 0.340–0.400 s wall time. The 11 successful invocations used 97.290 ms aggregate CPU and five outbound Worker subrequests, consisting of four provider POSTs and one HRDE metadata GET. D1 analytics recorded 1,603 rows read and 102 written during the active window, including monitoring. The database occupied 802,816 bytes after the proof. The exercise changed zero subscriptions, and the session had no invoice-level expenditure access. [Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
+
+## Retirement state
+
+The processor was suspended at `20:50:58.190Z` and the schedule was removed at `20:50:58.718Z`. All four permits remain durably consumed. The retired-send deployment is `422530cb-5f70-4221-b97c-ecabadd20b7f`, version `9cb868e4-6816-484c-b8b3-f42d170176b2`. It retains the callback signing, correlation, and routing bindings. The Worker sending bindings were removed. The existing HRDE webhook remains available at Discord. The signed callback route stays available for late evidence, rejects unsigned requests with 401, and the dispatcher route returns 404. The final reconciliation observed no new callbacks after suspension. The isolated D1 and immutable history remain in place.
+
+In Resend, review the dedicated proof webhook's delivery log for pending retries. Once settled, disable or remove that webhook and revoke the dedicated `Rhino B10E Proof` sending key. Confirm retirement without sharing credentials. The remaining Cloudflare cleanup is to retire the callback and its three proof bindings while preserving D1. [Resend retry and retirement behavior](https://resend.com/docs/webhooks/retries-and-replays)
+
+Hosted synthetic provider acceptance is complete. R3-008 remains operationally blocked, authenticated case links remain deferred, and all eight readiness blockers remain active. Production activations are zero.

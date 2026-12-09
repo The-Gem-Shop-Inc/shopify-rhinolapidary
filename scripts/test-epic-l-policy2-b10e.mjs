@@ -174,8 +174,8 @@ test('fresh migrated D1 imports the synthetic seed atomically and caps hosted se
       NOTIFICATION_DB: db, NOTIFICATION_ROUTING_CONFIG: routing.bytes, RESEND_PROOF_SENDER: 'onboarding@resend.dev',
       RHINO_DISCORD_WEBHOOK_URL: mockEndpoint, RESEND_API_KEY: 'fixture', RESEND_WEBHOOK_SECRET: signingSecret,
       RESEND_CORRELATION_KEY: randomBytes(32).toString('hex') };
-    const post = (body, headers = {}) => worker.fetch(new Request(callback, { method: 'POST', body,
-      headers: { 'Content-Type': 'application/json', ...headers } }), env);
+    const post = (body, headers = {}, bindings = env) => worker.fetch(new Request(callback, { method: 'POST', body,
+      headers: { 'Content-Type': 'application/json', ...headers } }), bindings);
     for (const path of ['/', '/dispatch', '/api/cases', '/proof/enrollment']) {
       assert.equal((await worker.fetch(new Request(ORIGIN + path, { method: 'POST' }), env)).status, 404);
     }
@@ -200,13 +200,14 @@ test('fresh migrated D1 imports the synthetic seed atomically and caps hosted se
     assert.equal(await count('b10c_staff_receipts'), 1);
     assert.equal(await count('b10c_email_provider_links'), 3);
     await db.prepare('UPDATE b10d_processor_scope SET suspended=1 WHERE singleton=1').run();
+    const { RESEND_API_KEY, RHINO_DISCORD_WEBHOOK_URL, ...callbackBindings } = env;
     for (const [recipient, { id, body }] of payloads) {
       const event = JSON.stringify({ type: 'email.' + recipient.split('@')[0], created_at: new Date().toISOString(),
         data: { email_id: id, to: [recipient], from: body.from } });
       const eventId = 'msg_' + randomUUID();
       const headers = signed(event, eventId);
       assert.equal((await post(event, { ...headers, 'Svix-Signature': 'invalid' })).status, 401);
-      const receipt = await post(event, headers);
+      const receipt = await post(event, headers, callbackBindings);
       assert.equal(receipt.status, 200);
       assert.deepEqual(await receipt.json(), { received: true });
       assert.equal((await post(event, headers)).status, 200);
