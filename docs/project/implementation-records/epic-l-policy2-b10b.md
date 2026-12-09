@@ -1,6 +1,6 @@
 # B10B HRDE Discord integration
 
-The dedicated HRDE adapter is validated locally against controlled Discord protocol fixtures. Actual Discord delivery requires a replacement webhook and confirmation that the intended channel is appropriately restricted. The earlier credential was treated as exposed. This record contains no external message claim, and authenticated case-link acceptance remains deferred.
+HRDE connectivity is accepted for one synthetic message to the restricted Discord channel. The Product Owner privately supplied the replacement webhook through the approved helper and confirmed channel restriction. The local proof database confirms one actual Discord message receipt. Authenticated case links and full hosted notification acceptance remain deferred.
 
 ## Templates and local preview
 
@@ -8,7 +8,13 @@ Run `node scripts/run-epic-l-policy2-b10b.mjs --preview` for a synthetic Discoho
 
 The transport permits only an HTTPS Discord webhook URL in the expected path format. It verifies the HRDE webhook and matching channel through Discord before attempting a POST. Requests refuse redirects, use `wait=true`, and bound the response read. An accepted response must identify the expected webhook, channel, message, and redacted embed. Mention parsing is disabled. The proof includes no case link. Future configured links require an exact approved HTTPS origin, with the retired B09 proof explicitly excluded. The allowlist is currently empty. [Discord webhook reference](https://docs.discord.com/developers/resources/webhook#execute-webhook)
 
-## One-message proof
+## Accepted one-message proof
+
+Read-only reconciliation of the isolated local D1 database confirmed exactly one synthetic case, one incident obligation, one permit, one POST reservation, and one actual provider receipt. Case `case_ndwv438hLB3wh7ajm5H5Cg` used channel `1506684202706403510` and template `B10B_DISCORD_V1`. The reservation and `DISCORD_MESSAGE_CREATED` outcome share attempt `ntfatt_0f1a24aa-298e-4ce2-bd58-b627c3e84261`. The provider receipt was recorded from the POST response at `2026-12-08T23:00:53.003Z`, and its message identity and originating case event were verified. The provider message ID stays in restricted local diagnostics. There are zero fixture receipts or staff commands in this proof.
+
+The optional Discord alert is `DELIVERY_CONFIRMED`. The case is still `SAFETY_HOLD`, the customer warning is unresolved in `RECOVERY_REQUIRED`, and no customer acknowledgement was created. Closure generated zero additional messages and zero infrastructure or production changes. The webhook secret has not been configured in Cloudflare. Preserve the existing proof data and use the local receipt for review.
+
+## Historical operator procedure
 
 1. Replace the exposed HRDE webhook in Discord while preserving the intended name, avatar, and restricted channel. Confirm that the channel is appropriately restricted and copy its channel ID. The channel ID is configuration metadata.
 2. From the repository in PowerShell run `./scripts/invoke-epic-l-policy2-b10b.ps1 -ChannelId <channel-id> -ConfirmRestrictedChannelAndReplacement`. Enter the replacement URL when the hidden `RHINO_DISCORD_WEBHOOK_URL` prompt appears. The helper passes it to the child process over stdin and releases the native secret buffer. Keep it out of command arguments, history, chat, and files. A future hosted implementation must use the encrypted Worker secret with that identifier.
