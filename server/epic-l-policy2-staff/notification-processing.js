@@ -4,6 +4,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const policy = require('../../data/epic-l-policy2-b10a-notifications.json');
 const support = require('../../data/epic-l-policy2-support-safety-contract.json');
 const { StaffError } = require('./authorization');
+const { notificationTimeline } = require('./notification-timeline');
 
 const ACK = 'SYNTHETIC_SUPPORT_ACKNOWLEDGEMENT_NO_POLICY_PROMISES';
 const WARNING = 'STATIC_APPROVED_STOP_USE_WARNING_REQUIRED';
@@ -106,7 +107,8 @@ function historyStatement(row, { id = 'ntfevt_' + randomUUID(), action, state, a
   actor?.expiresAt ?? null, eligibleAt, clock()];
 }
 
-function createNotificationProcessing(store, { transport, discordProof = false, b10c = false, clock = () => new Date().toISOString() } = {}) {
+function createNotificationProcessing(store, { transport, discordProof = false, b10c = false, b10d = false, hostedChannels = null,
+  clock = () => new Date().toISOString() } = {}) {
   const save = (row, event) => store.batch([historyStatement(row, event, clock)]);
   const evidenceTable = discordProof || b10c ? 'notification_delivery_evidence' : 'synthetic_notification_observations';
   const observations = `SELECT o.attempt_id,o.evidence_ref,o.outcome FROM ${evidenceTable} o
@@ -140,9 +142,16 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
     const expired = await store.all(`SELECT n.* FROM notification_ledger n
       WHERE state = 'DELIVERY_ATTEMPTED' AND lease_until <= unixepoch() ${scope} ORDER BY lease_until LIMIT 8`);
     for (const row of expired) await trySave(row, { action: 'EXPIRE', state: 'RECOVERY_REQUIRED', attempt: row.current_attempt, reason: 'LEASE_EXPIRED' });
+    const permits = hostedChannels ? `AND n.notification_id IN (SELECT notification_id FROM b10d_send_permits
+      WHERE permit_channel IN (SELECT value FROM json_each(?)))` : '';
+    const ordinarySchedule = b10d && !transport.businessOpen() ? `AND (n.channel='SYNTHETIC_EMAIL' OR n.message_class='INCIDENT_ALERT'
+      OR EXISTS(SELECT 1 FROM b10c_notification_intents i JOIN notification_ledger prior ON prior.notification_id=i.recovery_of
+        WHERE i.notification_id=n.notification_id AND prior.message_class='STATIC_APPROVED_STOP_USE_WARNING_REQUIRED')
+      OR EXISTS(SELECT 1 FROM b10d_fallbacks f JOIN notification_ledger prior ON prior.notification_id=f.primary_id
+        WHERE f.fallback_id=n.notification_id AND prior.message_class='INCIDENT_ALERT'))` : '';
     const ready = await store.all(`SELECT n.*, c.state AS case_state FROM notification_ledger n JOIN private_support_cases c USING(case_reference)
-      WHERE n.state = 'PENDING' AND n.eligible_at <= unixepoch() AND n.content_revision = ? ${scope}
-      ORDER BY n.eligible_at,n.notification_id LIMIT 8`, policy.revision);
+      WHERE n.state = 'PENDING' AND n.eligible_at <= unixepoch() AND n.content_revision = ? ${scope} ${permits} ${ordinarySchedule}
+      ORDER BY n.eligible_at,n.notification_id LIMIT 8`, policy.revision, ...(hostedChannels ? [JSON.stringify(hostedChannels)] : []));
     for (const row of ready) await processOne(row);
     if (b10c) await transport.queueRecoveryAlerts();
   }
@@ -159,7 +168,8 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
     const rows = await store.all(`SELECT * FROM notification_ledger WHERE case_reference = ? AND notification_id > ?
       ORDER BY notification_id LIMIT 9`, reference, before || '');
     const items = await Promise.all(rows.slice(0, 8).map(async (row) => {
-      const events = await store.all(`SELECT h.action,h.reason_code AS reason,h.occurred_at AS at,o.outcome AS evidence
+      const events = await store.all(`SELECT h.action,h.reason_code AS reason,h.occurred_at AS at,o.outcome AS evidence,
+        h.attempt_id AS attempt,h.expected_version AS sequence,h.event_id AS identity
         ${discordProof ? ',o.source,CASE WHEN ? THEN o.message_id END AS messageId,CASE WHEN ? THEN o.channel_id END AS channelId' : ''}
         FROM notification_history h LEFT JOIN ${evidenceTable} o ON o.evidence_ref = h.evidence_ref
         WHERE h.notification_id = ? ORDER BY h.expected_version DESC LIMIT 12`, ...(discordProof ? [Number(restricted), Number(restricted)] : []), row.notification_id);
@@ -168,8 +178,8 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
         || (['ACCEPTED', 'CHANNEL_CREATED'].includes(evidence?.outcome) && !row.required));
       const disposition = row.state === 'DELIVERY_FAILED' && !row.required && evidence?.outcome === 'REJECTED';
       const email = b10c && row.channel === 'SYNTHETIC_EMAIL';
-      const providerEvents = email ? await store.all(`SELECT kind,occurred_epoch FROM b10c_email_events
-        WHERE notification_id=? ORDER BY occurred_epoch DESC,event_id LIMIT 12`, row.notification_id) : [];
+      const providerEvents = email ? await store.all(`SELECT event_id,attempt_id,kind,occurred_epoch,received_epoch FROM b10c_email_events
+        WHERE notification_id=? ORDER BY occurred_epoch DESC,event_id LIMIT 64`, row.notification_id) : [];
       const emailStatus = email ? await store.get(`SELECT EXISTS(SELECT 1 FROM b10c_email_provider_links p WHERE p.notification_id=q.notification_id) accepted,
         EXISTS(SELECT 1 FROM b10c_email_conflicts c WHERE c.notification_id=q.notification_id) conflict,
         EXISTS(SELECT 1 FROM b10c_email_events e WHERE e.notification_id=q.notification_id AND e.kind='DELIVERED') delivered,
@@ -178,11 +188,14 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
           ORDER BY occurred_epoch DESC,event_id LIMIT 1) adverse FROM b10c_email_requests q WHERE q.notification_id=?`, row.notification_id) : null;
       const routing = b10c && !email ? await store.get(`SELECT i.route_key, r.responsibility, r.used_fallback
         FROM b10c_notification_intents i LEFT JOIN b10c_staff_receipts r USING(notification_id) WHERE i.notification_id=?`, row.notification_id) : null;
+      const warning = b10d && row.message_class === WARNING ? await store.get(`SELECT
+        MAX(satisfies) AS satisfied,COUNT(*) AS observations FROM b10d_warning_evidence WHERE notification_id=?`, row.notification_id) : null;
+      const completedReview = b10d && !!await store.get('SELECT 1 FROM b10d_completed_case_reviews WHERE notification_id=?', row.notification_id);
       return { id: row.notification_id, version: row.version, type: row.message_class, state: row.state, required: !!row.required,
-        attempts: row.attempt_count, events: [...events, ...providerEvents.map((event) => ({
-          reason: 'EMAIL_' + event.kind, at: new Date(event.occurred_epoch * 1000).toISOString(),
-        }))], action: reconcile ? 'reconcile' : disposition ? 'dispose' : null,
+        attempts: row.attempt_count, events: notificationTimeline(events, providerEvents, emailStatus?.accepted),
+        action: reconcile ? 'reconcile' : disposition ? 'dispose' : null,
         ...(b10c ? { email, emailStatus, routing } : {}),
+        ...(b10d ? { warning, completedReview, eligibleAt: row.eligible_at ? new Date(row.eligible_at * 1000).toISOString() : null } : {}),
         ...(discordProof ? { discordProof: true } : {}) };
     }));
     return { items, next: rows.length > 8 ? rows[7].notification_id : null,

@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 12,
+      "maxItems": 13,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007", "R3-008"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -113,6 +113,11 @@
             "itemId": { "const": "R3-008" }, "batchId": { "const": "EPIC-L-POLICY2-B10C" },
             "engineeringStatus": { "const": "LOCAL_D1_DISCORD_ROUTING_AND_SIGNED_EMAIL_SIMULATION" },
             "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b10c-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-008" }, "batchId": { "const": "EPIC-L-POLICY2-B10D" },
+            "engineeringStatus": { "const": "INACTIVE_NOTIFICATION_WORKER_AND_LOCAL_RECOVERY_VALIDATED" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b10d-progress.json" }
           } }
         ]
       }

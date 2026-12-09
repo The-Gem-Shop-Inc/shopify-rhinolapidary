@@ -595,6 +595,7 @@ const notificationNames = {
   STATIC_APPROVED_STOP_USE_WARNING_REQUIRED: 'Customer safety warning',
   ASSIGNMENT_ALERT: 'Employee assignment alert', INCIDENT_ALERT: 'Internal incident alert',
   REVIEW_ALERT: 'New request review', RECOVERY_ALERT: 'Delivery recovery alert',
+  EMERGENCY_FALLBACK: 'Warehouse emergency email',
 };
 const notificationUpdates = {
   RESERVED: 'Delivery attempt started', CONFIRMED: 'Delivery evidence recorded', ACCEPTED: 'Service accepted the alert',
@@ -614,6 +615,7 @@ const notificationUpdates = {
   EMAIL_SUPPRESSED: 'Email suppressed', EMAIL_FAILED: 'Email could not be sent', EMAIL_COMPLAINED: 'Recipient reported the email',
   EMAIL_IDEMPOTENCY_EXPIRED: 'The safe retry window expired', EMAIL_REQUEST_CHANGED: 'The email request changed',
   EMAIL_THROTTLE_REVIEW: 'The provider asked us to wait', EMAIL_MESSAGE_ID_CONFLICT: 'Provider evidence needs investigation',
+  WARNING_CONTACT_INVALID: 'Review the warning contact details',
 };
 const deliveryStatus = {
   PENDING: 'Waiting to send', DELIVERY_ATTEMPTED: 'Sending', DELIVERY_CONFIRMED: 'Delivery confirmed',
@@ -634,21 +636,33 @@ function notificationPanel(record) {
       : email?.delivered ? 'Delivered to recipient mail server'
         : email?.delayed ? 'Waiting for delivery confirmation'
           : email?.accepted ? 'Email accepted for sending' : null;
-    const status = emailStatus || (item.routing && item.state === 'DELIVERY_CONFIRMED' ? 'Staff alert posted'
+    const status = (item.warning?.satisfied ? 'Warning evidence recorded' : emailStatus)
+      || (item.routing && item.state === 'DELIVERY_CONFIRMED' ? item.type === 'EMERGENCY_FALLBACK' ? 'Fallback accepted for sending' : 'Staff alert posted'
       : item.discordProof && item.state === 'DELIVERY_CONFIRMED' ? 'Channel message created'
       : item.discordProof && item.state === 'RECOVERY_REQUIRED' ? 'Outcome needs investigation'
-      : item.state === 'DELIVERY_CONFIRMED' && item.events[0]?.evidence === 'ACCEPTED'
+      : item.state === 'DELIVERY_CONFIRMED' && item.events.at(-1)?.evidence === 'ACCEPTED'
       ? 'Accepted by service' : item.state === 'PENDING' && item.attempts ? 'Waiting for a retry'
         : deliveryStatus[item.state] || 'Delivery status unavailable');
     if (item.email) entry.append(el('p', 'Customer email', 'meta'));
     if (item.routing) {
       const staff = { kevin: 'Technical support', warehouse: 'Warehouse', sarah: 'Parts backup', avery: 'Warranty',
-        veronica: 'Warranty backup', stephanie: 'Shipping and failed-delivery oversight', coordination: 'Staff coordination' };
+        veronica: 'Warranty backup', stephanie: 'Shipping and failed-delivery oversight', coordination: 'Staff coordination',
+        inspector: 'Rhino Inspector', service: 'Rhino Service Representative', delegator: 'Rhino Delegator' };
       const responsibility = staff[item.routing.responsibility];
       entry.append(el('p', 'Internal staff alert' + (responsibility ? ' · ' + responsibility : '')
         + (item.routing.used_fallback ? ' · Backup responsibility' : ''), 'meta'));
     }
-    entry.append(el('h4', title), el('p', status + ' · ' + item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts')));
+    entry.prepend(el('h4', title));
+    const outcome = el('p', status + ' · ' + item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts'),
+      item.required && ['RECOVERY_REQUIRED','DELIVERY_FAILED'].includes(item.state) ? 'safety-note' : '');
+    entry.append(outcome);
+    if (item.completedReview && ['RESOLVED','CLOSED'].includes(record.state)) {
+      entry.append(el('p', 'Delivery changed after this case was completed. Review the evidence and request an authorized reopening review if needed.', 'safety-note'));
+    }
+    if (item.eligibleAt && item.state === 'PENDING' && Date.parse(item.eligibleAt) > Date.now()) {
+      entry.append(el('p', 'Scheduled for ' + date(item.eligibleAt), 'meta'));
+    }
+    if (item.events.length) entry.append(el('p', 'Last activity ' + date(item.events.at(-1).observedAt || item.events.at(-1).at), 'meta'));
     if (item.required && item.state !== 'DELIVERY_CONFIRMED') {
       entry.append(el('p', item.email && email?.delivered && !email?.adverse
         ? 'The safety warning still requires separate customer acknowledgement.'
@@ -661,12 +675,59 @@ function notificationPanel(record) {
         : 'Wait for matching delivery evidence. Automatic retries are paused to avoid a duplicate message.'));
     }
     if (item.state === 'DELIVERY_FAILED' && !item.action) entry.append(el('p', 'Ask the failed-delivery coordinator to review the destination and next steps.'));
+    if (item.warning && record.warningContactRevision && !item.warning.satisfied) {
+      const contact = el('details');
+      contact.append(el('summary', 'Record staff contact'));
+      const form = el('form');
+      const error = el('p');
+      error.setAttribute('role', 'alert');
+      error.hidden = true;
+      function input(label, control) {
+        const wrapper = el('label', label);
+        wrapper.append(control);
+        form.append(wrapper);
+        return control;
+      }
+      const method = input('Contact method', el('select'));
+      options(method, [{ id: 'PHONE', label: 'Phone' }, { id: 'IN_PERSON', label: 'In person' },
+        { id: 'DIRECT_REPLY', label: 'Direct reply' }], 'Choose a method');
+      const result = input('Contact result', el('select'));
+      options(result, [{ id: 'COMMUNICATED', label: 'Warning communicated' }, { id: 'UNSUCCESSFUL', label: 'Contact unsuccessful' }], 'Choose a result');
+      const occurred = input('Local date and time', el('input'));
+      occurred.type = 'datetime-local';
+      const evidence = input('Supporting case evidence', el('select'));
+      options(evidence, record.evidence.map(({ id, label }) => ({ id, label })), 'Choose a case evidence entry');
+      for (const control of [method,result,occurred,evidence]) control.required = true;
+      const submit = el('button', 'Save contact record');
+      submit.type = 'submit';
+      let pendingContact;
+      form.append(error, submit);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const values = { revision: record.warningContactRevision, method: method.value, outcome: result.value,
+          occurredAt: new Date(occurred.value).toISOString(), supporting: evidence.value };
+        if (!pendingContact || ['revision','method','outcome','occurredAt','supporting'].some((key) => pendingContact[key] !== values[key])) {
+          pendingContact = { ...values, commandId: crypto.randomUUID() };
+        }
+        submit.disabled = true;
+        try {
+          await api('/api/cases/' + record.id + '/warning-contact', pendingContact);
+          await refresh('Contact recorded. The safety hold stays active.');
+        } catch (issue) {
+          submit.disabled = false;
+          setError(error, issue);
+        }
+      });
+      contact.append(form);
+      entry.append(contact);
+    }
     if (item.events.length) {
       const activity = el('details');
       activity.append(el('summary', 'Delivery activity'));
       const history = el('ol');
-      for (const event of [...item.events].reverse()) {
+      for (const event of item.events) {
         const step = el('li', (notificationUpdates[event.reason] || 'Delivery status recorded') + ' · ' + date(event.at));
+        if (event.delayed) step.append(el('p', 'Provider evidence recorded ' + date(event.observedAt), 'meta'));
         if (event.messageId) step.append(technical([['Message ID', event.messageId], ['Channel ID', event.channelId]], 'Discord diagnostics'));
         if (event.evidence === 'CHANNEL_CREATED') step.append(el('p',
           event.source === 'DISCORD_ACTUAL' ? 'Verified against Discord' : 'Verified against the local Discord fixture', 'meta'));

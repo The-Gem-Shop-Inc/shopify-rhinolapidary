@@ -1,0 +1,45 @@
+{
+  "revision": "EPIC_L_B10D_APPROVED_NOTIFICATION_DIRECTION",
+  "provenance": "B10D Product Owner confirmed notification business decisions A–E",
+  "operationalAuthorization": false,
+  "roles": {
+    "inspector": "Rhino Inspector",
+    "service": "Rhino Service Representative",
+    "delegator": "Rhino Delegator"
+  },
+  "routes": {
+    "TECHNICAL_GUIDANCE": ["inspector", "service"],
+    "SERIOUS_SAFETY": ["inspector", "service"],
+    "PARTS_QUESTION": ["service", "delegator"],
+    "WARRANTY_DECISION": ["service", "delegator"],
+    "SHIPPING_CLAIM": ["service", "delegator"],
+    "COORDINATION": ["delegator", "service"],
+    "MANUFACTURER_REFERRAL": ["delegator", "service"],
+    "ASSIGNMENT": ["ASSIGNEE_AUDIENCE", "delegator"],
+    "NOTIFICATION_RECOVERY": ["delegator", "service"]
+  },
+  "assignmentAudienceFixture": {
+    "kevin": "inspector", "avery": "service", "warehouse_employee": "service",
+    "veronica": "delegator", "stephanie": "delegator", "sarah": "delegator"
+  },
+  "schedule": {
+    "timezone": "America/Chicago",
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "start": "09:00",
+    "end": "17:00",
+    "holidayCalendar": []
+  },
+  "emergencyFallback": {
+    "destination": "warehouse_emergency_mailbox",
+    "confirmedFailureDelaySeconds": 0,
+    "urgentUncertainEscalationDelaySeconds": 300,
+    "timingApprovedForProduction": false
+  },
+  "sender": { "displayName": "Rhino Lapidary Support", "address": null, "replyTo": null },
+  "warningEvidence": {
+    "revision": "B10D_SYNTHETIC_STOP_USE_V1",
+    "accepted": ["ATTRIBUTABLE_CUSTOMER_ACKNOWLEDGEMENT", "SUCCESSFUL_STAFF_CONTACT"],
+    "requiredIndependentSafetyDisposition": true,
+    "publicAcknowledgementEnabled": false
+  }
+}

@@ -13,6 +13,8 @@ const { StaffError } = require('./authorization');
 const { scopeLabel } = require('./responsibilities');
 const { createNotificationProcessing, notificationWrites, projection } = require('./notification-processing');
 const { b10cNotificationWrites } = require('./b10c-notifications');
+const { recordStaffWarningContact } = require('./warning-evidence');
+const { warningEvidence } = require('../../data/epic-l-policy2-b10d-notification-decisions.json');
 
 const { stateMachine } = contract;
 const categories = contract.routes.map(({ category }) => category);
@@ -72,8 +74,9 @@ function cursor(query) {
   return after;
 }
 
-function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, discordProof = false, b10c = false, clock = () => new Date().toISOString() }) {
-  const delivery = notificationEnabled ? createNotificationProcessing(store, { discordProof, b10c, clock }) : null;
+function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, discordProof = false, b10c = false, b10d = false,
+  clock = () => new Date().toISOString() }) {
+  const delivery = notificationEnabled ? createNotificationProcessing(store, { discordProof, b10c, b10d, clock }) : null;
   const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
   const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
   const responsibilityProjection = `, (SELECT json_group_array(z.operation) FROM staff_case_responsibility_access z
@@ -257,6 +260,7 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
     const evidence = restricted ? await store.all(`SELECT json_extract(details_json, '$.reference') AS id,
       json_extract(details_json, '$.text') AS label, occurred_at AS at FROM private_events
       WHERE domain_reference = ? AND event_type = 'STAFF_EVIDENCE_REFERENCE' ORDER BY rowid DESC LIMIT 30`, reference) : [];
+    const notifications = delivery ? await delivery.list(actor, reference, record, query.get('notificationAfter'), restricted) : null;
     return {
       ...summary, receipt: auth.can(actor, 'receipt', record) ? row.receipt_id : null,
       issue: context ? row.summary : null,
@@ -264,7 +268,9 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
       reportedSafety: intake.safetyDisclosure, machineIdentity: technical ? intake.machineIdentity : null,
       originalEvidence: restricted ? intake.evidenceRefs : [], acknowledgement: intake.acknowledgement.status,
       allowed, transitions, blocked, evidence, mayViewEvidence: restricted,
-      ...(delivery ? { notifications: await delivery.list(actor, reference, record, query.get('notificationAfter'), restricted) } : {}),
+      ...(delivery ? { notifications } : {}),
+      ...(b10d && notifications && restricted && summary.safetyHold && evidence.length
+        && notifications.items.some((item) => item.warning && !item.warning.satisfied) ? { warningContactRevision: warningEvidence.revision } : {}),
       owners: allowed.includes('assign') ? auth.assignees() : [],
       routing: context && row.route_key ? {
         primary: scopeLabel(row.primary_role), fallback: scopeLabel(row.fallback_role), outcome: row.routing_disposition,
@@ -459,7 +465,7 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
         evidence: input.evidence || null, authority: auth.commandEvidence ? auth.commandEvidence(actor, input.operation) || null : actor.evidence || null }), commandId, actor.id]);
     if (delivery) {
       updates.push(...(b10c ? b10cNotificationWrites : notificationWrites)({ reference, record: next, now: clock(), notifications: result.notifications,
-        previousOwner: record.data.assignedOwnerReference,
+        previousOwner: record.data.assignedOwnerReference, b10d,
         events: result.events.map((event) => ({ ...event, eventId: event.auditEventId })) }));
     } else {
       for (const notification of result.notifications) {
@@ -488,7 +494,12 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
     const { record } = await getCase(actor, reference);
     return delivery.recover(actor, reference, record, input);
   }
-  return { listCases, detail, registrations, registration, recovery, mutate, recoverNotification };
+  async function recordWarningContact(actor, reference, input) {
+    const { record } = await getCase(actor, reference);
+    if (!b10d || !auth.can(actor, 'restricted', record)) throw new StaffError(403, 'WARNING_EVIDENCE_DENIED', 'Warning evidence requires restricted case access.');
+    return recordStaffWarningContact(store, actor, reference, input);
+  }
+  return { listCases, detail, registrations, registration, recovery, mutate, recoverNotification, recordWarningContact };
 }
 
 module.exports = { createStaffWorkspace, states: stateMachine.states, categories };

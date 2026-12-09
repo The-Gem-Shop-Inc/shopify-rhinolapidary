@@ -62,7 +62,7 @@ async function readBody(request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new StaffError(400, 'INVALID_BODY', 'A JSON object is required.');
   return body;
 }
-function syntheticIntake(env, origin, responsibilities, notificationEnabled, b10c) {
+function syntheticIntake(env, origin, responsibilities, notificationEnabled, b10c, b10d) {
   const routing = responsibilities ? createRoutingIntent(env.STAFF_DB) : null;
   return {
     INTAKE_DB: env.STAFF_DB, SERVICE_ENABLED: 'true', EXECUTION_MODE: 'isolated-synthetic',
@@ -73,7 +73,7 @@ function syntheticIntake(env, origin, responsibilities, notificationEnabled, b10
       const writes = await routing(item);
       if (!notificationEnabled) return writes;
       const notices = (b10c ? b10cNotificationWrites : notificationWrites)({
-        ...item, reference: item.targetReference, now: new Date().toISOString(),
+        ...item, reference: item.targetReference, now: new Date().toISOString(), b10d,
       });
       return [...writes, ...notices.map(([sql, ...args]) => env.STAFF_DB.prepare(sql).bind(...args))];
     } } : {}),
@@ -107,10 +107,11 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
       const guard = await store.get('SELECT * FROM staff_workspace_guard WHERE singleton = 1');
       if (!notificationScope(env, guard, true, env.LOCAL_NOTIFICATION_ORIGIN)) return;
       const b10c = env.LOCAL_B10C === 'true';
+      const b10d = b10c && env.LOCAL_B10D === 'true';
       const transport = b10c ? b10cSimulation(store, env) : syntheticTransport({
         binding: env.SYNTHETIC_NOTIFICATIONS, origin: env.LOCAL_NOTIFICATION_ORIGIN,
       });
-      await createNotificationProcessing(store, { transport, b10c }).tick();
+      await createNotificationProcessing(store, { transport, b10c, b10d }).tick();
     },
     async fetch(request, env) {
       let diagnostics = false;
@@ -139,6 +140,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         const notificationEnabled = notificationScope(env, guard, local, url.origin);
         const discordProof = notificationEnabled && env.LOCAL_DISCORD_PROOF === 'true';
         const b10c = notificationEnabled && !discordProof && env.LOCAL_B10C === 'true';
+        const b10d = b10c && env.LOCAL_B10D === 'true';
         if (b10c && url.pathname === '/fixture/resend-events' && request.method === 'POST') {
           return json(await b10cSimulation(store, env).ingest(request));
         }
@@ -146,7 +148,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           if (discordProof && request.method === 'POST' && await store.get('SELECT 1 FROM private_support_cases LIMIT 1')) {
             throw new StaffError(403, 'DISCORD_PROOF_INTAKE_CLOSED', 'The single synthetic proof case already exists.');
           }
-          return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities, notificationEnabled && !discordProof, b10c));
+          return intake.fetch(request, syntheticIntake(env, url.origin, responsibilities, notificationEnabled && !discordProof, b10c, b10d));
         }
         const singleProof = env.STAFF_MODE === SINGLE_IDENTITY_MODE;
         const secondsUntilDiagnosticsExpire = (Date.parse(env.STAFF_PROOF_ASSERTION_DIAGNOSTICS_UNTIL) - Date.now()) / 1000;
@@ -228,7 +230,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
         }
         const auth = await identities.forPrincipal(await verify(token));
         const { actor } = auth;
-        const workspace = createStaffWorkspace({ store, authorization: auth, notificationEnabled, discordProof, b10c });
+        const workspace = createStaffWorkspace({ store, authorization: auth, notificationEnabled, discordProof, b10c, b10d });
         const [, api, area, reference, action, ...extra] = pathname.split('/');
         if (api === 'api' && !extra.length && (!reference || referenceFormat.test(reference))) {
           if (area === 'identities') {
@@ -251,6 +253,9 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
           if (request.method === 'POST' && area === 'cases' && reference && action === 'notifications') {
             return json(await workspace.recoverNotification(actor, reference, await readBody(request)));
           }
+          if (b10d && request.method === 'POST' && area === 'cases' && reference && action === 'warning-contact') {
+            return json(await workspace.recordWarningContact(actor, reference, await readBody(request)));
+          }
         }
         throw new StaffError(404, 'WORKSPACE_ROUTE_NOT_FOUND', 'This workspace route is unavailable.');
       } catch (error) {
@@ -270,7 +275,7 @@ export function createStaffWorker({ executeCaseBatch, proofKeys } = {}) {
 
 function b10cSimulation(store, env) {
   return createB10CSimulation({ store, binding: env.B10C_PROVIDER_FIXTURE, signingSecret: env.B10C_FIXTURE_SIGNING_SECRET,
-    digestKey: env.LOCAL_RECEIPT_KEY, config: JSON.parse(env.B10C_FIXTURE_ROUTING) });
+    digestKey: env.LOCAL_RECEIPT_KEY, config: JSON.parse(env.B10C_FIXTURE_ROUTING), b10d: env.LOCAL_B10D === 'true' });
 }
 
 function notificationScope(env, guard, local, origin) {

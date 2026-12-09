@@ -85,9 +85,10 @@ function matchesDiscordMessage(data, payload, channelId, webhookId, expectedId) 
     && fields.every((field, index) => field?.name === expected.fields[index].name && field?.value === expected.fields[index].value);
 }
 
-function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutMs = 5000 }) {
+function createDiscordTransport({ endpoint, channelId, guildId, fetcher = fetch, timeoutMs = 5000 }) {
   const id = typeof endpoint === 'string' && webhook.exec(endpoint)?.[1];
-  if (!id || typeof channelId !== 'string' || !snowflake.test(channelId)) throw new TypeError('DISCORD_CONFIGURATION_DENIED');
+  if (!id || typeof channelId !== 'string' || !snowflake.test(channelId)
+    || (guildId !== undefined && (typeof guildId !== 'string' || !snowflake.test(guildId)))) throw new TypeError('DISCORD_CONFIGURATION_DENIED');
   const path = new URL(endpoint);
   path.pathname = path.pathname.replace('/api/webhooks/', '/api/v10/webhooks/');
   let verified = false;
@@ -116,12 +117,34 @@ function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutM
     async preflight() {
       const { status, data } = await exchange(path, 'GET');
       verified = status === 200 && data?.type === 1 && data.id === id && data.channel_id === channelId
+        && (guildId === undefined || data.guild_id === guildId)
         && ['HRDE', 'HRDE — Helping Rhino Do Everything'].includes(data.name);
       return verified ? { channelId, webhookId: id } : null;
     },
     async deliver(projection) {
       if (!verified) return { reason: 'DISCORD_DESTINATION_UNVERIFIED' };
       const payload = discordTemplate('safety', projection, { proof: true });
+      return send(payload);
+    },
+    async deliverRouted({ route, payload }) {
+      if (!verified || route.channelId !== channelId || route.webhookId !== id || !snowflake.test(route.roleId)
+        || payload.content !== '<@&' + route.roleId + '>' || payload.allowed_mentions.roles.length !== 1
+        || payload.allowed_mentions.roles[0] !== route.roleId || payload.allowed_mentions.parse.length
+        || payload.allowed_mentions.users.length || payload.allowed_mentions.replied_user !== false) {
+        return { reason: 'DISCORD_DESTINATION_UNVERIFIED' };
+      }
+      return send(payload);
+    },
+    async lookup(messageId, projection) {
+      if (!verified || typeof messageId !== 'string' || !snowflake.test(messageId)) return null;
+      const url = new URL(path);
+      url.pathname += '/messages/' + messageId;
+      const { status, data } = await exchange(url, 'GET');
+      return status === 200 ? messageEvidence(data, discordTemplate('safety', projection, { proof: true }), messageId) : null;
+    },
+  };
+
+  async function send(payload) {
       const url = new URL(path);
       url.searchParams.set('wait', 'true');
       const result = await exchange(url, 'POST', payload);
@@ -132,15 +155,7 @@ function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutM
       if (result.status >= 500) return { reason: 'DISCORD_SERVER_OUTCOME_UNKNOWN' };
       const evidence = result.status === 200 ? messageEvidence(result.data, payload) : null;
       return evidence ? { reason: 'DISCORD_MESSAGE_CREATED', evidence } : { reason: 'DISCORD_RESPONSE_INVALID' };
-    },
-    async lookup(messageId, projection) {
-      if (!verified || typeof messageId !== 'string' || !snowflake.test(messageId)) return null;
-      const url = new URL(path);
-      url.pathname += '/messages/' + messageId;
-      const { status, data } = await exchange(url, 'GET');
-      return status === 200 ? messageEvidence(data, discordTemplate('safety', projection, { proof: true }), messageId) : null;
-    },
-  };
+  }
 }
 
 module.exports = { createDiscordTransport, discordTemplate, matchesDiscordMessage, safeJson };

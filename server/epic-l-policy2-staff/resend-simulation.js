@@ -36,18 +36,26 @@ function mayReuseEmailKey(created, now) {
   return now >= created && now - created < email.idempotencyWindowSeconds - 60;
 }
 
-function createResendSimulation({ store, binding, signingSecret, digestKey }) {
-  if (!binding || !signingSecret || !digestKey) throw new Error('B10C_EMAIL_DISABLED');
+function createResendSimulation({ store, binding, signingSecret, digestKey, providerTest }) {
+  if ((!binding && !providerTest) || !signingSecret || !digestKey) throw new Error('B10C_EMAIL_DISABLED');
+  const syntheticAddress = providerTest ? /^(delivered|bounced|complained)@resend\.dev$/ : emailPattern;
+  const from = providerTest ? 'Rhino Lapidary Support <' + providerTest.sender + '>' : syntheticSender;
+  if (providerTest && (providerTest.sender !== 'onboarding@resend.dev' || typeof providerTest.send !== 'function')) {
+    throw new Error('B10D_TEST_EMAIL_CONFIGURATION_DENIED');
+  }
   const verifier = new Webhook(signingSecret);
   const link = 'INSERT INTO b10c_email_provider_links VALUES (?,?,?) ON CONFLICT(notification_id) DO NOTHING';
   async function deliver(row, attempt) {
     const template = templates[row.message_class];
-    const recipient = (await resolveSyntheticDestination(store, row.destination_ref, row.case_reference))?.email;
-    if (!template || !emailPattern.test(recipient || '')) return { outcome: 'DESTINATION_UNAVAILABLE' };
+    const permit = providerTest ? await store.get('SELECT test_outcome FROM b10d_send_permits WHERE notification_id=? AND permit_channel=?',
+      row.notification_id, 'RESEND') : null;
+    const recipient = providerTest ? permit?.test_outcome + '@resend.dev'
+      : (await resolveSyntheticDestination(store, row.destination_ref, row.case_reference))?.email;
+    if (!template || !syntheticAddress.test(recipient || '')) return { outcome: 'DESTINATION_UNAVAILABLE' };
     const [subject, text] = template;
     let plan = await store.get('SELECT * FROM b10c_email_requests WHERE notification_id=?', row.notification_id);
     const tag = plan?.correlation_tag || randomUUID();
-    const body = JSON.stringify({ from: syntheticSender, to: [recipient], subject, text, tags: [{ name: 'rhino_attempt', value: tag }] });
+    const body = JSON.stringify({ from, to: [recipient], subject, text, tags: [{ name: 'rhino_attempt', value: tag }] });
     const fingerprint = digestValue(digestKey, 'request', body);
     const digest = digestValue(digestKey, 'recipient', recipient);
     if (!plan) {
@@ -65,16 +73,17 @@ function createResendSimulation({ store, binding, signingSecret, digestKey }) {
     let response;
     const signal = AbortSignal.timeout(5000);
     try {
-      response = await binding.fetch('http://b10c-provider.invalid/emails', {
+      const options = {
         method: 'POST', redirect: 'manual', signal, body,
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': plan.idempotency_key },
-      });
+      };
+      response = providerTest ? await providerTest.send(options) : await binding.fetch('http://b10c-provider.invalid/emails', options);
       const result = await safeJson(response);
       if (signal.aborted) return { outcome: 'TIMEOUT' };
       if (response.status === 429) {
         const raw = response.headers.get('Retry-After') || '';
         const delay = /^\d+(?:\.\d+)?$/.test(raw) ? Math.ceil(Number(raw)) : Infinity;
-        return delay <= 900 ? { outcome: 'RATE_LIMITED', retryAfter: delay }
+        return !providerTest && delay <= 900 ? { outcome: 'RATE_LIMITED', retryAfter: delay }
           : { outcome: 'UNCERTAIN', reasonCode: 'EMAIL_THROTTLE_REVIEW' };
       }
       if ([400, 401, 403, 422].includes(response.status)) return { outcome: 'PERMANENT_REJECTION' };
@@ -111,7 +120,8 @@ function createResendSimulation({ store, binding, signingSecret, digestKey }) {
     const recipient = Array.isArray(data?.to) && data.to.length === 1 && data.to[0];
     const tag = data?.tags?.rhino_attempt;
     const happened = Math.floor(Date.parse(event?.created_at) / 1000);
-    if (!kind || typeof recipient !== 'string' || !emailPattern.test(recipient) || data.from !== syntheticSender
+    if (!kind || typeof recipient !== 'string' || !syntheticAddress.test(recipient)
+      || ![from, providerTest?.sender].filter(Boolean).includes(data.from)
       || !providerId.test(data.email_id || '') || (tag !== undefined && !providerId.test(tag))
       || !Number.isSafeInteger(happened) || happened > epoch() + 300) {
       throw new StaffError(422, 'EMAIL_EVENT_INVALID', 'Email event is unsupported or incomplete.');
@@ -130,6 +140,10 @@ function createResendSimulation({ store, binding, signingSecret, digestKey }) {
       WHERE p.provider_id=? OR (q.correlation_tag=? AND p.provider_id IS NULL)`, data.email_id, tag ?? null);
     if (!plan?.attempt_id || (tag && tag !== plan.correlation_tag) || plan.recipient_digest !== digestValue(digestKey, 'recipient', recipient)
       || happened < plan.created_epoch - 300) throw new StaffError(422, 'EMAIL_EVENT_UNCORRELATED', 'Email event could not be matched.');
+    if (providerTest && !await store.get(`SELECT 1 FROM b10d_send_permits
+      WHERE notification_id=? AND permit_channel='RESEND' AND test_outcome||'@resend.dev'=?`, plan.notification_id, recipient)) {
+      throw new StaffError(422, 'EMAIL_EVENT_UNCORRELATED', 'Email event could not be matched.');
+    }
     try {
       await store.batch([
         [link, plan.notification_id, data.email_id, 'SIGNED_EVENT'],

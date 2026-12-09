@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode","policyRevision","revision","verificationReference","guildId","channelId","webhookId","roles","assignmentAudiences"],
+  "properties": {
+    "mode": { "enum": ["LOCAL_SYNTHETIC","HOSTED_SYNTHETIC"] },
+    "policyRevision": { "const": "EPIC_L_B10D_APPROVED_NOTIFICATION_DIRECTION" },
+    "revision": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" },
+    "verificationReference": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,80}$" },
+    "guildId": { "$ref": "#/$defs/snowflake" },
+    "channelId": { "$ref": "#/$defs/snowflake" },
+    "webhookId": { "$ref": "#/$defs/snowflake" },
+    "roles": {
+      "type": "object", "required": ["inspector","service","delegator"], "additionalProperties": false,
+      "properties": { "inspector": { "$ref": "#/$defs/role" }, "service": { "$ref": "#/$defs/role" }, "delegator": { "$ref": "#/$defs/role" } }
+    },
+    "assignmentAudiences": {
+      "type": "object",
+      "propertyNames": { "enum": ["kevin","avery","warehouse_employee","veronica","stephanie","sarah"] },
+      "additionalProperties": { "enum": ["inspector","service","delegator"] }
+    }
+  },
+  "$defs": {
+    "snowflake": { "type": "string", "pattern": "^[1-9][0-9]{16,19}$" },
+    "role": {
+      "type": "object", "required": ["id","approved","mentionable"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/snowflake" }, "approved": { "type": "boolean" }, "mentionable": { "type": "boolean" } }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rhino-policy2-notifications",
+  "account_id": "5730081da21c60a5171a41dc792371cd",
+  "main": "notification-worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "limits": { "cpu_ms": 100, "subrequests": 20 },
+  "observability": { "enabled": false },
+  "vars": {
+    "NOTIFICATION_MODE": "inactive",
+    "NOTIFICATION_ORIGIN": "https://rhino-policy2-notifications.mayhemmojomeister.workers.dev",
+    "NOTIFICATION_POLICY_REVISION": "EPIC_L_B10D_APPROVED_NOTIFICATION_DIRECTION"
+  }
+}

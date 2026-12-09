@@ -36,7 +36,7 @@ function createDiscordRouting(config) {
 }
 
 async function postStaffFixture(binding, rendered) {
-  if (!binding || !rendered) return null;
+  if (!binding || !rendered) return { reason: 'DISCORD_DESTINATION_UNVERIFIED' };
   const { payload, route } = rendered;
   try {
     const response = await binding.fetch('http://b10c-provider.invalid/discord?wait=true', {
@@ -45,8 +45,9 @@ async function postStaffFixture(binding, rendered) {
       body: JSON.stringify(payload),
     });
     const data = await safeJson(response);
-    return response.status === 200 && matchesDiscordMessage(data, payload, route.channelId, route.webhookId) ? data.id : null;
-  } catch { return null; }
+    if (response.status === 200 && matchesDiscordMessage(data, payload, route.channelId, route.webhookId)) return { evidence: { messageId: data.id } };
+    return { reason: [400,401,403,404,410].includes(response.status) ? 'DISCORD_REJECTED' : 'DISCORD_RESPONSE_INVALID' };
+  } catch { return { reason: 'DISCORD_RESPONSE_LOST' }; }
 }
 
 module.exports = { createDiscordRouting, postStaffFixture };

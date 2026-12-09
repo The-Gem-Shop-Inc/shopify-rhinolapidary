@@ -41,7 +41,8 @@ async function migrate(db, responsibilities, scopedProof, notifications, discord
   const selected = [...migrations, ...(responsibilities ? [responsibilityMigration] : []), ...(scopedProof ? [scopedProofMigration] : []),
     ...(notifications ? ['epic-l-policy2-staff/0008_single_identity_proof.sql', notificationMigration] : []),
     ...(discordProof || b10c ? ['epic-l-policy2-staff/0010_discord_connectivity_proof.sql'] : []),
-    ...(b10c ? ['epic-l-policy2-staff/0011_customer_email_and_staff_routing.sql'] : [])];
+    ...(b10c ? ['epic-l-policy2-staff/0011_customer_email_and_staff_routing.sql'] : []),
+    ...(b10c?.b10d ? ['epic-l-policy2-staff/0012_notification_deployment_and_safety.sql'] : [])];
   for (const file of selected) {
     if (await db.prepare('SELECT name FROM b09b_local_migrations WHERE name = ?').bind(file).first()) continue;
     const source = await readFile(path.join(root, 'migrations', file), 'utf8');
@@ -136,7 +137,7 @@ export async function startB09B({
   if (b10c && (!notifications || discordProof)) throw new Error('B10C requires its own isolated notification workspace.');
   if (notifications && !port) port = await loopbackPort();
   if (directory) {
-    const batch = b10c ? 'b10c' : discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
+    const batch = b10c?.b10d ? 'b10d' : b10c ? 'b10c' : discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
     const marker = path.join(directory, '.' + batch + '-local');
     if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
@@ -179,6 +180,7 @@ export async function startB09B({
       ...(notifications ? { LOCAL_B10A: 'true', LOCAL_NOTIFICATION_ORIGIN: 'http://127.0.0.1:' + port } : {}),
       ...(discordProof ? { LOCAL_DISCORD_PROOF: 'true' } : {}),
       ...(b10c ? { LOCAL_B10C: 'true', B10C_FIXTURE_SIGNING_SECRET: b10c.signingSecret, B10C_FIXTURE_ROUTING: JSON.stringify(b10c.routing) } : {}),
+      ...(b10c?.b10d ? { LOCAL_B10D: 'true' } : {}),
     },
   });
   if (directory) options.resourcePersistencePath = path.join(directory, 'd1');
