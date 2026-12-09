@@ -51,7 +51,7 @@ export function createNotificationWorker({ fetcher = fetch } = {}) {
         const current = await scoped(env);
         if (!current) return reply({ error: 'NOT_FOUND' }, 404);
         await services(env, current).ingest(request);
-        return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+        return reply({ received: true }, 200);
       } catch (error) {
         const status = [401,409,413,415,422].includes(error.status) ? error.status : 503;
         return reply({ error: status === 503 ? 'EVIDENCE_UNAVAILABLE' : 'EVENT_REJECTED' }, status);

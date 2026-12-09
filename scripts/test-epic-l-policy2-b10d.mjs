@@ -267,7 +267,7 @@ test('inactive hosted Worker has no send endpoint and suspended scoped D1 still 
     const signed = (signature) => new Request(callback, { method: 'POST', body: payload, headers: { 'Content-Type': 'application/json',
       'Svix-Id': id, 'Svix-Timestamp': String(Math.floor(at.getTime() / 1000)), 'Svix-Signature': signature } });
     assert.equal((await worker.fetch(signed('wrong'), env)).status, 401);
-    assert.equal((await worker.fetch(signed(signer.sign(id, at, payload)), env)).status, 204);
+    assert.equal((await worker.fetch(signed(signer.sign(id, at, payload)), env)).status, 200);
     await worker.scheduled({}, env);
     assert.equal(posts.length, 1);
     assert.equal(alerts.length, 1);

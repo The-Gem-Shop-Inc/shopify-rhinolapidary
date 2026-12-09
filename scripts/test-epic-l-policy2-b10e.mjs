@@ -114,8 +114,10 @@ test('fresh migrated D1 imports the synthetic seed atomically and caps hosted se
       const eventId = 'msg_' + randomUUID();
       const headers = signed(event, eventId);
       assert.equal((await post(event, { ...headers, 'Svix-Signature': 'invalid' })).status, 401);
-      assert.equal((await post(event, headers)).status, 204);
-      assert.equal((await post(event, headers)).status, 204);
+      const receipt = await post(event, headers);
+      assert.equal(receipt.status, 200);
+      assert.deepEqual(await receipt.json(), { received: true });
+      assert.equal((await post(event, headers)).status, 200);
     }
     assert.equal(await count('b10c_email_events'), 3);
     assert.equal(await count('b10d_warning_evidence'), 0);
