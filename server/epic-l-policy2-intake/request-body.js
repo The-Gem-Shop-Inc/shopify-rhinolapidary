@@ -2,7 +2,7 @@
 
 const { IntakeValidationError } = require('./validation');
 
-async function readBoundedJson(request, maximumBytes) {
+async function readBoundedJsonBytes(request, maximumBytes) {
   const contentType = String(request.headers.get('Content-Type') || '').toLowerCase().replace(/\s/g, '');
   if (!/^application\/json(?:;charset=utf-8)?$/.test(contentType)) {
     throw new IntakeValidationError('CONTENT_TYPE_REQUIRED', 'Use application/json', 415);
@@ -30,6 +30,11 @@ async function readBoundedJson(request, maximumBytes) {
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
+async function readBoundedJson(request, maximumBytes) {
+  const bytes = await readBoundedJsonBytes(request, maximumBytes);
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
@@ -37,4 +42,4 @@ async function readBoundedJson(request, maximumBytes) {
   }
 }
 
-module.exports = { readBoundedJson };
+module.exports = { readBoundedJson, readBoundedJsonBytes };

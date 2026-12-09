@@ -106,14 +106,15 @@ function historyStatement(row, { id = 'ntfevt_' + randomUUID(), action, state, a
   actor?.expiresAt ?? null, eligibleAt, clock()];
 }
 
-function createNotificationProcessing(store, { transport, discordProof = false, clock = () => new Date().toISOString() } = {}) {
+function createNotificationProcessing(store, { transport, discordProof = false, b10c = false, clock = () => new Date().toISOString() } = {}) {
   const save = (row, event) => store.batch([historyStatement(row, event, clock)]);
-  const evidenceTable = discordProof ? 'notification_delivery_evidence' : 'synthetic_notification_observations';
+  const evidenceTable = discordProof || b10c ? 'notification_delivery_evidence' : 'synthetic_notification_observations';
   const observations = `SELECT o.attempt_id,o.evidence_ref,o.outcome FROM ${evidenceTable} o
     JOIN notification_history h ON h.attempt_id = o.attempt_id AND h.notification_id = o.notification_id AND h.action = 'CLAIM'
     WHERE o.notification_id = ? AND h.expected_version = (SELECT max(expected_version) FROM notification_history
       WHERE notification_id = o.notification_id AND action = 'CLAIM')
-    ORDER BY (o.outcome = 'ACCEPTED') LIMIT 1`;
+    ORDER BY (o.outcome = 'ACCEPTED'), o.evidence_ref LIMIT 1`;
+  const scope = b10c ? 'AND n.notification_id IN (SELECT notification_id FROM b10c_notification_intents)' : '';
   const stale = (error) => String(error?.message || '').includes('NOTIFICATION_STALE');
   async function trySave(row, event) {
     try { await save(row, event); return true; } catch (error) { if (stale(error)) return false; throw error; }
@@ -121,28 +122,29 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
   async function processOne(row) {
     const attempt = 'ntfatt_' + randomUUID();
     if (!await trySave(row, { action: 'CLAIM', state: 'DELIVERY_ATTEMPTED', attempt, reason: 'RESERVED' })) return;
-    const { outcome, retryAfter } = await transport.deliver(row, attempt);
+    const { outcome, retryAfter, reasonCode } = await transport.deliver(row, attempt);
     const observed = await store.get(observations, row.notification_id);
     const retry = policy.recovery.automaticRetry.includes(outcome) && row.attempt_count + 1 < policy.retry.maximumAttempts;
     const accepts = (outcome === 'CONFIRMED' && observed?.outcome === 'CONFIRMED')
       || (outcome === 'ACCEPTED' && !row.required && observed?.outcome === 'ACCEPTED');
     const rejected = ['RATE_LIMITED', 'TEMPORARY_REJECTION', 'DESTINATION_UNAVAILABLE', 'PERMANENT_REJECTION'].includes(outcome);
     const state = accepts ? 'DELIVERY_CONFIRMED' : retry ? 'PENDING' : rejected ? 'DELIVERY_FAILED' : 'RECOVERY_REQUIRED';
-    const reason = outcome === 'ACCEPTED' && !accepts ? 'ACCEPTED_AWAITING_DELIVERY'
-      : outcome === 'CONFIRMED' && !accepts ? 'MALFORMED_RESPONSE' : outcome;
+    const reason = reasonCode || (outcome === 'ACCEPTED' && !accepts ? 'ACCEPTED_AWAITING_DELIVERY'
+      : outcome === 'CONFIRMED' && !accepts ? 'MALFORMED_RESPONSE' : outcome);
     const delay = retry ? Math.max(policy.retry.backoffSeconds[row.attempt_count], retryAfter || 0) : 0;
     await trySave({ ...row, version: row.version + 1 }, { action: 'OUTCOME', state, attempt, reason,
       evidence: observed?.evidence_ref, eligibleAt: delay ? Math.floor(Date.parse(clock()) / 1000) + delay : 0 });
   }
   async function tick() {
     if (!transport) throw new StaffError(403, 'NOTIFICATION_PROCESSING_DISABLED', 'Synthetic processing is unavailable.');
-    const expired = await store.all(`SELECT * FROM notification_ledger
-      WHERE state = 'DELIVERY_ATTEMPTED' AND lease_until <= unixepoch() ORDER BY lease_until LIMIT 8`);
+    const expired = await store.all(`SELECT n.* FROM notification_ledger n
+      WHERE state = 'DELIVERY_ATTEMPTED' AND lease_until <= unixepoch() ${scope} ORDER BY lease_until LIMIT 8`);
     for (const row of expired) await trySave(row, { action: 'EXPIRE', state: 'RECOVERY_REQUIRED', attempt: row.current_attempt, reason: 'LEASE_EXPIRED' });
     const ready = await store.all(`SELECT n.*, c.state AS case_state FROM notification_ledger n JOIN private_support_cases c USING(case_reference)
-      WHERE n.state = 'PENDING' AND n.eligible_at <= unixepoch() AND n.content_revision = ?
+      WHERE n.state = 'PENDING' AND n.eligible_at <= unixepoch() AND n.content_revision = ? ${scope}
       ORDER BY n.eligible_at,n.notification_id LIMIT 8`, policy.revision);
     for (const row of ready) await processOne(row);
+    if (b10c) await transport.queueRecoveryAlerts();
   }
   async function grantFor(actor, record) {
     const grant = await store.get('SELECT scope,version FROM notification_recovery_grants WHERE staff_ref = ? AND active = 1', actor.id);
@@ -165,8 +167,22 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
       const reconcile = row.state === 'RECOVERY_REQUIRED' && (evidence?.outcome === 'CONFIRMED' || evidence?.outcome === 'REJECTED'
         || (['ACCEPTED', 'CHANNEL_CREATED'].includes(evidence?.outcome) && !row.required));
       const disposition = row.state === 'DELIVERY_FAILED' && !row.required && evidence?.outcome === 'REJECTED';
+      const email = b10c && row.channel === 'SYNTHETIC_EMAIL';
+      const providerEvents = email ? await store.all(`SELECT kind,occurred_epoch FROM b10c_email_events
+        WHERE notification_id=? ORDER BY occurred_epoch DESC,event_id LIMIT 12`, row.notification_id) : [];
+      const emailStatus = email ? await store.get(`SELECT EXISTS(SELECT 1 FROM b10c_email_provider_links p WHERE p.notification_id=q.notification_id) accepted,
+        EXISTS(SELECT 1 FROM b10c_email_conflicts c WHERE c.notification_id=q.notification_id) conflict,
+        EXISTS(SELECT 1 FROM b10c_email_events e WHERE e.notification_id=q.notification_id AND e.kind='DELIVERED') delivered,
+        EXISTS(SELECT 1 FROM b10c_email_events e WHERE e.notification_id=q.notification_id AND e.kind='DELAYED') delayed,
+        (SELECT kind FROM b10c_email_events e WHERE e.notification_id=q.notification_id AND e.kind IN ('BOUNCED','FAILED','SUPPRESSED','COMPLAINED')
+          ORDER BY occurred_epoch DESC,event_id LIMIT 1) adverse FROM b10c_email_requests q WHERE q.notification_id=?`, row.notification_id) : null;
+      const routing = b10c && !email ? await store.get(`SELECT i.route_key, r.responsibility, r.used_fallback
+        FROM b10c_notification_intents i LEFT JOIN b10c_staff_receipts r USING(notification_id) WHERE i.notification_id=?`, row.notification_id) : null;
       return { id: row.notification_id, version: row.version, type: row.message_class, state: row.state, required: !!row.required,
-        attempts: row.attempt_count, events, action: reconcile ? 'reconcile' : disposition ? 'dispose' : null,
+        attempts: row.attempt_count, events: [...events, ...providerEvents.map((event) => ({
+          reason: 'EMAIL_' + event.kind, at: new Date(event.occurred_epoch * 1000).toISOString(),
+        }))], action: reconcile ? 'reconcile' : disposition ? 'dispose' : null,
+        ...(b10c ? { email, emailStatus, routing } : {}),
         ...(discordProof ? { discordProof: true } : {}) };
     }));
     return { items, next: rows.length > 8 ? rows[7].notification_id : null,

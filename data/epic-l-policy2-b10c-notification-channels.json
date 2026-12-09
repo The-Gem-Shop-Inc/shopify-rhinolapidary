@@ -1,0 +1,27 @@
+{
+  "revision": "B10C_SYNTHETIC_V1",
+  "source": "B10C Product Owner direction",
+  "preferredStaffTransport": "DISCORD",
+  "customerTransport": "TRANSACTIONAL_EMAIL",
+  "warehouseMailbox": "POTENTIAL_EMERGENCY_FALLBACK_PENDING_DECISION",
+  "operationalAuthorization": false,
+  "routes": {
+    "TECHNICAL_GUIDANCE": ["kevin", "warehouse"],
+    "PARTS_QUESTION": ["warehouse", "sarah"],
+    "WARRANTY_DECISION": ["avery", "veronica"],
+    "SHIPPING_CLAIM": ["stephanie", "warehouse"],
+    "MANUFACTURER_REFERRAL": ["coordination"],
+    "SERIOUS_SAFETY": ["kevin", "warehouse"],
+    "COORDINATION": ["coordination"],
+    "NOTIFICATION_RECOVERY": ["stephanie"]
+  },
+  "email": {
+    "providerCandidate": "RESEND",
+    "senderReference": "rhino_synthetic_transactional",
+    "contentRevision": "B10C_EMAIL_FIXTURE_V1",
+    "idempotencyWindowSeconds": 86400,
+    "maximumAttempts": 3,
+    "automaticRetry": ["RATE_LIMITED"],
+    "safetyAcknowledgementSource": "SEPARATE_AUTHORIZED_RECORD_REQUIRED"
+  }
+}

@@ -12,6 +12,7 @@ const { resolveMachine, listActiveMachineOptions } = require('../epic-l-policy2-
 const { StaffError } = require('./authorization');
 const { scopeLabel } = require('./responsibilities');
 const { createNotificationProcessing, notificationWrites, projection } = require('./notification-processing');
+const { b10cNotificationWrites } = require('./b10c-notifications');
 
 const { stateMachine } = contract;
 const categories = contract.routes.map(({ category }) => category);
@@ -71,8 +72,8 @@ function cursor(query) {
   return after;
 }
 
-function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, discordProof = false, clock = () => new Date().toISOString() }) {
-  const delivery = notificationEnabled ? createNotificationProcessing(store, { discordProof, clock }) : null;
+function createStaffWorkspace({ store, authorization: auth, notificationEnabled = false, discordProof = false, b10c = false, clock = () => new Date().toISOString() }) {
+  const delivery = notificationEnabled ? createNotificationProcessing(store, { discordProof, b10c, clock }) : null;
   const routingColumns = store.responsibilities ? ROUTING_COLUMNS : '';
   const routingJoin = store.responsibilities ? ROUTING_JOIN : '';
   const responsibilityProjection = `, (SELECT json_group_array(z.operation) FROM staff_case_responsibility_access z
@@ -457,7 +458,8 @@ function createStaffWorkspace({ store, authorization: auth, notificationEnabled 
       JSON.stringify({ operation: input.operation, version: next.version, reason: input.reason || null,
         evidence: input.evidence || null, authority: auth.commandEvidence ? auth.commandEvidence(actor, input.operation) || null : actor.evidence || null }), commandId, actor.id]);
     if (delivery) {
-      updates.push(...notificationWrites({ reference, record: next, now: clock(), notifications: result.notifications,
+      updates.push(...(b10c ? b10cNotificationWrites : notificationWrites)({ reference, record: next, now: clock(), notifications: result.notifications,
+        previousOwner: record.data.assignedOwnerReference,
         events: result.events.map((event) => ({ ...event, eventId: event.auditEventId })) }));
     } else {
       for (const notification of result.notifications) {

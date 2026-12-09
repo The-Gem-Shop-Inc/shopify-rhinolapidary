@@ -594,6 +594,7 @@ const notificationNames = {
   SYNTHETIC_SUPPORT_ACKNOWLEDGEMENT_NO_POLICY_PROMISES: 'Request acknowledgement',
   STATIC_APPROVED_STOP_USE_WARNING_REQUIRED: 'Customer safety warning',
   ASSIGNMENT_ALERT: 'Employee assignment alert', INCIDENT_ALERT: 'Internal incident alert',
+  REVIEW_ALERT: 'New request review', RECOVERY_ALERT: 'Delivery recovery alert',
 };
 const notificationUpdates = {
   RESERVED: 'Delivery attempt started', CONFIRMED: 'Delivery evidence recorded', ACCEPTED: 'Service accepted the alert',
@@ -608,6 +609,11 @@ const notificationUpdates = {
   DISCORD_REJECTED: 'Discord declined the message', DISCORD_REDIRECT_DENIED: 'Discord returned an unexpected redirect',
   DISCORD_RESPONSE_INVALID: 'Discord returned an unexpected response', DISCORD_RESPONSE_LOST: 'Discord response was lost',
   DISCORD_TIMEOUT: 'Discord response timed out', DISCORD_SERVER_OUTCOME_UNKNOWN: 'Discord reported a server error',
+  EMAIL_SENT: 'Email accepted for sending', EMAIL_DELAYED: 'Recipient mail server delayed delivery',
+  EMAIL_DELIVERED: 'Delivered to recipient mail server', EMAIL_BOUNCED: 'Recipient address rejected',
+  EMAIL_SUPPRESSED: 'Email suppressed', EMAIL_FAILED: 'Email could not be sent', EMAIL_COMPLAINED: 'Recipient reported the email',
+  EMAIL_IDEMPOTENCY_EXPIRED: 'The safe retry window expired', EMAIL_REQUEST_CHANGED: 'The email request changed',
+  EMAIL_THROTTLE_REVIEW: 'The provider asked us to wait', EMAIL_MESSAGE_ID_CONFLICT: 'Provider evidence needs investigation',
 };
 const deliveryStatus = {
   PENDING: 'Waiting to send', DELIVERY_ATTEMPTED: 'Sending', DELIVERY_CONFIRMED: 'Delivery confirmed',
@@ -623,17 +629,34 @@ function notificationPanel(record) {
   for (const item of items) {
     const entry = el('li');
     const title = notificationNames[item.type] || 'Request notification';
-    const status = item.discordProof && item.state === 'DELIVERY_CONFIRMED' ? 'Channel message created'
+    const email = item.emailStatus;
+    const emailStatus = email?.conflict ? 'Delivery needs investigation' : email?.adverse ? notificationUpdates['EMAIL_' + email.adverse]
+      : email?.delivered ? 'Delivered to recipient mail server'
+        : email?.delayed ? 'Waiting for delivery confirmation'
+          : email?.accepted ? 'Email accepted for sending' : null;
+    const status = emailStatus || (item.routing && item.state === 'DELIVERY_CONFIRMED' ? 'Staff alert posted'
+      : item.discordProof && item.state === 'DELIVERY_CONFIRMED' ? 'Channel message created'
       : item.discordProof && item.state === 'RECOVERY_REQUIRED' ? 'Outcome needs investigation'
       : item.state === 'DELIVERY_CONFIRMED' && item.events[0]?.evidence === 'ACCEPTED'
       ? 'Accepted by service' : item.state === 'PENDING' && item.attempts ? 'Waiting for a retry'
-        : deliveryStatus[item.state] || 'Delivery status unavailable';
+        : deliveryStatus[item.state] || 'Delivery status unavailable');
+    if (item.email) entry.append(el('p', 'Customer email', 'meta'));
+    if (item.routing) {
+      const staff = { kevin: 'Technical support', warehouse: 'Warehouse', sarah: 'Parts backup', avery: 'Warranty',
+        veronica: 'Warranty backup', stephanie: 'Shipping and failed-delivery oversight', coordination: 'Staff coordination' };
+      const responsibility = staff[item.routing.responsibility];
+      entry.append(el('p', 'Internal staff alert' + (responsibility ? ' · ' + responsibility : '')
+        + (item.routing.used_fallback ? ' · Backup responsibility' : ''), 'meta'));
+    }
     entry.append(el('h4', title), el('p', status + ' · ' + item.attempts + (item.attempts === 1 ? ' attempt' : ' attempts')));
     if (item.required && item.state !== 'DELIVERY_CONFIRMED') {
-      entry.append(el('p', 'Delivery must be confirmed before this request can be resolved or closed.'));
+      entry.append(el('p', item.email && email?.delivered && !email?.adverse
+        ? 'The safety warning still requires separate customer acknowledgement.'
+        : 'Delivery must be confirmed before this request can be resolved or closed.'));
     }
     if (item.state === 'RECOVERY_REQUIRED' && !item.action) {
-      entry.append(el('p', item.discordProof
+      entry.append(el('p', item.email && email?.accepted && !email.delivered && !email.adverse
+        ? 'Wait for delivery confirmation before taking further action.' : item.discordProof
         ? 'Check the restricted Discord channel for this proof message. This exercise does not send another message.'
         : 'Wait for matching delivery evidence. Automatic retries are paused to avoid a duplicate message.'));
     }

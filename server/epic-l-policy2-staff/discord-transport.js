@@ -69,6 +69,22 @@ function retryDelay(header, body) {
   return seconds.length ? Math.ceil(Math.max(...seconds) * 1000) : null;
 }
 
+function matchesDiscordMessage(data, payload, channelId, webhookId, expectedId) {
+  const expected = payload.embeds[0];
+  const embed = data?.embeds?.[0];
+  const fields = embed?.fields;
+  return typeof data?.id === 'string' && snowflake.test(data.id) && (!expectedId || data.id === expectedId)
+    && data.channel_id === channelId && data.webhook_id === webhookId && Array.isArray(data.embeds) && data.embeds.length === 1
+    && (data.content || '') === (payload.content || '') && !data.attachments?.length && !data.components?.length
+    && !data.mention_everyone && !data.mentions?.length
+    && (payload.content ? (Array.isArray(data.mention_roles) && data.mention_roles.length === 1
+      && data.mention_roles[0] === payload.allowed_mentions.roles[0]) : !data.mention_roles?.length)
+    && !embed?.url && !embed?.description && !embed?.image && !embed?.thumbnail && !embed?.author && !embed?.footer
+    && embed?.title === expected.title && embed.color === expected.color
+    && Array.isArray(fields) && fields.length === expected.fields.length
+    && fields.every((field, index) => field?.name === expected.fields[index].name && field?.value === expected.fields[index].value);
+}
+
 function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutMs = 5000 }) {
   const id = typeof endpoint === 'string' && webhook.exec(endpoint)?.[1];
   if (!id || typeof channelId !== 'string' || !snowflake.test(channelId)) throw new TypeError('DISCORD_CONFIGURATION_DENIED');
@@ -93,16 +109,7 @@ function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutM
   }
 
   function messageEvidence(data, payload, expectedId) {
-    const expected = payload.embeds[0];
-    const embed = data?.embeds?.[0];
-    const fields = embed?.fields;
-    if (typeof data?.id !== 'string' || !snowflake.test(data.id) || (expectedId && data.id !== expectedId)
-      || data.channel_id !== channelId || data.webhook_id !== id || !Array.isArray(data.embeds) || data.embeds.length !== 1
-      || data.content || data.attachments?.length || data.components?.length
-      || embed?.url || embed?.description || embed?.image || embed?.thumbnail || embed?.author || embed?.footer
-      || embed?.title !== expected.title || embed.color !== expected.color
-      || !Array.isArray(fields) || fields.length !== expected.fields.length
-      || !fields.every((field, index) => field?.name === expected.fields[index].name && field?.value === expected.fields[index].value)) return null;
+    if (!matchesDiscordMessage(data, payload, channelId, id, expectedId)) return null;
     return { messageId: data.id, channelId };
   }
   return {
@@ -136,4 +143,4 @@ function createDiscordTransport({ endpoint, channelId, fetcher = fetch, timeoutM
   };
 }
 
-module.exports = { createDiscordTransport, discordTemplate };
+module.exports = { createDiscordTransport, discordTemplate, matchesDiscordMessage, safeJson };
