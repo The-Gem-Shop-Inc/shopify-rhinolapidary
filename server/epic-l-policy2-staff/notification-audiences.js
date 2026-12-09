@@ -31,7 +31,7 @@ function consolidatedRouting(config, expectedMode) {
       if (index < 0) return null;
       const name = resolved[index];
       const roleId = config.roles[name].id;
-      const payload = discordTemplate(template, projection);
+      const payload = discordTemplate(template, projection, { proof: expectedMode === 'HOSTED_SYNTHETIC' });
       payload.content = '<@&' + roleId + '>';
       payload.allowed_mentions.roles = [roleId];
       return { payload, route: { reference: name, roleId, channelId: config.channelId, webhookId: config.webhookId, fallback: index > 0 } };

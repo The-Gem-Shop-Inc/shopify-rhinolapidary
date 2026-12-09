@@ -253,7 +253,10 @@ test('inactive hosted Worker has no send endpoint and suspended scoped D1 still 
     await worker.scheduled({}, { ...env, NOTIFICATION_POLICY_REVISION: 'incorrect' });
     assert.equal(posts.length, 0);
     await worker.scheduled({}, env);
+    assert.equal(posts.length + alerts.length, 1);
+    await worker.scheduled({}, env);
     assert.deepEqual(posts[0].to, ['delivered@resend.dev']);
+    assert.match(alerts[0].embeds[0].title, /^Synthetic test/);
     assert.deepEqual(alerts[0].allowed_mentions, { parse: [], users: [], roles: [route.roles.inspector.id], replied_user: false });
     assert.equal(await db(app, 'SELECT count(*) n FROM b10c_staff_receipts WHERE notification_id=?', alert).first('n'), 1);
     await db(app, 'UPDATE b10d_processor_scope SET suspended=1').run();

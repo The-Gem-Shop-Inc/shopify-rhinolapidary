@@ -142,7 +142,7 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
     const expired = await store.all(`SELECT n.* FROM notification_ledger n
       WHERE state = 'DELIVERY_ATTEMPTED' AND lease_until <= unixepoch() ${scope} ORDER BY lease_until LIMIT 8`);
     for (const row of expired) await trySave(row, { action: 'EXPIRE', state: 'RECOVERY_REQUIRED', attempt: row.current_attempt, reason: 'LEASE_EXPIRED' });
-    const permits = hostedChannels ? `AND n.notification_id IN (SELECT notification_id FROM b10d_send_permits
+    const permits = hostedChannels ? `AND n.attempt_count=0 AND n.notification_id IN (SELECT notification_id FROM b10d_send_permits
       WHERE permit_channel IN (SELECT value FROM json_each(?)))` : '';
     const ordinarySchedule = b10d && !transport.businessOpen() ? `AND (n.channel='SYNTHETIC_EMAIL' OR n.message_class='INCIDENT_ALERT'
       OR EXISTS(SELECT 1 FROM b10c_notification_intents i JOIN notification_ledger prior ON prior.notification_id=i.recovery_of
@@ -151,7 +151,7 @@ function createNotificationProcessing(store, { transport, discordProof = false, 
         WHERE f.fallback_id=n.notification_id AND prior.message_class='INCIDENT_ALERT'))` : '';
     const ready = await store.all(`SELECT n.*, c.state AS case_state FROM notification_ledger n JOIN private_support_cases c USING(case_reference)
       WHERE n.state = 'PENDING' AND n.eligible_at <= unixepoch() AND n.content_revision = ? ${scope} ${permits} ${ordinarySchedule}
-      ORDER BY n.eligible_at,n.notification_id LIMIT 8`, policy.revision, ...(hostedChannels ? [JSON.stringify(hostedChannels)] : []));
+      ORDER BY n.eligible_at,n.notification_id LIMIT ${hostedChannels ? 1 : 8}`, policy.revision, ...(hostedChannels ? [JSON.stringify(hostedChannels)] : []));
     for (const row of ready) await processOne(row);
     if (b10c) await transport.queueRecoveryAlerts();
   }
