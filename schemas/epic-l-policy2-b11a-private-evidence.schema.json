@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["reference","caseReference","eventReference","sha256","sizeBytes","declaredMediaType","detectedMediaType","state","storageReference","uploadedBy","accessScope","retentionClass","activeHolds","revision","replaces"],
+  "properties": {
+    "reference": { "$ref": "#/$defs/opaque" }, "caseReference": { "$ref": "#/$defs/opaque" }, "eventReference": { "$ref": "#/$defs/opaque" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "declaredMediaType": { "type": "string", "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$" },
+    "detectedMediaType": { "type": ["string","null"], "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$" },
+    "state": { "enum": ["QUARANTINED","VALIDATED","REJECTED"] },
+    "storageReference": { "$ref": "#/$defs/opaque" }, "uploadedBy": { "$ref": "#/$defs/opaque" },
+    "accessScope": { "const": "RESTRICTED_CASE_EVIDENCE" }, "retentionClass": { "const": "attachment" },
+    "activeHolds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/opaque" } },
+    "revision": { "type": "integer", "minimum": 1 }, "replaces": { "anyOf": [{ "$ref": "#/$defs/opaque" }, { "type": "null" }] }
+  },
+  "allOf": [
+    { "if": { "properties": { "state": { "const": "VALIDATED" } } }, "then": { "properties": { "detectedMediaType": { "type": "string" } } } },
+    { "if": { "properties": { "revision": { "const": 1 } } }, "then": { "properties": { "replaces": { "type": "null" } } },
+      "else": { "properties": { "replaces": { "type": "string" } } } }
+  ],
+  "$defs": { "opaque": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{8,100}$" } }
+}

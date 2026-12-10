@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["format", "purpose", "scope", "policyRevision", "sourceRevisions", "classes", "consistency", "recipient", "auditRef", "redactions", "artifactDigest"],
+  "properties": {
+    "format": { "const": "RHINO-LIFECYCLE-MANIFEST-1" },
+    "purpose": { "enum": ["portability", "case", "archive", "backup"] },
+    "scope": { "type": "object", "additionalProperties": false, "required": ["kind", "reference"], "properties": {
+      "kind": { "enum": ["subject", "case", "synthetic_workspace"] }, "reference": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{8,120}$" }
+    } },
+    "policyRevision": { "type": "string", "minLength": 1 },
+    "sourceRevisions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "classes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "count", "requires"], "properties": {
+        "id": { "type": "string", "minLength": 1 }, "count": { "type": "integer", "minimum": 0 },
+        "requires": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+      }
+    } },
+    "consistency": { "const": "SINGLE_D1_READ_BATCH_SYNTHETIC_DRY_RUN" },
+    "recipient": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{8,120}$" },
+    "auditRef": { "type": "string", "pattern": "^b11audit_[a-zA-Z0-9-]+$" },
+    "redactions": { "const": ["NO_PAYLOAD_CONTENT", "NO_CREDENTIALS", "NO_DIRECT_CONTACT_VALUES", "NO_PRIVATE_PROVIDER_RESPONSES"] },
+    "artifactDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

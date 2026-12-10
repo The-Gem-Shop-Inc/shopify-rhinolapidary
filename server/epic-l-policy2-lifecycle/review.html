@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy and retention review · Rhino Lapidary</title><link rel="stylesheet" href="/review.css"><script src="/review.js" defer></script></head>
+<body><header><strong>Rhino Lapidary</strong><span>Synthetic workspace</span></header><main>
+<h1>Privacy and retention review</h1>
+<form id="session"><label for="actor">Review as</label><select id="actor" name="actor"><option value="reviewer">Privacy reviewer</option><option value="approver">Independent approver</option><option value="scoped">Single-customer reviewer</option><option value="visitor">Employee without access</option></select><button>Switch identity</button></form>
+<p id="status" role="status" tabindex="-1"></p>
+<section aria-labelledby="case-heading"><h2 id="case-heading">Record preservation</h2><ul id="cases" class="records"></ul></section>
+<section aria-labelledby="request-heading"><h2 id="request-heading">Privacy requests</h2><form id="request-start"><label for="request-case">Synthetic record</label><select id="request-case" required></select><label for="request-kind">Request type</label><select id="request-kind"><option>access</option><option>export</option><option>correction</option><option>deletion</option></select><button>Create request</button></form><p><label for="existing-request">Open a saved review</label> <select id="existing-request"><option value="">Choose a request</option></select></p><div id="request" aria-live="polite"></div></section>
+</main></body></html>

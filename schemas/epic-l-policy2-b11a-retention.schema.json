@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revision", "authority", "businessTargetYears", "productionDisposition", "rules"],
+  "properties": {
+    "revision": { "type": "string", "pattern": "^B11A-SYNTHETIC-[1-9][0-9]*$" },
+    "authority": { "const": "R3_OPEN_07_ENGINEERING_TARGET" },
+    "businessTargetYears": { "const": 7 },
+    "productionDisposition": { "const": false },
+    "rules": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clock", "years", "action"],
+        "properties": {
+          "clock": { "enum": ["created", "lastActivity", "closed", "superseded"] },
+          "years": { "type": ["integer", "null"], "minimum": 1, "maximum": 50 },
+          "action": { "enum": ["review_disposition", "review_preservation", "review_pseudonymization"] }
+        }
+      }
+    }
+  }
+}

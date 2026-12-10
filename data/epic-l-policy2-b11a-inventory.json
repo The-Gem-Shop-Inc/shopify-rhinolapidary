@@ -1,0 +1,1154 @@
+{
+  "revision": "B11A-INVENTORY-1",
+  "classes": {
+    "case": {
+      "owner": "case service",
+      "retentionClass": "case",
+      "sensitivity": "restricted",
+      "purpose": "Case accountability",
+      "readers": "case staff",
+      "writers": "case service",
+      "export": "review",
+      "disposition": "review",
+      "holds": "open or safety case",
+      "processorExposure": "none"
+    },
+    "registration": {
+      "owner": "registration service",
+      "retentionClass": "registration",
+      "sensitivity": "restricted",
+      "purpose": "Registration and ownership trace",
+      "readers": "assigned staff",
+      "writers": "registration service",
+      "export": "review",
+      "disposition": "review",
+      "holds": "legal, safety or warranty",
+      "processorExposure": "opaque Product and Variant references to Shopify if approved"
+    },
+    "safety_warranty": {
+      "owner": "verified decision service",
+      "retentionClass": "safety_warranty",
+      "sensitivity": "highly_restricted",
+      "purpose": "Safety or warranty decision evidence",
+      "readers": "verified authority",
+      "writers": "verified decision service",
+      "export": "restricted review",
+      "disposition": "preserve history",
+      "holds": "safety, dispute or legal",
+      "processorExposure": "none"
+    },
+    "event": {
+      "owner": "domain service",
+      "retentionClass": "event",
+      "sensitivity": "restricted",
+      "purpose": "Immutable domain chronology",
+      "readers": "authorized audit reviewers",
+      "writers": "domain service",
+      "export": "redacted or governed archive",
+      "disposition": "preserve history",
+      "holds": "case or legal",
+      "processorExposure": "none"
+    },
+    "staff_audit": {
+      "owner": "staff authorization service",
+      "retentionClass": "staff_audit",
+      "sensitivity": "restricted",
+      "purpose": "Staff attribution and accountability",
+      "readers": "authorized identity auditors",
+      "writers": "staff authorization service",
+      "export": "restricted archive",
+      "disposition": "preserve history",
+      "holds": "investigation or legal",
+      "processorExposure": "none"
+    },
+    "contact": {
+      "owner": "intake service",
+      "retentionClass": "contact",
+      "sensitivity": "highly_restricted",
+      "purpose": "Customer contact and verified association",
+      "readers": "verified assigned staff",
+      "writers": "intake service",
+      "export": "subject export after authorization",
+      "disposition": "review pseudonymization",
+      "holds": "case, privacy or legal",
+      "processorExposure": "authorized email destination when operationally approved"
+    },
+    "narrative": {
+      "owner": "case and intake service",
+      "retentionClass": "narrative",
+      "sensitivity": "highly_restricted",
+      "purpose": "Customer or staff private evidence",
+      "readers": "authorized case staff",
+      "writers": "case and intake service",
+      "export": "scoped restricted review",
+      "disposition": "separate before disposition",
+      "holds": "case, safety or legal",
+      "processorExposure": "none"
+    },
+    "receipt": {
+      "owner": "intake service",
+      "retentionClass": "receipt",
+      "sensitivity": "restricted",
+      "purpose": "Intake idempotency and status",
+      "readers": "intake recovery staff",
+      "writers": "intake service",
+      "export": "scoped status only",
+      "disposition": "review",
+      "holds": "case or recovery",
+      "processorExposure": "none"
+    },
+    "notification": {
+      "owner": "notification service",
+      "retentionClass": "notification",
+      "sensitivity": "restricted",
+      "purpose": "Delivery obligations and reconciliation",
+      "readers": "notification recovery staff",
+      "writers": "notification service",
+      "export": "scoped status metadata",
+      "disposition": "review",
+      "holds": "case, safety or provider recovery",
+      "processorExposure": "approved transport receives minimum message"
+    },
+    "provider_evidence": {
+      "owner": "verified callback service",
+      "retentionClass": "provider_evidence",
+      "sensitivity": "restricted",
+      "purpose": "Provider acceptance and delivery proof",
+      "readers": "notification recovery staff",
+      "writers": "verified callback service",
+      "export": "restricted correlated metadata",
+      "disposition": "preserve history",
+      "holds": "case or provider recovery",
+      "processorExposure": "Resend or Discord according to exact transport"
+    },
+    "staff_identity": {
+      "owner": "identity service",
+      "retentionClass": "staff_identity",
+      "sensitivity": "highly_restricted",
+      "purpose": "Individual staff verification and entitlement",
+      "readers": "authorized identity administrators",
+      "writers": "identity service",
+      "export": "restricted archive",
+      "disposition": "review pseudonymization",
+      "holds": "offboarding, investigation or legal",
+      "processorExposure": "Cloudflare Access identity assertion"
+    },
+    "resource": {
+      "owner": "resource administration",
+      "retentionClass": "resource",
+      "sensitivity": "internal",
+      "purpose": "Resource revision and approval governance",
+      "readers": "Product Owner and approved editors",
+      "writers": "resource administration",
+      "export": "restricted registry archive",
+      "disposition": "preserve revisions",
+      "holds": "release, investigation or legal",
+      "processorExposure": "approved provider only after publication"
+    },
+    "attachment": {
+      "owner": "future evidence service",
+      "retentionClass": "attachment",
+      "sensitivity": "highly_restricted",
+      "purpose": "Evidence custody and quarantine",
+      "readers": "explicit case-evidence grant",
+      "writers": "future evidence service",
+      "export": "restricted and separately approved",
+      "disposition": "review",
+      "holds": "case, safety, dispute or legal",
+      "processorExposure": "candidate private object storage"
+    },
+    "configuration": {
+      "owner": "configuration owner",
+      "retentionClass": "configuration",
+      "sensitivity": "internal",
+      "purpose": "Policy or operational configuration",
+      "readers": "systems administrators",
+      "writers": "configuration owner",
+      "export": "restricted archive",
+      "disposition": "review",
+      "holds": "recovery or investigation",
+      "processorExposure": "none"
+    },
+    "diagnostic": {
+      "owner": "service runtime",
+      "retentionClass": "diagnostic",
+      "sensitivity": "restricted",
+      "purpose": "Bounded abuse prevention and troubleshooting",
+      "readers": "authorized recovery operators",
+      "writers": "service runtime",
+      "export": "restricted aggregate only",
+      "disposition": "review",
+      "holds": "investigation",
+      "processorExposure": "Cloudflare runtime where used"
+    },
+    "credentials": {
+      "owner": "secret manager",
+      "retentionClass": "credentials",
+      "sensitivity": "secret",
+      "purpose": "Credential verification or cryptographic boundary",
+      "readers": "named credential custodian",
+      "writers": "secret manager",
+      "export": "excluded",
+      "disposition": "rotate or revoke under separate approval",
+      "holds": "security investigation",
+      "processorExposure": "specific approved endpoint only"
+    },
+    "privacy_audit": {
+      "owner": "local lifecycle service",
+      "retentionClass": "privacy_audit",
+      "sensitivity": "highly_restricted",
+      "purpose": "Privacy decisions and legal hold accountability",
+      "readers": "independent privacy reviewers",
+      "writers": "local lifecycle service",
+      "export": "restricted audit metadata",
+      "disposition": "preserve history",
+      "holds": "privacy, legal or restore",
+      "processorExposure": "none"
+    }
+  },
+  "tables": {
+    "b09b_local_migrations": {
+      "class": "configuration",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "name": "configuration"
+      }
+    },
+    "b10c_email_conflicts": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "provider_evidence",
+        "attempt_id": "provider_evidence",
+        "conflicting_provider_id": "provider_evidence",
+        "received_epoch": "provider_evidence"
+      }
+    },
+    "b10c_email_events": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "event_id": "provider_evidence",
+        "notification_id": "provider_evidence",
+        "attempt_id": "provider_evidence",
+        "provider_id": "provider_evidence",
+        "kind": "provider_evidence",
+        "occurred_epoch": "provider_evidence",
+        "received_epoch": "provider_evidence",
+        "fingerprint": "provider_evidence"
+      }
+    },
+    "b10c_email_provider_links": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "provider_evidence",
+        "provider_id": "provider_evidence",
+        "observed_via": "provider_evidence"
+      }
+    },
+    "b10c_email_requests": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "provider_evidence",
+        "correlation_tag": "provider_evidence",
+        "recipient_digest": "provider_evidence",
+        "fingerprint": "provider_evidence",
+        "sender_reference": "provider_evidence",
+        "idempotency_key": "provider_evidence",
+        "created_epoch": "provider_evidence",
+        "content_revision": "provider_evidence"
+      }
+    },
+    "b10c_notification_intents": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "notification",
+        "route_key": "notification",
+        "content_revision": "notification",
+        "recovery_of": "notification"
+      }
+    },
+    "b10c_staff_receipts": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "evidence_ref": "provider_evidence",
+        "notification_id": "provider_evidence",
+        "attempt_id": "provider_evidence",
+        "message_id": "provider_evidence",
+        "channel_id": "provider_evidence",
+        "responsibility": "provider_evidence",
+        "used_fallback": "provider_evidence"
+      }
+    },
+    "b10d_completed_case_reviews": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "notification",
+        "case_reference": "notification",
+        "event_id": "notification",
+        "original_case_state": "notification"
+      }
+    },
+    "b10d_fallbacks": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "primary_id": "notification",
+        "fallback_id": "notification",
+        "reason": "notification",
+        "created_at": "notification"
+      }
+    },
+    "b10d_notification_provenance": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "notification",
+        "policy_revision": "notification"
+      }
+    },
+    "b10d_processor_scope": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "configuration",
+        "purpose": "configuration",
+        "policy_revision": "configuration",
+        "config_revision": "configuration",
+        "config_digest": "configuration",
+        "dispatch_expires": "configuration",
+        "suspended": "configuration"
+      }
+    },
+    "b10d_send_permits": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "configuration",
+        "permit_channel": "configuration",
+        "test_outcome": "configuration",
+        "approval_reference": "configuration"
+      }
+    },
+    "b10d_warning_evidence": {
+      "class": "safety_warranty",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "evidence_id": "safety_warranty",
+        "notification_id": "safety_warranty",
+        "case_reference": "safety_warranty",
+        "warning_revision": "safety_warranty",
+        "method": "safety_warranty",
+        "outcome": "safety_warranty",
+        "satisfies": "safety_warranty",
+        "actor_reference": "safety_warranty",
+        "supporting_reference": "safety_warranty",
+        "occurred_at": "safety_warranty",
+        "recorded_at": "safety_warranty",
+        "fingerprint": "safety_warranty",
+        "binding_version": "safety_warranty",
+        "grant_version": "safety_warranty",
+        "expires_at": "safety_warranty"
+      }
+    },
+    "b10d_warning_revisions": {
+      "class": "safety_warranty",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "safety_warranty",
+        "revision": "safety_warranty"
+      }
+    },
+    "b11_actions": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "audit_id": "privacy_audit",
+        "kind": "privacy_audit",
+        "target_ref": "privacy_audit",
+        "subject_ref": "privacy_audit",
+        "actor_ref": "privacy_audit",
+        "operation": "privacy_audit",
+        "binding_version": "privacy_audit",
+        "grant_subject": "privacy_audit",
+        "grant_version": "privacy_audit",
+        "expected_version": "privacy_audit",
+        "occurred_at": "privacy_audit"
+      }
+    },
+    "b11_export_manifests": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "reference": "privacy_audit",
+        "manifest_json": "privacy_audit"
+      }
+    },
+    "b11_grants": {
+      "class": "staff_identity",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "operation": "staff_identity",
+        "subject_ref": "staff_identity",
+        "version": "staff_identity",
+        "active": "staff_identity"
+      }
+    },
+    "b11_hold_releases": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "hold_ref": "privacy_audit",
+        "actor_ref": "privacy_audit",
+        "released_at": "privacy_audit",
+        "evidence_ref": "privacy_audit"
+      }
+    },
+    "b11_holds": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "reference": "privacy_audit",
+        "subject_ref": "privacy_audit",
+        "case_ref": "privacy_audit",
+        "kind": "privacy_audit",
+        "actor_ref": "privacy_audit",
+        "placed_at": "privacy_audit",
+        "evidence_ref": "privacy_audit",
+        "release_rule": "privacy_audit"
+      }
+    },
+    "b11_request_decisions": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "audit_id": "privacy_audit",
+        "request_ref": "privacy_audit",
+        "state": "privacy_audit",
+        "discovery_json": "privacy_audit",
+        "preservation_json": "privacy_audit",
+        "proposed_action": "privacy_audit",
+        "execution": "privacy_audit"
+      }
+    },
+    "b11_request_evidence": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "audit_id": "privacy_audit",
+        "request_ref": "privacy_audit",
+        "evidence_ref": "privacy_audit"
+      }
+    },
+    "b11_requests": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "reference": "privacy_audit",
+        "subject_ref": "privacy_audit",
+        "kind": "privacy_audit",
+        "state": "privacy_audit",
+        "version": "privacy_audit",
+        "created_by": "privacy_audit",
+        "created_at": "privacy_audit"
+      }
+    },
+    "b11_subject_verifications": {
+      "class": "staff_identity",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "subject_ref": "contact",
+        "evidence_ref": "staff_identity",
+        "verified_until": "staff_identity"
+      }
+    },
+    "b11_workspace": {
+      "class": "configuration",
+      "authoritativeStorage": "isolated local D1",
+      "fields": {
+        "singleton": "configuration",
+        "purpose": "configuration",
+        "policy_revision": "configuration"
+      }
+    },
+    "deployment_guards": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "environment_id": "configuration",
+        "execution_mode": "configuration",
+        "database_purpose": "configuration",
+        "established_at": "configuration"
+      }
+    },
+    "discord_connectivity_proof": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "configuration",
+        "notification_id": "configuration",
+        "source": "configuration",
+        "template_revision": "configuration",
+        "channel_id": "configuration",
+        "webhook_id": "configuration",
+        "created_at": "configuration"
+      }
+    },
+    "discord_provider_evidence": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "evidence_ref": "provider_evidence",
+        "notification_id": "provider_evidence",
+        "attempt_id": "provider_evidence",
+        "message_id": "provider_evidence",
+        "channel_id": "provider_evidence",
+        "source": "provider_evidence",
+        "observed_via": "provider_evidence",
+        "recorded_at": "provider_evidence"
+      }
+    },
+    "domain_commands": {
+      "class": "receipt",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "command_id": "receipt",
+        "receipt_id": "receipt",
+        "command_type": "receipt",
+        "outcome": "receipt",
+        "result_reference": "receipt",
+        "completed_at": "receipt"
+      }
+    },
+    "intake_immediate_dispatch_budget": {
+      "class": "diagnostic",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "diagnostic",
+        "utc_day": "diagnostic",
+        "reserved": "diagnostic"
+      }
+    },
+    "intake_rate_windows": {
+      "class": "diagnostic",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "rate_key": "diagnostic",
+        "window_start": "diagnostic",
+        "request_count": "diagnostic",
+        "expires_at": "diagnostic"
+      }
+    },
+    "intake_receipts": {
+      "class": "receipt",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "receipt_id": "receipt",
+        "idempotency_key": "receipt",
+        "payload_digest": "narrative",
+        "submission_kind": "receipt",
+        "state": "receipt",
+        "version": "receipt",
+        "attempt_count": "receipt",
+        "current_attempt_id": "receipt",
+        "lease_expires_at": "receipt",
+        "command_id": "receipt",
+        "correlation_id": "receipt",
+        "customer_reference": "contact",
+        "notification_destination_reference": "receipt",
+        "contact_reference": "contact",
+        "receipt_token_hash": "credentials",
+        "target_type": "receipt",
+        "target_count": "receipt",
+        "error_code": "receipt",
+        "received_at": "receipt",
+        "updated_at": "receipt",
+        "production_authority": "receipt",
+        "customer_activation_permitted": "receipt",
+        "receipt_token_version": "credentials",
+        "receipt_token_expires_at": "credentials",
+        "receipt_token_revoked_at": "credentials",
+        "retry_after_epoch": "receipt",
+        "attention_required": "receipt",
+        "dispatch_until_epoch": "receipt",
+        "dispatched_at_epoch": "receipt"
+      }
+    },
+    "notification_history": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "event_id": "notification",
+        "notification_id": "notification",
+        "expected_version": "notification",
+        "action": "notification",
+        "state": "notification",
+        "attempt_id": "notification",
+        "reason_code": "notification",
+        "evidence_ref": "notification",
+        "actor_ref": "notification",
+        "binding_version": "notification",
+        "grant_version": "notification",
+        "session_expires": "notification",
+        "eligible_at": "notification",
+        "occurred_at": "notification"
+      }
+    },
+    "notification_ledger": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "notification",
+        "case_reference": "notification",
+        "event_id": "notification",
+        "message_class": "notification",
+        "content_revision": "notification",
+        "destination_ref": "notification",
+        "channel": "notification",
+        "required": "notification",
+        "state": "notification",
+        "attempt_count": "notification",
+        "version": "notification",
+        "eligible_at": "notification",
+        "lease_until": "notification",
+        "current_attempt": "notification",
+        "created_at": "notification"
+      }
+    },
+    "notification_recovery_grants": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "scope": "staff_identity",
+        "active": "staff_identity",
+        "version": "staff_identity"
+      }
+    },
+    "private_contact_values": {
+      "class": "contact",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "contact_reference": "contact",
+        "receipt_id": "contact",
+        "email": "contact",
+        "phone": "contact",
+        "verification_state": "contact",
+        "created_at": "contact"
+      }
+    },
+    "private_events": {
+      "class": "event",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "event_id": "event",
+        "receipt_id": "event",
+        "domain_reference": "event",
+        "event_type": "event",
+        "occurred_at": "event",
+        "details_json": "narrative",
+        "staff_command_id": "event",
+        "staff_actor_reference": "event"
+      }
+    },
+    "private_registrations": {
+      "class": "registration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "registration_id": "registration",
+        "receipt_id": "registration",
+        "command_id": "registration",
+        "customer_reference": "contact",
+        "state": "registration",
+        "product_gid": "registration",
+        "variant_gid": "registration",
+        "machine_version": "registration",
+        "record_json": "narrative",
+        "created_at": "registration"
+      }
+    },
+    "private_submission_payloads": {
+      "class": "narrative",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "receipt_id": "narrative",
+        "payload_json": "narrative",
+        "schema_version": "narrative",
+        "created_at": "narrative"
+      }
+    },
+    "private_support_cases": {
+      "class": "case",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "case_reference": "case",
+        "receipt_id": "case",
+        "command_id": "case",
+        "customer_reference": "contact",
+        "state": "case",
+        "safety_disposition": "safety_warranty",
+        "record_json": "narrative",
+        "created_at": "case"
+      }
+    },
+    "processing_attempts": {
+      "class": "receipt",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "attempt_id": "receipt",
+        "receipt_id": "receipt",
+        "sequence": "receipt",
+        "state": "receipt",
+        "error_code": "receipt",
+        "started_at": "receipt",
+        "completed_at": "receipt"
+      }
+    },
+    "processing_commit_guards": {
+      "class": "receipt",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "receipt_id": "receipt",
+        "attempt_id": "receipt",
+        "created_at": "receipt"
+      }
+    },
+    "recovery_runs": {
+      "class": "diagnostic",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "recovery_run_id": "diagnostic",
+        "scheduled_at": "diagnostic",
+        "cron": "diagnostic",
+        "examined_count": "diagnostic",
+        "completed_count": "diagnostic",
+        "failed_count": "diagnostic",
+        "attention_count": "diagnostic",
+        "duration_ms": "diagnostic"
+      }
+    },
+    "staff_administrator_approvals": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "target_ref": "staff_audit",
+        "target_role": "staff_audit",
+        "approver_ref": "staff_audit",
+        "target_version": "staff_audit",
+        "approver_version": "staff_audit",
+        "approval_evidence": "staff_audit",
+        "expires_at": "staff_audit",
+        "recorded_at": "staff_audit"
+      }
+    },
+    "staff_authorization_events": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "event_id": "staff_audit",
+        "actor_ref": "staff_audit",
+        "target_ref": "staff_audit",
+        "actor_version": "staff_audit",
+        "target_version": "staff_audit",
+        "action": "staff_audit",
+        "operation": "staff_audit",
+        "evidence_ref": "staff_audit",
+        "reason": "staff_audit",
+        "occurred_at": "staff_audit",
+        "session_expires": "staff_audit"
+      }
+    },
+    "staff_bindings": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "issuer": "staff_identity",
+        "subject": "staff_identity",
+        "principal_type": "staff_identity",
+        "role_label": "staff_identity",
+        "state": "staff_identity",
+        "verification": "staff_identity",
+        "identity_evidence": "staff_identity",
+        "approval_evidence": "staff_identity",
+        "version": "staff_identity"
+      }
+    },
+    "staff_case_routing_intents": {
+      "class": "case",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "case_reference": "case",
+        "policy_revision": "case",
+        "route_key": "case",
+        "primary_role": "case",
+        "fallback_role": "case",
+        "primary_destination": "case",
+        "fallback_destination": "case",
+        "department_key": "case",
+        "disposition": "case",
+        "initial_assignee": "case",
+        "assignee_version": "case",
+        "recorded_at": "case"
+      }
+    },
+    "staff_commands": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "command_id": "staff_audit",
+        "case_reference": "staff_audit",
+        "actor_reference": "staff_audit",
+        "fingerprint": "staff_audit",
+        "expected_version": "staff_audit",
+        "committed_version": "staff_audit",
+        "operation": "staff_audit",
+        "committed_at": "staff_audit",
+        "binding_version": "staff_audit",
+        "grant_version": "staff_audit",
+        "session_expires": "staff_audit",
+        "assignee_reference": "staff_audit",
+        "authority_evidence": "staff_audit"
+      }
+    },
+    "staff_department_members": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "department_key": "staff_identity",
+        "active": "staff_identity",
+        "evidence": "staff_identity"
+      }
+    },
+    "staff_departments": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "department_key": "configuration"
+      }
+    },
+    "staff_grants": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "operation": "staff_identity",
+        "record_scope": "staff_identity",
+        "state": "staff_identity",
+        "decision_evidence": "staff_identity",
+        "version": "staff_identity"
+      }
+    },
+    "staff_individual_accounts": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "role_key": "staff_identity",
+        "individual_account_evidence": "staff_identity",
+        "automatic_target": "staff_identity"
+      }
+    },
+    "staff_individual_roles": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "role_key": "configuration",
+        "may_offboard": "configuration"
+      }
+    },
+    "staff_notification_obligations": {
+      "class": "notification",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "notification_id": "notification",
+        "case_reference": "notification",
+        "staff_command_id": "notification",
+        "state": "notification",
+        "record_json": "narrative"
+      }
+    },
+    "staff_proof_enrollment_consents": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "evidence": "staff_audit",
+        "approver_ref": "staff_audit",
+        "target_ref": "staff_audit",
+        "approver_version": "staff_audit",
+        "target_version": "staff_audit",
+        "expires_at": "staff_audit",
+        "recorded_at": "staff_audit"
+      }
+    },
+    "staff_proof_enrollment_slots": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "role_key": "staff_identity",
+        "staff_ref": "staff_identity",
+        "address_digest": "staff_identity",
+        "individual_evidence": "staff_identity",
+        "expires_at": "staff_identity"
+      }
+    },
+    "staff_reopening_reviews": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "command_id": "staff_audit",
+        "case_reference": "staff_audit",
+        "requester_reference": "staff_audit",
+        "reviewer_reference": "staff_audit",
+        "expires_at": "staff_audit"
+      }
+    },
+    "staff_responsibility_policy": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "configuration",
+        "revision": "configuration"
+      }
+    },
+    "staff_role_permissions": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "role_key": "configuration",
+        "operation": "configuration",
+        "record_scope": "configuration",
+        "department_read": "configuration"
+      }
+    },
+    "staff_role_responsibility_scopes": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "role_key": "configuration",
+        "operation": "configuration",
+        "responsibility": "configuration"
+      }
+    },
+    "staff_single_identity_proof": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "staff_identity",
+        "staff_ref": "staff_identity",
+        "address_digest": "staff_identity",
+        "case_reference": "staff_identity",
+        "approval_evidence": "staff_identity",
+        "approved_at": "staff_identity",
+        "expires_at": "staff_identity"
+      }
+    },
+    "staff_single_identity_proof_revocation": {
+      "class": "staff_audit",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "staff_audit",
+        "evidence": "staff_audit",
+        "revoked_at": "staff_audit"
+      }
+    },
+    "staff_workspace_guard": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "singleton": "configuration",
+        "purpose": "configuration",
+        "policy_revision": "configuration",
+        "authorization_revision": "configuration"
+      }
+    },
+    "synthetic_notification_observations": {
+      "class": "provider_evidence",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "attempt_id": "provider_evidence",
+        "notification_id": "provider_evidence",
+        "evidence_ref": "provider_evidence",
+        "outcome": "provider_evidence"
+      }
+    },
+    "turnstile_redemptions": {
+      "class": "diagnostic",
+      "authoritativeStorage": "Epic L intake/staff D1",
+      "fields": {
+        "token_digest": "credentials",
+        "action": "diagnostic",
+        "hostname": "diagnostic",
+        "receipt_id": "diagnostic",
+        "redeemed_at": "diagnostic"
+      }
+    }
+  },
+  "projections": {
+    "notification_delivery_evidence": "provider_evidence",
+    "staff_active_reopening_reviews": "staff_audit",
+    "staff_assignable": "staff_identity",
+    "staff_case_responsibility_access": "staff_identity",
+    "staff_effective_grants": "staff_identity"
+  },
+  "stores": {
+    "b09a_sqlite": {
+      "class": "case",
+      "authority": "B09A local synthetic replica",
+      "schema": "intake/staff migrations 0001–0004",
+      "excludeActualData": true
+    },
+    "b09b_b10a_local_d1": {
+      "class": "case",
+      "authority": "isolated Miniflare persisted D1",
+      "schema": "same D1 migrations through selected batch plus migration registry"
+    },
+    "b08_local_receipt_key": {
+      "class": "credentials",
+      "authority": "isolated local secret file"
+    },
+    "b07_resource_registry": {
+      "class": "resource",
+      "authority": "isolated registry.json and registry.json.backup",
+      "keys": [
+        "archiveVersion",
+        "exportedAt",
+        "mode",
+        "customerReleaseAuthorized",
+        "catalogSource",
+        "resources",
+        "audit",
+        "archiveDigest"
+      ],
+      "nestedKeys": {
+        "resources": [
+          "category",
+          "createdAt",
+          "events",
+          "origin",
+          "resourceId",
+          "revisions",
+          "title",
+          "version"
+        ],
+        "revisions": [
+          "accessibilityDisposition",
+          "applicability",
+          "availabilityDisposition",
+          "category",
+          "changeEvidenceRefs",
+          "changeReason",
+          "changeStatus",
+          "createdAt",
+          "createdBy",
+          "customerReleaseAuthorized",
+          "editableSourceIdentity",
+          "immutableRevisionIdentity",
+          "importedCandidateEvidence",
+          "language",
+          "languageDisposition",
+          "proposedCustomerDeliveryLink",
+          "providerType",
+          "revisionId",
+          "rightsDisposition",
+          "sequence",
+          "supersedesRevisionId",
+          "technicalApprovalInherited",
+          "title"
+        ],
+        "audit": [
+          "actorReference",
+          "auditEventId",
+          "details",
+          "eventType",
+          "occurredAt",
+          "resourceId"
+        ]
+      }
+    },
+    "repository_resource_drafts": {
+      "class": "resource",
+      "authority": "versioned approval queue, applicability inventory, revisions and evidence",
+      "paths": [
+        "data/epic-l-policy2-resource-approval-queue.json",
+        "data/epic-l-policy2-resource-administration-contract.json"
+      ]
+    },
+    "b10_proof_artifacts": {
+      "class": "provider_evidence",
+      "authority": "sanitized proof evidence in repository and isolated synthetic D1; local temporary seed and manifest are restricted"
+    },
+    "processor_bindings": {
+      "class": "credentials",
+      "authority": "Cloudflare Worker encrypted bindings and private provider dashboards; no export"
+    },
+    "shopify_customer_and_catalog": {
+      "class": "contact",
+      "authority": "Shopify for its own customer records and product catalog only; no Epic L case or seven-year audit custody assumed"
+    },
+    "resend_transport": {
+      "class": "provider_evidence",
+      "authority": "Resend provider queue, event and delivery logs; receives destination and bounded message"
+    },
+    "discord_transport": {
+      "class": "provider_evidence",
+      "authority": "restricted Discord channel and provider receipt; receives opaque case reference, state, severity and approved role mention"
+    },
+    "turnstile_infrastructure": {
+      "class": "diagnostic",
+      "authority": "Cloudflare Turnstile verification and transient network metadata; raw tokens excluded from export"
+    },
+    "future_evidence_metadata": {
+      "class": "attachment",
+      "authority": "proposed D1 proof manifest and private object storage; no bucket or upload provisioned"
+    },
+    "warranty_review_candidate": {
+      "class": "safety_warranty",
+      "authority": "governed warranty domain record and private evidence references; no separate production store verified"
+    }
+  },
+  "structuredPayloads": {
+    "private_events.details_json": {
+      "staffNoteText": "narrative",
+      "evidenceTextAndReferences": "narrative",
+      "transitionAndAuditMetadata": "event"
+    },
+    "private_support_cases.record_json": {
+      "contactAndCustomerReferences": "contact",
+      "supportSummaryAndPrivateNotes": "narrative",
+      "stopUseAndWarrantyEvidence": "safety_warranty",
+      "caseVersionAndState": "case"
+    },
+    "private_registrations.record_json": {
+      "historicalPhysicalSerialAndOwnershipEvidence": "registration",
+      "productVariantAndMachineVersion": "registration",
+      "serviceNotes": "narrative"
+    },
+    "private_submission_payloads.payload_json": {
+      "emailAndPhone": "contact",
+      "supportNarrative": "narrative",
+      "serialAndOwnershipEvidence": "registration"
+    },
+    "b07_resource_registry.resources": {
+      "draftsAndRevisions": "resource",
+      "approvalHistoryAndEvidence": "resource",
+      "sourcePointersAndApplicability": "resource"
+    },
+    "future_evidence_metadata": {
+      "encryptedContentAndQuarantine": "attachment",
+      "contentDigestAndHoldReferences": "attachment",
+      "wrappingKeyOutsideManifest": "credentials"
+    },
+    "staff_commands": {
+      "authorizationAndAttribution": "staff_audit",
+      "privateNotesInAssociatedEvent": "narrative"
+    }
+  }
+}

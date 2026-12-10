@@ -1,0 +1,25 @@
+{
+  "revision": "B11A-SYNTHETIC-1",
+  "authority": "R3_OPEN_07_ENGINEERING_TARGET",
+  "businessTargetYears": 7,
+  "productionDisposition": false,
+  "rules": {
+    "case": { "clock": "closed", "years": 7, "action": "review_disposition" },
+    "registration": { "clock": "lastActivity", "years": 7, "action": "review_disposition" },
+    "safety_warranty": { "clock": "closed", "years": 7, "action": "review_preservation" },
+    "event": { "clock": "created", "years": 7, "action": "review_preservation" },
+    "staff_audit": { "clock": "created", "years": 7, "action": "review_preservation" },
+    "contact": { "clock": "lastActivity", "years": null, "action": "review_pseudonymization" },
+    "narrative": { "clock": "closed", "years": null, "action": "review_pseudonymization" },
+    "receipt": { "clock": "created", "years": null, "action": "review_disposition" },
+    "notification": { "clock": "created", "years": null, "action": "review_disposition" },
+    "provider_evidence": { "clock": "created", "years": null, "action": "review_preservation" },
+    "staff_identity": { "clock": "superseded", "years": null, "action": "review_pseudonymization" },
+    "resource": { "clock": "superseded", "years": null, "action": "review_preservation" },
+    "attachment": { "clock": "closed", "years": null, "action": "review_disposition" },
+    "configuration": { "clock": "superseded", "years": null, "action": "review_disposition" },
+    "diagnostic": { "clock": "created", "years": null, "action": "review_disposition" },
+    "credentials": { "clock": "superseded", "years": null, "action": "review_disposition" },
+    "privacy_audit": { "clock": "created", "years": null, "action": "review_preservation" }
+  }
+}

@@ -1,0 +1,18 @@
+:root { color-scheme: light; font: 1rem/1.55 system-ui, sans-serif; color: #211e1c; background: #fbf8f4; }
+body { margin: 0; }
+header { display: flex; justify-content: space-between; gap: 1rem; background: #28221f; color: #fff; padding: .9rem max(1rem, calc((100% - 62rem) / 2)); }
+main { max-width: 62rem; margin: auto; padding: 1.5rem 1rem 4rem; }
+h1, h2, h3 { line-height: 1.2; }
+form { display: flex; gap: .65rem; align-items: end; flex-wrap: wrap; }
+select, button { font: inherit; min-height: 2.75rem; padding: .4rem .7rem; border: 1px solid #62544b; border-radius: .3rem; }
+button { background: #794023; color: #fff; cursor: pointer; }
+:focus-visible { outline: 3px solid #005c86; outline-offset: 3px; }
+.records { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1rem; }
+.records > li { background: #fff; border: 1px solid #b5a397; border-top: 4px solid #794023; border-radius: .35rem; padding: 1rem; }
+.records h3 { margin-top: 0; }
+.records button, #request button { margin: .45rem .45rem 0 0; }
+details { margin-top: .75rem; }
+summary { cursor: pointer; }
+code { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f0ebe5; padding: .8rem; }
+#status { min-height: 1.5rem; color: #643218; }
