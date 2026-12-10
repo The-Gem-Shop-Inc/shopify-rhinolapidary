@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest","sets","objects","resources"],
+  "properties": {
+    "manifest": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["version","archiveRef","purpose","scope","createdAt","schemaRevision","inventoryRevision","inventoryDigest","policyRevision","dispositionPolicy","consistency","basis","authorized","exclusions","unresolved","resources","complete","timings"],
+      "properties":{
+        "version":{"const":"RHINO-SYNTHETIC-SNAPSHOT-1"},
+        "schemaRevision":{"const":"EPIC-L-D1-0001-0015"},
+        "purpose":{"enum":["portability","case","archive","backup"]},
+        "archiveRef":{"type":"string","pattern":"^b11c_job_[a-f0-9-]{36}$"},
+        "complete":{"type":"boolean"},
+        "scope":{"type":"object"},
+        "createdAt":{"type":"string"},
+        "inventoryRevision":{"type":"string"},
+        "inventoryDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "policyRevision":{"const":"B11C-DISCLOSURE-1"},
+        "dispositionPolicy":{"const":"B11C-DISPOSABLE-ONLY-1"},
+        "consistency":{"type":"object"},
+        "basis":{"type":"object"},
+        "authorized":{"type":"object"},
+        "exclusions":{"type":"array","items":{"type":"string"}},
+        "unresolved":{"type":"object","additionalProperties":false,"required":["unlinked","inFlight","pendingDispositions"],"properties":{
+          "unlinked":{"type":"integer","minimum":0},"inFlight":{"type":"integer","minimum":0},"pendingDispositions":{"type":"integer","minimum":0}
+        }},
+        "resources":{"type":["object","null"]},
+        "timings":{"type":"object"}
+      }
+    },
+    "sets":{"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["name","count","digest","records"],"properties":{
+      "name":{"type":"string","pattern":"^[a-z][a-z0-9_]+$"},
+      "digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+      "count":{"type":"integer","minimum":0,"maximum":200},
+      "records":{"type":"array","maxItems":200,"items":{"type":"object"}}
+    }}},
+    "objects":{"type":"array","maxItems":100,"items":{
+      "type":"object","additionalProperties":false,
+      "required":["reference","revision","size","mediaType","retentionClass","classification","representation","state","digest","status"],
+      "properties":{
+        "reference":{"type":"string","pattern":"^b11ev_[a-f0-9-]{36}$"},
+        "revision":{"type":["integer","null"],"minimum":1},
+        "size":{"type":"integer","minimum":1,"maximum":2097152},
+        "mediaType":{"const":"image/png"},
+        "retentionClass":{"const":"attachment"},
+        "classification":{"const":"RESTRICTED_CASE_EVIDENCE"},
+        "representation":{"enum":["PORTABILITY_REVIEW","AUTHORIZED_COPY","PRIVATE_CUSTODY"]},
+        "state":{"enum":["ADMITTED","QUARANTINED_OR_INCOMPLETE"]},
+        "digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "status":{"enum":["MISSING","DISPOSED","VERIFIED","VERIFIED_METADATA"]},
+        "caseReference":{"type":"string","pattern":"^case_[a-zA-Z0-9_-]+$"},
+        "eventReference":{"type":"string","pattern":"^[a-zA-Z0-9_-]{8,120}$"},
+        "storageReference":{"type":"string","pattern":"^b11obj_[a-f0-9-]{36}$"},
+        "holds":{"type":"array","items":{"type":"string"}},
+        "holdReferences":{"type":"array","items":{"type":"string"}},
+        "bytes":{"type":"string","maxLength":2796204}
+      }
+    }},
+    "resources":{"type":["null","object"]}
+  }
+}

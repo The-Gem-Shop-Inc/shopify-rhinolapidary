@@ -1071,6 +1071,85 @@
         "detail_code": "privacy_audit",
         "occurred_at": "privacy_audit"
       }
+    },
+    "b11c_workspace": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "singleton": "configuration",
+        "source_ref": "configuration",
+        "purpose": "configuration",
+        "epoch": "configuration"
+      }
+    },
+    "b11c_grants": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "operation": "staff_identity",
+        "scope_ref": "staff_identity",
+        "active": "staff_identity",
+        "version": "staff_identity",
+        "expires_at": "staff_identity"
+      }
+    },
+    "b11c_jobs": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "reference": "privacy_audit",
+        "purpose": "privacy_audit",
+        "scope_ref": "privacy_audit",
+        "requester": "privacy_audit",
+        "created_at": "privacy_audit",
+        "expires_at": "privacy_audit"
+      }
+    },
+    "b11c_job_events": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "job_ref": "privacy_audit",
+        "action": "privacy_audit",
+        "actor": "privacy_audit",
+        "operation": "privacy_audit",
+        "grant_scope": "privacy_audit",
+        "binding_version": "privacy_audit",
+        "grant_version": "privacy_audit",
+        "occurred_at": "privacy_audit",
+        "details_json": "privacy_audit"
+      }
+    },
+    "b11c_private_marks": {
+      "class": "attachment",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "reference": "attachment",
+        "case_ref": "attachment",
+        "source_event": "attachment",
+        "subject_ref": "attachment",
+        "fixture_policy": "attachment"
+      }
+    },
+    "b11c_private_payloads": {
+      "class": "narrative",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "reference": "narrative",
+        "private_text": "narrative"
+      }
+    },
+    "b11c_removal_claims": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "Epic L B11C synthetic D1",
+      "fields": {
+        "job_ref": "privacy_audit",
+        "evidence_ref": "privacy_audit",
+        "case_ref": "privacy_audit",
+        "subject_ref": "privacy_audit",
+        "started_at": "privacy_audit"
+      }
     }
   },
   "projections": {
@@ -1204,6 +1283,26 @@
       "class": "configuration",
       "location": "Dedicated local B11B workspace marker, intake fixture and workerd persistence directory",
       "notes": "Local D1 retains reservations and evidence history. R2 retains objects. No hosted bindings."
+    },
+    "b11c_encrypted_archive": {
+      "class": "privacy_audit",
+      "authority": "Restricted local authenticated ciphertext and attributed D1 custody entries"
+    },
+    "b11c_key_authority": {
+      "class": "credentials",
+      "authority": "Separate synthetic wrapping and signing key directory, outside archives"
+    },
+    "b11c_reconciliation_journal": {
+      "class": "privacy_audit",
+      "authority": "Independent append-only signed restriction checkpoints and trusted newest checkpoint"
+    },
+    "b11c_restore_targets": {
+      "class": "case",
+      "authority": "Inert isolated local workerd D1, R2 and B07 resource registry replay"
+    },
+    "b11c_detached_orders": {
+      "class": "privacy_audit",
+      "authority": "Signed independent synthetic recovery orders and one-use execution markers outside source D1"
     }
   },
   "structuredPayloads": {
@@ -1241,6 +1340,13 @@
     "staff_commands": {
       "authorizationAndAttribution": "staff_audit",
       "privateNotesInAssociatedEvent": "narrative"
+    },
+    "b11c_restore_targets": {
+      "target_ref": "configuration",
+      "source_ref": "configuration",
+      "checkpoint": "privacy_audit",
+      "review_state": "configuration",
+      "restrictions_json": "privacy_audit"
     }
   }
 }

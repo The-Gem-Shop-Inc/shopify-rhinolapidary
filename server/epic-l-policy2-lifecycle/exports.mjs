@@ -83,7 +83,7 @@ export async function planCounts(db, purpose, scope, objectsStatement, custodySt
   const ids = plans[purpose];
   const statements = ids.map((id) => {
     if (scope.kind !== 'synthetic_workspace') return db.prepare(scopedQuery(scope.kind,id)).bind(scope.reference);
-    const tables = Object.entries(inventory.tables).filter(([name,table]) => table.class === id &&
+    const tables = Object.entries(inventory.tables).filter(([name,table]) => table.class === id && !name.startsWith('b11c_') &&
       (objectsStatement || !name.startsWith('b11_evidence_')))
       .map(([name]) => `(SELECT count(*) FROM "${name}")`);
     return db.prepare(`SELECT ${tables.join('+') || '0'} AS n`);

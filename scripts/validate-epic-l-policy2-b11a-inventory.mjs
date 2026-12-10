@@ -14,8 +14,9 @@ import resources from './lib/epic-l-policy2/resource-admin-fixture.js';
 import { pathToFileURL } from 'node:url';
 
 const sorted = (items) => [...items].sort();
-export function checkCoverage(schema,{ includeEvidence = true } = {}) {
-  const expected = Object.keys(inventory.tables).filter((name) => includeEvidence || !name.startsWith('b11_evidence_'));
+export function checkCoverage(schema,{ includeEvidence = true, includeArchives = false } = {}) {
+  const expected = Object.keys(inventory.tables).filter((name) => (includeEvidence || !name.startsWith('b11_evidence_')) &&
+    (includeArchives || !name.startsWith('b11c_')));
   assert.deepEqual(sorted(Object.keys(schema.tables)), sorted(expected), 'Unclassified or missing persistent table');
   assert.deepEqual(sorted(schema.views), sorted(Object.keys(inventory.projections)), 'Unclassified or missing persistent view');
   for (const [table, fields] of Object.entries(schema.tables)) {
@@ -30,13 +31,13 @@ export function inspectSQLite(db) {
   return { tables: Object.fromEntries(tables.map(({name}) => [name,db.prepare('SELECT name FROM pragma_table_xinfo(?)').all(name).map((r)=>r.name)])),
     views: db.prepare("SELECT name FROM sqlite_schema WHERE type='view'").all().map((r)=>r.name) };
 }
-export function migratedSQLite() {
+export function migratedSQLite({ includeArchives = false } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE b09b_local_migrations (name TEXT PRIMARY KEY)');
   const dirs = ['epic-l-policy2-intake','epic-l-policy2-staff'].map((dir) => new URL('../migrations/' + dir + '/',import.meta.url));
   const files = dirs.flatMap((dir) => readdirSync(dir).filter((file) => file.endsWith('.sql')).map((file) => ({file,dir})))
     .sort((a,b) => a.file.localeCompare(b.file));
-  for (const {file,dir} of files) db.exec(readFileSync(new URL(file,dir),'utf8'));
+  for (const {file,dir} of files) if (includeArchives || !file.startsWith('0015_')) db.exec(readFileSync(new URL(file,dir),'utf8'));
   return db;
 }
 

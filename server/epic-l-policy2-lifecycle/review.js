@@ -1,4 +1,5 @@
 import { createEvidenceView } from './evidence-ui.js';
+import { createArchiveView } from './archive-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status');
@@ -28,8 +29,8 @@ function element(tag, value) { const node = document.createElement(tag); if (val
 function message(value) { status.textContent = value; status.focus(); }
 function clear() {
   cases=[]; requests=[]; selected=undefined;
-  for (const id of ['cases','queue','request','request-case','evidence-case','evidence-detail','case-summary','request-summary']) $(id).replaceChildren();
-  for (const id of ['views','preservation-panel','requests-panel','evidence-panel','request-create']) $(id).hidden=true;
+  for (const id of ['cases','queue','request','request-case','evidence-case','evidence-detail','archive-detail','case-summary','request-summary']) $(id).replaceChildren();
+  for (const id of ['views','preservation-panel','requests-panel','evidence-panel','archives-panel','request-create']) $(id).hidden=true;
 }
 
 async function api(path, data, file) {
@@ -45,6 +46,7 @@ async function api(path, data, file) {
   const result = await response.json();
   if (response.status === 403 && result.code === 'LIFECYCLE_ACCESS_DENIED') { epoch++; clear(); }
   if (response.status === 403 && result.code === 'EVIDENCE_ACCESS_DENIED') $('evidence-detail').replaceChildren();
+  if (response.status === 403 && result.code === 'ARCHIVE_ACCESS_DENIED') $('archive-detail').replaceChildren();
   if (!response.ok) throw new Error(result.message);
   return result;
 }
@@ -60,15 +62,17 @@ function action(label, fn) {
   return button;
 }
 const evidence = createEvidenceView({$,element,api,action,message});
+const archives = createArchiveView({$,element,api,action,message});
 
 function navigate(newView) {
   view=newView;
-  for (const panel of ['preservation','requests','evidence']) $(panel + '-panel').hidden = panel!==view;
+  for (const panel of ['preservation','requests','evidence','archives']) $(panel + '-panel').hidden = panel!==view;
   for (const button of $('views').querySelectorAll('button')) {
     if (button.dataset.view===view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
   if (view==='evidence') evidence.refresh().catch((error)=>{if(!error.stale) message(error.message);});
+  if (view==='archives') archives.refresh().catch((error)=>{if(!error.stale) message(error.message);});
 }
 function showCases() {
   const current = $('request-case').value;
@@ -190,7 +194,12 @@ async function refresh() {
 
 $('views').onclick = (event) => { if (event.target.dataset.view) navigate(event.target.dataset.view); };
 $('refresh').onclick = async () => {
-  try { await refresh(); if (view==='evidence') await evidence.refresh(); message('Review refreshed.'); }
+  try {
+    await refresh();
+    if (view==='evidence') await evidence.refresh();
+    if (view==='archives') await archives.refresh();
+    message('Review refreshed.');
+  }
   catch (error) { if (!error.stale) message(error.message); }
 };
 $('stage-filter').onchange=showQueue;
@@ -200,14 +209,15 @@ $('session').onsubmit = async (event) => {
   const previousView=view;
   const button=event.submitter;
   button.disabled=true;
-  const generation=++epoch; clear(); pendingCreate=undefined; evidence.reset();
+  const generation=++epoch; clear(); pendingCreate=undefined; evidence.reset(); archives.reset();
   try {
     const session=await api('session',{role:$('actor').value});
     selected=remember;
     $('evidence-view').hidden=!session.evidence;
+    $('archives-view').hidden=!session.archive;
     await refresh();
     $('views').hidden=false;
-    navigate(previousView==='evidence'&&!session.evidence?'preservation':previousView);
+    navigate((previousView==='evidence'&&!session.evidence)||(previousView==='archives'&&!session.archive)?'preservation':previousView);
     message('Synthetic identity switched.');
   } catch (error) { if (epoch===generation) clear(); if (!error.stale) message(error.message); }
   finally { button.disabled=false; }

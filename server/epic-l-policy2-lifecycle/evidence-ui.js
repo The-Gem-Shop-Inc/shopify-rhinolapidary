@@ -83,7 +83,7 @@ export function createEvidenceView({$,element,api,action,message}) {
       const title=data.purposes.find(({id})=>id===item.purpose)?.label || 'Restricted evidence';
       const history=item.history.map(({kind})=>kind);
       box.append(element('h3',title + (item.revision ? ' · Revision ' + item.revision : '')),
-        element('p',item.revision ? 'Admitted original' : item.expired ? 'Reservation expired. Content stays in custody.' :
+        element('p',item.disposed ? 'Original removed under the synthetic disposition policy.' : item.revision ? 'Admitted original' : item.expired ? 'Reservation expired. Content stays in custody.' :
           history.includes('STORED') ? 'In quarantine. Only admitted originals can be opened.' : 'Waiting for original or custody review.'));
       const restriction=item.preservation.blockers.map((kind)=>holdLabels[kind] || 'Preservation review required');
       if (restriction.length) box.append(element('p','Preservation: ' + restriction.join(' · ')));
@@ -93,7 +93,7 @@ export function createEvidenceView({$,element,api,action,message}) {
       if (!item.history.length) events.append(element('li','No custody events yet.'));
       details.append(events); box.append(details);
       if (item.storageReview) box.append(element('p','Original unavailable. Reconcile storage before downloading.'));
-      if (item.revision && !item.storageReview && data.actions.includes('download')) {
+      if (item.revision && !item.disposed && !item.storageReview && data.actions.includes('download')) {
         const download=element('a','Download admitted original');
         download.href='/api/evidence/download?reference='+encodeURIComponent(item.reference); download.download='rhino-evidence.png';
         box.append(download);
@@ -114,7 +114,7 @@ export function createEvidenceView({$,element,api,action,message}) {
           message(result.state==='STORAGE_MISSING'?'Original unavailable. Reservation stays in custody.':'Stored original verified. Inspection is still required.');
         }));
       }
-      if (item.revision && data.actions.includes('replace') &&
+      if (item.revision && !item.disposed && data.actions.includes('replace') &&
           !data.records.some(({replaces,revision})=>replaces===item.reference && revision)) {
         const replace=element('details'); replace.append(element('summary','Reserve a replacement'),uploadForm(data,caseRef,item.reference,item.purpose));
         box.append(replace);

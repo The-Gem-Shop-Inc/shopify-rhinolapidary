@@ -1,0 +1,22 @@
+# Rhino synthetic archive version 1
+
+The file extension is `.rha`. The container is canonical UTF-8 JSON with RFC 4648 Base64 for binary members. There is no compression or filesystem path extraction. Object names are checked opaque references, table names come from the committed disclosure contract, and the loader rejects duplicate or missing record sets. The decoder re-encodes the entire JSON representation and rejects any byte difference. Object keys are sorted by JavaScript string ordering, arrays retain their specified order, and numeric fields use the ECMAScript JSON number representation. Duplicate JSON keys, invalid UTF-8 and changed encoding fail closed. The pilot caps plaintext at 16 MiB, binary evidence at 8 MiB, expected R2 objects at 100, record sets at 200 rows each and database field data at 8 MiB total.
+
+## Envelope and authority
+
+| Field | Meaning |
+| --- | --- |
+| `header` | Envelope version, opaque archive reference, purpose, algorithm, wrapping key version and archive signing key version |
+| `wrappedKey` | Random 256-bit data key wrapped by AES-256-GCM under the separate versioned wrapping key |
+| `body` | AES-256-GCM ciphertext of the canonical snapshot, including the sensitive manifest and data |
+| `signature` | Detached Ed25519 signature of the canonical header, wrapped key and body together |
+
+Each AES-GCM operation uses a fresh random 96-bit nonce and a 128-bit authentication tag. The wrapping operation authenticates the header and a `WRAP` domain label. The archive body authenticates the header, wrapped key and a `BODY` label. The GCM tags detect alteration under the applicable secret key. The independent Ed25519 signer authenticates the archive envelope to a holder of the trusted public key, including when that verifier lacks the wrapping key. A person who gains only the wrapping key cannot sign a replacement archive. The synthetic runtime keeps provisioned keys in a separate local directory and never adds them to archive members. Production authority and key custody would require independently administered access, a dedicated KMS signing and wrapping policy, trusted public-key distribution and off-site recovery. See [Node.js Crypto](https://nodejs.org/api/crypto.html).
+
+## Encrypted snapshot
+
+The manifest binds the archive purpose and exact scope, the proposal and independent approval, inventory and disclosure revisions, source identity and schema revision, snapshot boundary and restriction checkpoint, exclusions, resource revision, unresolved custody and completeness. Each record set contains its table name, explicit projected fields, row count and SHA-256 of the canonical records. Customer portability and case review include exact verified admitted bytes within scope and omit private storage references. Administrative archives record verified dependency metadata. Backups contain verified originals including known quarantined objects, with their existing classification. A missing dependency remains represented and produces an incomplete archive where appropriate. Only a complete disaster recovery backup can be restored.
+
+Disaster recovery combines a signed, expiring one-use order with the exact ciphertext digest, the matching independently witnessed register checkpoint and the pinned historical checkpoint from the manifest. A recovery run consumes the order before opening a fresh target. A failed run leaves its target inert, and a new attempt requires a new independently approved order. SQLite DDL comes from trusted checked-in migrations. Foreign keys are deferred only inside the historic record-load transaction and verified afterward. Historical triggers, indexes and views are installed on the inert target before independent review. The restored storage receives neither the source application nor its operational guards or bindings. See [Cloudflare D1 foreign keys](https://developers.cloudflare.com/d1/sql-api/foreign-keys/) and [atomic D1 batches](https://developers.cloudflare.com/d1/worker-api/d1-database/).
+
+The format is versioned for this synthetic exercise. Archives contain a checked inventory hash so a deliberately reviewed reader is required when the schema or inventory changes. Secret-key and credential material, receipt verifiers, enrollment verifiers, and external transport leases are excluded or replaced with inert values. Archive contents and ciphertext are subject to separate custody and retention policy.

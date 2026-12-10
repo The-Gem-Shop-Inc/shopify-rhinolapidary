@@ -33,5 +33,13 @@ export function createEvidenceObjects(bucket) {
       const page = await bucket.list({prefix:'custody/',limit:20,cursor});
       return { references:page.objects.map(({key}) => key.slice('custody/'.length)), cursor:page.truncated ? page.cursor : null };
     },
+    async removeVerified(reference,size,digest,confirmAuthority) {
+      const key=objectKey(reference);
+      if (typeof confirmAuthority!=='function') throw evidenceError('EVIDENCE_REMOVAL_DENIED');
+      await this.verified(reference,size,digest);
+      await confirmAuthority();
+      await bucket.delete(key);
+      if (await bucket.head(key)) throw evidenceError('EVIDENCE_REMOVAL_UNCERTAIN');
+    },
   };
 }

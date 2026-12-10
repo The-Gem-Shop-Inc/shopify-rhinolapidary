@@ -10,7 +10,7 @@ const reasons = ['CORRECTED_CAPTURE','ADDITIONAL_CLARITY'];
 
 export function createEvidenceRepository(db, objects, {
   environment, now = () => new Date().toISOString(), inspect = async () => ({status:'unavailable'}),
-  beforeAdmission = async () => {},
+  beforeAdmission = async () => {}, dispositionAware = false,
 } = {}) {
   if (environment !== evidenceMode) fail('EVIDENCE_INACTIVE');
   const stmt = (sql, ...params) => db.prepare(sql).bind(...params);
@@ -36,6 +36,8 @@ export function createEvidenceRepository(db, objects, {
   const caseRow = (reference) => one(`SELECT case_reference,customer_reference,state,safety_disposition,created_at,
     json_extract(record_json,'$.version') AS version,json_extract(record_json,'$.data.assignedOwnerReference') AS owner
     FROM private_support_cases WHERE case_reference=?`,reference);
+  const disposed = (reference) => dispositionAware && one(`SELECT 1 FROM b11c_removal_claims c
+    JOIN b11c_job_events e ON e.job_ref=c.job_ref WHERE c.evidence_ref=? AND e.action='DISPOSITION_COMPLETED'`,reference);
 
   async function reserve(actor, {caseRef,eventRef,purpose,command,digest,size,mediaType,replaces = null}) {
     await authorize(actor,caseRef,'upload');
@@ -44,6 +46,7 @@ export function createEvidenceRepository(db, objects, {
     if (!Number.isInteger(size) || size < 1 || size > limits.bytesPerReservation) fail('EVIDENCE_SIZE');
     if (replaces !== null) {
       await authorize(actor,caseRef,'replace');
+      if (await disposed(replaces)) fail('EVIDENCE_DISPOSED');
       const previous = await one(`SELECT 1 FROM b11_evidence_revisions e JOIN b11_evidence_reservations r USING(reference)
         WHERE e.reference=? AND r.case_ref=? AND r.purpose=?`,replaces,caseRef,purpose);
       if (!previous) fail('EVIDENCE_ACCESS_DENIED');
@@ -185,6 +188,7 @@ export function createEvidenceRepository(db, objects, {
 
   async function retrieve(actor, reference) {
     const {row} = await find(actor,reference,'download');
+    if (await disposed(reference)) fail('EVIDENCE_DISPOSED');
     const admitted = await one('SELECT detected_type FROM b11_evidence_revisions WHERE reference=?',reference);
     if (!admitted) fail('EVIDENCE_QUARANTINED');
     const bytes = await objects.verified(row.storage_ref,row.size_bytes,row.digest);
@@ -229,7 +233,7 @@ export function createEvidenceRepository(db, objects, {
     return Promise.all(rows.map(async (row) => {
       const history=await events(row.reference);
       return {reference:row.reference,purpose:row.purpose,date:row.created_at,revision:row.revision,size:row.size_bytes,replaces:row.replacement_of,
-        history,preservation:await preservation(row,now()),expired:row.expires_at<=now(),
+        history,preservation:await preservation(row,now()),expired:row.expires_at<=now(),disposed:!!await disposed(row.reference),
         storageReview:history.findLast(({kind})=>['STORAGE_MISSING','RECONCILED','STORED'].includes(kind))?.kind==='STORAGE_MISSING'};
     }));
   }

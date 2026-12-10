@@ -20,6 +20,7 @@
     <button type="button" data-view="preservation" aria-current="page">Record preservation</button>
     <button type="button" data-view="requests">Privacy requests</button>
     <button type="button" data-view="evidence" id="evidence-view" hidden>Case evidence</button>
+    <button type="button" data-view="archives" id="archives-view" hidden>Exports and recovery</button>
     <button type="button" id="refresh">Refresh review</button>
   </nav>
   <p id="status" role="status" tabindex="-1"></p>
@@ -52,6 +53,11 @@
     <h2 id="evidence-heading">Case evidence</h2><p>Use generated samples only. Originals stay private while inspection is pending.</p>
     <label for="evidence-case">Support case</label><select id="evidence-case"></select>
     <div id="evidence-detail"></div>
+  </section>
+  <section id="archives-panel" aria-labelledby="archives-heading" hidden>
+    <h2 id="archives-heading">Exports and recovery</h2>
+    <p>Review disclosure scope, require independent approval, and verify a fresh recovery candidate.</p>
+    <div id="archive-detail"></div>
   </section>
 </main>
 </body></html>

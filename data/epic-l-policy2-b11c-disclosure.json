@@ -1,0 +1,907 @@
+{
+  "revision": "B11C-DISCLOSURE-1",
+  "fieldColumns": [
+    "portability",
+    "case",
+    "administrativeArchive",
+    "disasterRecovery"
+  ],
+  "tables": {
+    "b09b_local_migrations": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "name": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10c_email_conflicts": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "conflicting_provider_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "received_epoch": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10c_email_events": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "event_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "provider_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "kind": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_epoch": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "received_epoch": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fingerprint": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10c_email_provider_links": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "provider_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "observed_via": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10c_email_requests": {
+      "recovery": "TRANSPORT_IDEMPOTENCY_AND_CORRELATION_AUTHORITY_EXCLUDED",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "correlation_tag": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "recipient_digest": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "fingerprint": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "sender_reference": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "idempotency_key": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "created_epoch": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "content_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b10c_notification_intents": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "route_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "content_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "recovery_of": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10c_staff_receipts": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "message_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "channel_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "responsibility": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "used_fallback": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10d_completed_case_reviews": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "event_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "original_case_state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10d_fallbacks": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "primary_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fallback_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reason": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10d_notification_provenance": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10d_processor_scope": {
+      "recovery": "ACTIVE_CONFIGURATION_NOT_RESTORED",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "config_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "config_digest": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "dispatch_expires": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "suspended": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b10d_send_permits": {
+      "recovery": "SEND_AUTHORITY_EXCLUDED",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "permit_channel": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "test_outcome": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "approval_reference": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b10d_warning_evidence": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "evidence_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "warning_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "method": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "outcome": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "satisfies": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "supporting_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "recorded_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fingerprint": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b10d_warning_revisions": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_actions": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "audit_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "kind": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_subject": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expected_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_export_manifests": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "manifest_json": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_grants": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "active": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_hold_releases": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "hold_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "released_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_holds": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "kind": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "placed_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "release_rule": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_request_decisions": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "audit_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "request_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "discovery_json": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "preservation_json": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "proposed_action": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "execution": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_request_evidence": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "audit_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "request_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_requests": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "kind": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_by": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_subject_verifications": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "verified_until": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_workspace": {
+      "recovery": "NO_RECOVERED_PRIVACY_WORKSPACE_AUTHORITY",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "deployment_guards": {
+      "recovery": "NO_RECOVERED_DEPLOYMENT_AUTHORITY",
+      "fields": {
+        "environment_id": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "execution_mode": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "database_purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "established_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "discord_connectivity_proof": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "source": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "template_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "channel_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "webhook_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "discord_provider_evidence": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "message_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "channel_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "source": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "observed_via": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "recorded_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "domain_commands": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "command_type": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "outcome": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "result_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "completed_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "intake_immediate_dispatch_budget": {
+      "recovery": "EPHEMERAL_PROCESS_STATE",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "utc_day": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "reserved": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "intake_rate_windows": {
+      "recovery": "EPHEMERAL_PROCESS_STATE",
+      "fields": {
+        "rate_key": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "window_start": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "request_count": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "intake_receipts": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "idempotency_key": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "payload_digest": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "submission_kind": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "state": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "current_attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "lease_expires_at": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "correlation_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "customer_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_destination_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "contact_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "receipt_token_hash": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "target_type": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "error_code": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "received_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "updated_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "production_authority": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "customer_activation_permitted": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "receipt_token_version": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "receipt_token_expires_at": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "receipt_token_revoked_at": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "retry_after_epoch": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attention_required": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "dispatch_until_epoch": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "dispatched_at_epoch": "EXCLUDE/EXCLUDE/REPLACE/REPLACE"
+      }
+    },
+    "notification_history": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "event_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expected_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "action": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reason_code": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "session_expires": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "eligible_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "notification_ledger": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "event_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "message_class": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "content_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "destination_ref": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "channel": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "required": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "attempt_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "eligible_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "lease_until": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "current_attempt": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "notification_recovery_grants": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "scope": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "active": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "private_contact_values": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "contact_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "email": "INCLUDE/INCLUDE/EXCLUDE/INCLUDE",
+        "phone": "INCLUDE/INCLUDE/EXCLUDE/INCLUDE",
+        "verification_state": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "created_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "private_events": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "event_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "domain_reference": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "event_type": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "details_json": "EXCLUDE/EXCLUDE/EXCLUDE/INCLUDE",
+        "staff_command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "staff_actor_reference": "EXCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "private_registrations": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "registration_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "customer_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "product_gid": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "variant_gid": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "machine_version": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "record_json": "PROJECT/PROJECT/PROJECT/PROJECT",
+        "created_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "private_submission_payloads": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "payload_json": "PROJECT/PROJECT/EXCLUDE/PROJECT",
+        "schema_version": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "created_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "private_support_cases": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "case_reference": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "customer_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "safety_disposition": "INCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "record_json": "EXCLUDE/PROJECT/PROJECT/PROJECT",
+        "created_at": "INCLUDE/INCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "processing_attempts": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "receipt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "sequence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "error_code": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "started_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "completed_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "processing_commit_guards": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "receipt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "recovery_runs": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "recovery_run_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "scheduled_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "cron": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "examined_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "completed_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "failed_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "attention_count": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "duration_ms": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_administrator_approvals": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "target_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_role": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "approver_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "approver_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "approval_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "recorded_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_authorization_events": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "event_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "target_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "action": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reason": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "session_expires": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_bindings": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "issuer": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "subject": "EXCLUDE/EXCLUDE/REPLACE/REPLACE",
+        "principal_type": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "role_label": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "verification": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "identity_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "approval_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_case_routing_intents": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "case_reference": "EXCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "route_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "primary_role": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fallback_role": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "primary_destination": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fallback_destination": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "department_key": "EXCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "disposition": "EXCLUDE/INCLUDE/INCLUDE/INCLUDE",
+        "initial_assignee": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "assignee_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "recorded_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_commands": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fingerprint": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expected_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "committed_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "committed_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "session_expires": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "assignee_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "authority_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_department_members": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "department_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "active": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_departments": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "department_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_grants": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "record_scope": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "decision_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_individual_accounts": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "role_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "individual_account_evidence": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "automatic_target": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_individual_roles": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "role_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "may_offboard": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_notification_obligations": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "staff_command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "state": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "record_json": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_proof_enrollment_consents": {
+      "recovery": "RETIRED_PROOF_OUTSIDE_ARCHIVE_SCOPE",
+      "fields": {
+        "evidence": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "approver_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "target_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "approver_version": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "target_version": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "recorded_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "staff_proof_enrollment_slots": {
+      "recovery": "ENROLLMENT_VERIFIER_EXCLUDED",
+      "fields": {
+        "role_key": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "staff_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "address_digest": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "individual_evidence": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "staff_reopening_reviews": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "command_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "requester_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reviewer_reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_responsibility_policy": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_role_permissions": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "role_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "record_scope": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "department_read": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_role_responsibility_scopes": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "role_key": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "responsibility": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "staff_single_identity_proof": {
+      "recovery": "ENROLLMENT_VERIFIER_EXCLUDED",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "staff_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "address_digest": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "case_reference": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "approval_evidence": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "approved_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "staff_single_identity_proof_revocation": {
+      "recovery": "RETIRED_PROOF_OUTSIDE_ARCHIVE_SCOPE",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "evidence": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "revoked_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "staff_workspace_guard": {
+      "recovery": "NO_RECOVERED_WORKSPACE_AUTHORITY",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "authorization_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "synthetic_notification_observations": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "attempt_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "notification_id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "outcome": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "turnstile_redemptions": {
+      "recovery": "REPLAY_VERIFIER_EXCLUDED",
+      "fields": {
+        "token_digest": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "action": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "hostname": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "receipt_id": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "redeemed_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b11_evidence_workspace": {
+      "recovery": "NO_RECOVERED_EVIDENCE_AUTHORITY",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "policy_revision": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b11_evidence_grants": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "active": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_evidence_reservations": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "event_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "source": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "uploader": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "command_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_owner": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "storage_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "digest": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "size_bytes": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "declared_type": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "replacement_of": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "retention_class": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "scope": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_evidence_revisions": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "revision": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "root_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "replaces": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reason": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "detected_type": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "admitted_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_evidence_orphans": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "storage_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "reviewer": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "observed_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "disposition": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11_evidence_events": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "id": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "kind": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "detail_code": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11c_workspace": {
+      "recovery": "NEW_TARGET_IDENTITY_REQUIRED",
+      "fields": {
+        "singleton": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "source_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "epoch": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b11c_grants": {
+      "recovery": "RECOVERY_AUTHORITY_REENROLLED_SEPARATELY",
+      "fields": {
+        "staff_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "scope_ref": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "active": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "version": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/EXCLUDE/EXCLUDE"
+      }
+    },
+    "b11c_jobs": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "purpose": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "scope_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "requester": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "created_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "expires_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11c_job_events": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "job_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "action": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "actor": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "operation": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_scope": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "binding_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "grant_version": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "occurred_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "details_json": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11c_private_marks": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "source_event": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "fixture_policy": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    },
+    "b11c_private_payloads": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "reference": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "private_text": "EXCLUDE/EXCLUDE/EXCLUDE/INCLUDE"
+      }
+    },
+    "b11c_removal_claims": {
+      "recovery": "RESTRICTED_RECORDS",
+      "fields": {
+        "job_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "evidence_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "case_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "subject_ref": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE",
+        "started_at": "EXCLUDE/EXCLUDE/INCLUDE/INCLUDE"
+      }
+    }
+  },
+  "views": {
+    "notification_delivery_evidence": "REBUILD_FROM_TRUSTED_DDL",
+    "staff_active_reopening_reviews": "REBUILD_FROM_TRUSTED_DDL",
+    "staff_assignable": "REBUILD_FROM_TRUSTED_DDL",
+    "staff_case_responsibility_access": "REBUILD_FROM_TRUSTED_DDL",
+    "staff_effective_grants": "REBUILD_FROM_TRUSTED_DDL"
+  },
+  "stores": {
+    "b09a_sqlite": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "b09b_b10a_local_d1": "SCHEMA_ONLY_HISTORICAL_INSTANCES_NOT_READ",
+    "b08_local_receipt_key": "SEPARATE_SECRET_CUSTODY_EXCLUDED",
+    "b07_resource_registry": "EXACT_SYNTHETIC_REGISTRY_ARCHIVE",
+    "repository_resource_drafts": "REPOSITORY_VERSION_REFERENCED",
+    "b10_proof_artifacts": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "processor_bindings": "SEPARATE_SECRET_CUSTODY_EXCLUDED",
+    "shopify_customer_and_catalog": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "resend_transport": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "discord_transport": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "turnstile_infrastructure": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "future_evidence_metadata": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "warranty_review_candidate": "NOT_COLLECTED_EXTERNAL_OR_HISTORICAL_CUSTODY",
+    "b11b_private_objects": "EXACT_SYNTHETIC_D1_LINKED_BYTES_AND_CUSTODY",
+    "b11b_local_workspace": "SCHEMA_ONLY_HISTORICAL_INSTANCES_NOT_READ",
+    "b11c_encrypted_archive": "INDEPENDENT_CIPHERTEXT_CUSTODY",
+    "b11c_key_authority": "SEPARATE_SECRET_CUSTODY_EXCLUDED",
+    "b11c_reconciliation_journal": "INDEPENDENT_LATEST_SIGNED_RESTRICTIONS_REQUIRED",
+    "b11c_restore_targets": "RECREATED_ISOLATED_CANDIDATE",
+    "b11c_detached_orders": "SEPARATE_RECOVERY_AUTHORITY_CUSTODY"
+  }
+}
