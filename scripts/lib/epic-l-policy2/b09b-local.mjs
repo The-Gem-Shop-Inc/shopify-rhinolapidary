@@ -126,7 +126,7 @@ function syntheticEndpoint(getDb, selectOutcome) {
 
 export async function startB09B({
   port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
-  notifications = false, discordProof = false, b10c,
+  notifications = false, discordProof = false, b10c, evidence = false,
   notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
 } = {}) {
   if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
@@ -135,6 +135,9 @@ export async function startB09B({
   }
   if (discordProof && !notifications) throw new Error('Discord proof requires isolated notification storage.');
   if (b10c && (!notifications || discordProof)) throw new Error('B10C requires its own isolated notification workspace.');
+  if (evidence && (!scopedProof || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) {
+    throw new Error('Evidence requires isolated synthetic storage.');
+  }
   if (notifications && !port) port = await loopbackPort();
   if (directory) {
     const batch = b10c?.b10d ? 'b10d' : b10c ? 'b10c' : discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
@@ -168,6 +171,7 @@ export async function startB09B({
     host: '127.0.0.1', port, compatibilityDate: '2026-10-30', compatibilityFlags: ['nodejs_compat'],
     modules: [{ type: 'ESModule', path: path.join(root, 'b09b-local-bundle.mjs'), contents: outputFiles[0].text }],
     d1Databases: { STAFF_DB: fixtureDbId },
+    ...(evidence ? { r2Buckets: { PRIVATE_EVIDENCE: 'b11b-local-custody' } } : {}),
     serviceBindings: { ASSETS: staticAssets, ...(testControl ? { TEST_CONTROL: testControl } : {}),
       ...(notifications ? { SYNTHETIC_NOTIFICATIONS: syntheticEndpoint(() => notificationDb, notificationOutcome) } : {}),
       ...(b10c ? { B10C_PROVIDER_FIXTURE: b10c.provider } : {}) },
@@ -197,6 +201,7 @@ export async function startB09B({
         WHERE role_key IN ('stephanie','kevin','warehouse_employee','avery','sarah','veronica')`).run();
     }
     return { url: url.origin, db, privateJwk, publicJwk, close: () => runtime.dispose(),
+      ...(evidence ? { bucket:await runtime.getR2Bucket('PRIVATE_EVIDENCE') } : {}),
       ...(notifications ? { tick: async () => {
         const result = await (await runtime.getWorker()).scheduled();
         if (result.outcome !== 'ok') throw new Error('Local notification processing did not complete.');

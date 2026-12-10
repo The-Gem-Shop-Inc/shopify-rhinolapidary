@@ -989,6 +989,88 @@
         "receipt_id": "diagnostic",
         "redeemed_at": "diagnostic"
       }
+    },
+    "b11_evidence_workspace": {
+      "class": "configuration",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "singleton": "configuration",
+        "purpose": "configuration",
+        "policy_revision": "configuration"
+      }
+    },
+    "b11_evidence_grants": {
+      "class": "staff_identity",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "staff_ref": "staff_identity",
+        "case_ref": "case",
+        "operation": "staff_identity",
+        "active": "staff_identity",
+        "version": "staff_identity"
+      }
+    },
+    "b11_evidence_reservations": {
+      "class": "attachment",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "reference": "attachment",
+        "case_ref": "case",
+        "event_ref": "event",
+        "purpose": "attachment",
+        "source": "attachment",
+        "uploader": "staff_identity",
+        "command_ref": "privacy_audit",
+        "case_version": "attachment",
+        "case_owner": "staff_identity",
+        "storage_ref": "attachment",
+        "digest": "attachment",
+        "size_bytes": "attachment",
+        "declared_type": "attachment",
+        "replacement_of": "attachment",
+        "created_at": "attachment",
+        "expires_at": "attachment",
+        "retention_class": "attachment",
+        "scope": "attachment"
+      }
+    },
+    "b11_evidence_revisions": {
+      "class": "attachment",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "reference": "attachment",
+        "revision": "attachment",
+        "root_ref": "attachment",
+        "replaces": "attachment",
+        "reason": "attachment",
+        "detected_type": "attachment",
+        "admitted_at": "attachment"
+      }
+    },
+    "b11_evidence_orphans": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "storage_ref": "attachment",
+        "reviewer": "staff_identity",
+        "observed_at": "privacy_audit",
+        "disposition": "privacy_audit"
+      }
+    },
+    "b11_evidence_events": {
+      "class": "privacy_audit",
+      "authoritativeStorage": "Epic L synthetic evidence D1",
+      "fields": {
+        "id": "privacy_audit",
+        "evidence_ref": "attachment",
+        "kind": "privacy_audit",
+        "actor_ref": "staff_identity",
+        "operation": "privacy_audit",
+        "binding_version": "staff_identity",
+        "grant_version": "staff_identity",
+        "detail_code": "privacy_audit",
+        "occurred_at": "privacy_audit"
+      }
     }
   },
   "projections": {
@@ -1112,6 +1194,16 @@
     "warranty_review_candidate": {
       "class": "safety_warranty",
       "authority": "governed warranty domain record and private evidence references; no separate production store verified"
+    },
+    "b11b_private_objects": {
+      "class": "attachment",
+      "location": "Dedicated B11B local workerd R2 binding with persistent storage outside the repository",
+      "notes": "Original synthetic PNG bytes use immutable opaque custody keys. Restricted retrieval through D1 admission and explicit content grants."
+    },
+    "b11b_local_workspace": {
+      "class": "configuration",
+      "location": "Dedicated local B11B workspace marker, intake fixture and workerd persistence directory",
+      "notes": "Local D1 retains reservations and evidence history. R2 retains objects. No hosted bindings."
     }
   },
   "structuredPayloads": {

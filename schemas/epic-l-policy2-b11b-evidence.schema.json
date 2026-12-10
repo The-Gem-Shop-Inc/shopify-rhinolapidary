@@ -1,0 +1,30 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","additionalProperties":false,
+  "required":["reference","caseReference","eventReference","purpose","source","uploadedBy","storageReference","sha256","sizeBytes","declaredMediaType","detectedMediaType","validation","inspection","revision","replaces","retentionClass","accessScope","preservation"],
+  "properties":{
+    "reference":{"type":"string","pattern":"^b11ev_[a-f0-9-]{36}$"},
+    "caseReference":{"$ref":"#/$defs/opaque"},
+    "eventReference":{"$ref":"#/$defs/opaque"},
+    "purpose":{"enum":["MACHINE_PHOTO","SERIAL","PURCHASE","TECHNICAL","SAFETY","WARRANTY","CARRIER","CORRESPONDENCE","INTERNAL"]},
+    "source":{"enum":["STAFF","CUSTOMER","PROVIDER","INTERNAL"]},
+    "uploadedBy":{"$ref":"#/$defs/opaque"},
+    "storageReference":{"type":"string","pattern":"^b11obj_[a-f0-9-]{36}$"},
+    "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "sizeBytes":{"type":"integer","minimum":1,"maximum":2097152},
+    "declaredMediaType":{"const":"image/png"},
+    "detectedMediaType":{"enum":["image/png",null]},
+    "validation":{"enum":["PENDING","ACCEPTED","REJECTED"]},
+    "inspection":{"enum":["PENDING","UNAVAILABLE","UNCERTAIN","REJECTED","ACCEPTED_SYNTHETIC"]},
+    "revision":{"type":["integer","null"],"minimum":1},
+    "replaces":{"anyOf":[{"$ref":"#/$defs/opaque"},{"type":"null"}]},
+    "retentionClass":{"const":"attachment"},
+    "accessScope":{"const":"RESTRICTED_CASE_EVIDENCE"},
+    "preservation":{"type":"array","uniqueItems":true,"items":{"type":"string"}}
+  },
+  "allOf":[
+    {"if":{"properties":{"inspection":{"const":"ACCEPTED_SYNTHETIC"}}},"then":{"properties":{"revision":{"type":"integer"},"validation":{"const":"ACCEPTED"},"detectedMediaType":{"const":"image/png"}}},"else":{"properties":{"revision":{"type":"null"}}}},
+    {"if":{"properties":{"revision":{"type":"integer","minimum":2}}},"then":{"properties":{"replaces":{"type":"string"}}}}
+  ],
+  "$defs":{"opaque":{"type":"string","pattern":"^[a-zA-Z0-9_-]{8,120}$"}}
+}

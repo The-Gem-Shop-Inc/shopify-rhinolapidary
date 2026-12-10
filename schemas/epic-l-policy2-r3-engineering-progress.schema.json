@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 15,
+      "maxItems": 16,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007", "R3-008", "R3-009"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A", "EPIC-L-POLICY2-B11B"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -128,6 +128,11 @@
             "itemId": { "const": "R3-009" }, "batchId": { "const": "EPIC-L-POLICY2-B11A" },
             "engineeringStatus": { "const": "SYNTHETIC_LIFECYCLE_AND_EXPORT_PLANNING_VALIDATED" },
             "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11a-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-009" }, "batchId": { "const": "EPIC-L-POLICY2-B11B" },
+            "engineeringStatus": { "const": "LOCAL_SYNTHETIC_PRIVATE_EVIDENCE_AND_CUSTODY_VALIDATED" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11b-progress.json" }
           } }
         ]
       }

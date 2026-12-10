@@ -14,8 +14,9 @@ import resources from './lib/epic-l-policy2/resource-admin-fixture.js';
 import { pathToFileURL } from 'node:url';
 
 const sorted = (items) => [...items].sort();
-export function checkCoverage(schema) {
-  assert.deepEqual(sorted(Object.keys(schema.tables)), sorted(Object.keys(inventory.tables)), 'Unclassified or missing persistent table');
+export function checkCoverage(schema,{ includeEvidence = true } = {}) {
+  const expected = Object.keys(inventory.tables).filter((name) => includeEvidence || !name.startsWith('b11_evidence_'));
+  assert.deepEqual(sorted(Object.keys(schema.tables)), sorted(expected), 'Unclassified or missing persistent table');
   assert.deepEqual(sorted(schema.views), sorted(Object.keys(inventory.projections)), 'Unclassified or missing persistent view');
   for (const [table, fields] of Object.entries(schema.tables)) {
     const entry = inventory.tables[table];

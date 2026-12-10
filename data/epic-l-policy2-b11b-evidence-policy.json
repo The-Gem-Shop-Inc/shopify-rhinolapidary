@@ -1,0 +1,24 @@
+{
+  "revision": "B11B-SYNTHETIC-1",
+  "environment": "LOCAL_SYNTHETIC",
+  "sources": ["STAFF", "CUSTOMER", "PROVIDER", "INTERNAL"],
+  "purposes": {
+    "MACHINE_PHOTO": {"label":"Machine or component photo","sources":["STAFF","CUSTOMER"],"syntheticUpload":true,"portability":true},
+    "SERIAL": {"label":"Serial number evidence","sources":["STAFF","CUSTOMER"],"syntheticUpload":true,"portability":true},
+    "PURCHASE": {"label":"Registration or purchase document","sources":["STAFF","CUSTOMER"],"syntheticUpload":true,"portability":true},
+    "TECHNICAL": {"label":"Technical evaluation","sources":["STAFF"],"syntheticUpload":true,"portability":false},
+    "SAFETY": {"label":"Safety and inspection evidence","sources":["STAFF","CUSTOMER"],"syntheticUpload":true,"portability":false},
+    "WARRANTY": {"label":"Warranty review evidence","sources":["STAFF","CUSTOMER"],"syntheticUpload":true,"portability":false},
+    "CARRIER": {"label":"Carrier claim assistance","sources":["STAFF","CUSTOMER","PROVIDER"],"syntheticUpload":true,"portability":false},
+    "CORRESPONDENCE": {"label":"Customer correspondence","sources":["STAFF","CUSTOMER","PROVIDER"],"syntheticUpload":true,"portability":false},
+    "INTERNAL": {"label":"Restricted internal documentation","sources":["INTERNAL"],"syntheticUpload":false,"portability":false}
+  },
+  "syntheticLimits": {"mediaType":"image/png","bytesPerFile":2097152,"filesPerReservation":1,"bytesPerReservation":2097152,"pixels":1048576,"edgePixels":2048,"reservationSeconds":600},
+  "futureCustomerReservation": {
+    "enabled": false,
+    "requires": ["VERIFIED_SUBJECT","EXACT_RECEIPT","EXACT_CASE","APPROVED_PURPOSE","ONE_USE_RESERVATION","EXPIRY","CURRENT_SCOPE_AT_ADMISSION"],
+    "receiptCapabilityAloneSufficient": false
+  },
+  "productionInspectionApproved": false,
+  "dispositionApproved": false
+}

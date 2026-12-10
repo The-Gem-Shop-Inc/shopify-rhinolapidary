@@ -15,17 +15,19 @@ export const reviewDate = '2040-01-01T00:00:00.000Z';
 export const actors = { reviewer: identity.C1.stephanie, approver: identity.C1.sarah,
   scoped: identity.C1.kevin, visitor: identity.C1.warehouse_shared };
 
-export async function openB11Demo({ directory, beforeCommit } = {}) {
+export async function openB11Demo({ directory, beforeCommit, evidence = false } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('Synthetic lifecycle workspace only.');
   if (directory) {
     directory = localPaths.assertOutsideRepository(root, directory);
-    const marker = join(directory,'.b11a-local');
-    if (existsSync(directory) && !existsSync(marker)) throw new Error('Choose a dedicated B11A directory.');
+    const marker = join(directory,evidence ? '.b11b-local' : '.b11a-local');
+    const markerValue = evidence ? 'b11b-loopback-synthetic' : mode;
+    if (existsSync(directory) && !existsSync(marker)) throw new Error('Choose a dedicated synthetic directory.');
     await mkdir(directory, { recursive: true });
-    if (!existsSync(marker)) await writeFile(marker, mode, { flag: 'wx', mode: 0o600 });
-    if (await readFile(marker,'utf8') !== mode) throw new Error('Invalid lifecycle workspace marker.');
+    if (!existsSync(marker)) await writeFile(marker, markerValue, { flag: 'wx', mode: 0o600 });
+    if (await readFile(marker,'utf8') !== markerValue) throw new Error('Invalid lifecycle workspace marker.');
   }
-  const app = await startB09B({ ...(directory ? { directory: join(directory,'intake-fixture') } : {}), responsibilities: true, scopedProof: true });
+  const app = await startB09B({ ...(directory ? { directory: join(directory,'intake-fixture') } : {}),
+    responsibilities: true, scopedProof: true, evidence });
   try {
     const { db } = app;
     const stmt = (sql,...params) => db.prepare(sql).bind(...params);
@@ -66,6 +68,21 @@ export async function openB11Demo({ directory, beforeCommit } = {}) {
           customer_reference,'b11_fixture_verified_' + i,reviewDate)),
       ]);
     }
-    return { ...app, store: createLifecycleStore(db,{ environment: mode, beforeCommit }) };
+    if (evidence && !await stmt("SELECT 1 FROM b09b_local_migrations WHERE name='0014_synthetic_private_evidence.sql'").first()) {
+      const name = '0014_synthetic_private_evidence.sql';
+      const sql = await readFile(join(migrationFolder,name),'utf8');
+      const cases = await db.prepare("SELECT case_reference,state FROM private_support_cases ORDER BY case_reference").all();
+      const grants = cases.results.flatMap(({case_reference,state}) => [
+        ...['metadata','download','upload','replace','recover','disposition_review'].map((op) =>
+          stmt('INSERT INTO b11_evidence_grants VALUES (?,?,?,1,1)',actors.reviewer,case_reference,op)),
+        ...['metadata','inspect','recover'].map((op) =>
+          stmt('INSERT INTO b11_evidence_grants VALUES (?,?,?,1,1)',actors.approver,case_reference,op)),
+        ...(state==='CLOSED' ? [stmt('INSERT INTO b11_evidence_grants VALUES (?,?,?,1,1)',actors.scoped,case_reference,'metadata')] : []),
+      ]);
+      await db.batch([...splitSql(sql).map((query) => stmt(query)),
+        stmt("INSERT INTO b11_evidence_workspace VALUES (1,'LOCAL_SYNTHETIC','B11B-SYNTHETIC-1')"),...grants,
+        stmt('INSERT INTO b09b_local_migrations VALUES (?)',name)]);
+    }
+    return { ...app, store: createLifecycleStore(db,{ environment: mode, beforeCommit, evidence }) };
   } catch (error) { await app.close(); throw error; }
 }

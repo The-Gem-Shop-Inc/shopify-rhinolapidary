@@ -1,9 +1,57 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy and retention review · Rhino Lapidary</title><link rel="stylesheet" href="/review.css"><script src="/review.js" defer></script></head>
-<body><header><strong>Rhino Lapidary</strong><span>Synthetic workspace</span></header><main>
-<h1>Privacy and retention review</h1>
-<form id="session"><label for="actor">Review as</label><select id="actor" name="actor"><option value="reviewer">Privacy reviewer</option><option value="approver">Independent approver</option><option value="scoped">Single-customer reviewer</option><option value="visitor">Employee without access</option></select><button>Switch identity</button></form>
-<p id="status" role="status" tabindex="-1"></p>
-<section aria-labelledby="case-heading"><h2 id="case-heading">Record preservation</h2><ul id="cases" class="records"></ul></section>
-<section aria-labelledby="request-heading"><h2 id="request-heading">Privacy requests</h2><form id="request-start"><label for="request-case">Synthetic record</label><select id="request-case" required></select><label for="request-kind">Request type</label><select id="request-kind"><option>access</option><option>export</option><option>correction</option><option>deletion</option></select><button>Create request</button></form><p><label for="existing-request">Open a saved review</label> <select id="existing-request"><option value="">Choose a request</option></select></p><div id="request" aria-live="polite"></div></section>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Privacy and evidence review · Rhino Lapidary</title>
+  <link rel="stylesheet" href="/review.css"><script type="module" src="/review.js"></script>
+</head>
+<body>
+<header><strong>Rhino Lapidary</strong><span>Synthetic staff workspace</span></header>
+<main>
+  <h1>Privacy and evidence review</h1>
+  <p class="lede">Review preservation rules, staff evidence, and privacy requests using synthetic cases.</p>
+  <form id="session"><label for="actor">Review as</label>
+    <select id="actor" name="actor">
+      <option value="reviewer">Privacy reviewer</option><option value="approver">Independent approver</option>
+      <option value="scoped">Single-customer reviewer</option><option value="visitor">Employee without access</option>
+    </select><button>Switch identity</button>
+  </form>
+  <nav aria-label="Workspace views" hidden id="views">
+    <button type="button" data-view="preservation" aria-current="page">Record preservation</button>
+    <button type="button" data-view="requests">Privacy requests</button>
+    <button type="button" data-view="evidence" id="evidence-view" hidden>Case evidence</button>
+    <button type="button" id="refresh">Refresh review</button>
+  </nav>
+  <p id="status" role="status" tabindex="-1"></p>
+  <section aria-labelledby="case-heading" id="preservation-panel" hidden>
+    <h2 id="case-heading">Record preservation</h2>
+    <p>Synthetic evaluation date <time datetime="2040-01-01">January 1, 2040</time>. Eligibility starts a review. Disposition is disabled.</p>
+    <p id="case-summary" class="summary"></p><ul id="cases" class="records"></ul>
+  </section>
+  <section aria-labelledby="request-heading" id="requests-panel" hidden>
+    <h2 id="request-heading">Privacy requests</h2>
+    <p id="request-summary" class="summary"></p>
+    <details id="request-create" hidden><summary>Create a request</summary>
+      <form id="request-start"><label for="request-case">Synthetic record</label><select id="request-case" required></select>
+        <label for="request-kind">Request type</label><select id="request-kind">
+          <option value="access">Access</option><option value="export">Export</option>
+          <option value="correction">Correction</option><option value="deletion">Deletion review</option>
+        </select><button>Create request</button>
+      </form>
+    </details>
+    <div class="request-grid">
+      <div><h3>Review queue</h3><label for="stage-filter">Filter by stage</label>
+        <select id="stage-filter"><option value="">All stages</option><option value="ASSESSED">Awaiting independent approval</option>
+          <option value="active">In progress</option><option value="complete">Completed</option></select>
+        <ul id="queue"></ul>
+      </div>
+      <article id="request" aria-label="Selected request"></article>
+    </div>
+  </section>
+  <section id="evidence-panel" aria-labelledby="evidence-heading" hidden>
+    <h2 id="evidence-heading">Case evidence</h2><p>Use generated samples only. Originals stay private while inspection is pending.</p>
+    <label for="evidence-case">Support case</label><select id="evidence-case"></select>
+    <div id="evidence-detail"></div>
+  </section>
+</main>
+</body></html>

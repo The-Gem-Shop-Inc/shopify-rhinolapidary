@@ -1,18 +1,52 @@
-:root { color-scheme: light; font: 1rem/1.55 system-ui, sans-serif; color: #211e1c; background: #fbf8f4; }
-body { margin: 0; }
-header { display: flex; justify-content: space-between; gap: 1rem; background: #28221f; color: #fff; padding: .9rem max(1rem, calc((100% - 62rem) / 2)); }
-main { max-width: 62rem; margin: auto; padding: 1.5rem 1rem 4rem; }
-h1, h2, h3 { line-height: 1.2; }
-form { display: flex; gap: .65rem; align-items: end; flex-wrap: wrap; }
-select, button { font: inherit; min-height: 2.75rem; padding: .4rem .7rem; border: 1px solid #62544b; border-radius: .3rem; }
-button { background: #794023; color: #fff; cursor: pointer; }
-:focus-visible { outline: 3px solid #005c86; outline-offset: 3px; }
-.records { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1rem; }
-.records > li { background: #fff; border: 1px solid #b5a397; border-top: 4px solid #794023; border-radius: .35rem; padding: 1rem; }
-.records h3 { margin-top: 0; }
-.records button, #request button { margin: .45rem .45rem 0 0; }
-details { margin-top: .75rem; }
-summary { cursor: pointer; }
-code { overflow-wrap: anywhere; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f0ebe5; padding: .8rem; }
-#status { min-height: 1.5rem; color: #643218; }
+:root {
+  color-scheme: light;
+  font: 1rem/1.55 system-ui,sans-serif;
+  color: #231d1a;
+  background: #fbf8f4;
+  --accent: #794023;
+  --line: #b5a397;
+}
+* { box-sizing: border-box; }
+[hidden] { display:none !important; }
+body { margin:0; }
+header { display:flex; justify-content:space-between; gap:1rem; background:#28221f; color:#fff; padding:.8rem max(1rem,calc((100% - 68rem) / 2)); }
+main { max-width:70rem; margin:auto; padding:1.4rem 1rem 4rem; }
+h1,h2,h3 { line-height:1.2; }
+h1 { margin-bottom:.4rem; }
+.lede { margin-top:0; }
+form, nav { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+nav { margin-top:1rem; border-bottom:1px solid var(--line); padding-bottom:.65rem; }
+input,select,button { font:inherit; min-height:2.75rem; padding:.4rem .7rem; border:1px solid #62544b; border-radius:.3rem; max-width:100%; }
+button { background:var(--accent); color:#fff; cursor:pointer; }
+button:disabled { cursor:wait; }
+nav button { background:#fff; color:#39291f; }
+nav button[aria-current] { background:#39291f; color:#fff; }
+:focus-visible { outline:3px solid #005c86; outline-offset:3px; }
+.records { padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.9rem; }
+.records > li, #request, .evidence-card { background:#fff; border:1px solid var(--line); border-radius:.35rem; padding:1rem; min-width:0; }
+.records > li { border-top:4px solid var(--accent); }
+.records h3, #request h3 { margin-top:0; }
+.records button, #request button, .evidence-card button { margin:.45rem .45rem 0 0; }
+details { margin-top:.75rem; }
+summary { cursor:pointer; font-weight:650; }
+code,pre { overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; background:#f0ebe5; padding:.8rem; }
+a { color:#005476; }
+#status { min-height:1.5rem; color:#643218; }
+.summary { font-weight:650; }
+.badge { display:inline-block; border-radius:.3rem; padding:.2rem .45rem; background:#f1e7db; color:#4e2a18; font-weight:650; }
+.badge[data-status="eligible_for_review"] { background:#def0e3; color:#183f27; }
+.badge[data-status="safety"] { background:#f6dbdc; color:#751622; }
+.request-grid { display:grid; grid-template-columns:minmax(13rem,1fr) minmax(0,2fr); gap:1rem; align-items:start; margin-top:1rem; }
+#queue { list-style:none; padding:0; }
+#queue button { width:100%; text-align:left; background:#fff; color:#3f281b; margin-bottom:.5rem; }
+#queue button[aria-current] { border-width:2px; border-color:#794023; background:#f1e7db; }
+#queue span { display:block; }
+.progress { padding-left:1.7rem; }
+.progress li { margin:.25rem 0; }
+.progress [aria-current] { font-weight:700; color:#643218; }
+.evidence-card { margin:.9rem 0; }
+@media (max-width:660px) {
+  .request-grid { grid-template-columns:minmax(0,1fr); }
+  header { flex-wrap:wrap; }
+}

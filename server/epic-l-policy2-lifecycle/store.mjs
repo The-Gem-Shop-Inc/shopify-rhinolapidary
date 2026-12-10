@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { evaluateRetention, projectAudit, revision } from './retention.mjs';
-import { makeManifest, planCounts } from './exports.mjs';
+import { makeManifest, planCounts, planEvidenceDependencies } from './exports.mjs';
 
 export const mode = 'b11a-loopback-synthetic';
 export const holdKinds = ['LEGAL','INVESTIGATION','WARRANTY_DISPUTE','PRIVACY_REQUEST','RESTORE_REVIEW'];
@@ -11,7 +11,8 @@ const policyId = (prefix) => prefix + randomUUID();
 const safe = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,120}$/.test(value);
 const fail = (code) => { throw Object.assign(new Error(code), { code }); };
 
-export function createLifecycleStore(db, { environment, now = () => new Date().toISOString(), beforeCommit = async () => {} } = {}) {
+export function createLifecycleStore(db, { environment, now = () => new Date().toISOString(), beforeCommit = async () => {},
+  evidence: evidenceEnabled = false } = {}) {
   if (environment !== mode || process.env.NODE_ENV === 'production') fail('LIFECYCLE_INACTIVE');
   const statement = (sql,...params) => db.prepare(sql).bind(...params);
   const one = (sql,...params) => statement(sql,...params).first();
@@ -25,6 +26,10 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
         AND g.active=1 AND g.operation=? AND g.subject_ref IN ('*',?) ORDER BY g.subject_ref DESC LIMIT 1`, revision, actor, operation, subject);
     if (!binding) fail('LIFECYCLE_ACCESS_DENIED');
     return binding;
+  }
+  async function allows(actor,operation,subject) {
+    try { await authorize(actor,operation,subject); return true; }
+    catch (error) { if (error.code !== 'LIFECYCLE_ACCESS_DENIED') throw error; return false; }
   }
   async function commit({ actor, subject, operation, kind, target, expectedVersion = null, writes, ref = policyId('b11audit_'), authority }) {
     const grant = authority ?? await authorize(actor, operation, subject);
@@ -89,13 +94,21 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
     return { nextAction: 'reevaluate' };
   }
 
-  async function createRequest(actor, subject, kind) {
+  async function createRequest(actor, subject, kind, command) {
     if (!safe(subject) || !['access','correction','export','deletion'].includes(kind)) fail('REQUEST_INPUT_INVALID');
     const authority = await authorize(actor, 'privacy_review', subject);
     if (!await one('SELECT 1 FROM intake_receipts WHERE customer_reference=? LIMIT 1', subject)) fail('LIFECYCLE_ACCESS_DENIED');
-    const reference = policyId('b11request_');
-    await commit({ actor, subject, operation: 'privacy_review', authority, kind: 'REQUEST_CREATED', target: reference,
-      writes: (time) => [statement("INSERT INTO b11_requests VALUES (?,?,?,'CREATED',1,?,?)", reference, subject, kind, actor, time)] });
+    if (command != null && !/^[a-f0-9-]{36}$/.test(command)) fail('REQUEST_INPUT_INVALID');
+    const reference = command == null ? policyId('b11request_') : 'b11request_' + command;
+    try {
+      await commit({ actor, subject, operation: 'privacy_review', authority, kind: 'REQUEST_CREATED', target: reference,
+        writes: (time) => [statement("INSERT INTO b11_requests VALUES (?,?,?,'CREATED',1,?,?)", reference, subject, kind, actor, time)] });
+    } catch (error) {
+      await authorize(actor,'privacy_review',subject);
+      const replay = command != null && await one('SELECT 1 FROM b11_requests WHERE reference=? AND subject_ref=? AND created_by=? AND kind=?',
+        reference,subject,actor,kind);
+      if (!replay) throw error;
+    }
     return { reference };
   }
   async function readRequest(actor, reference) {
@@ -105,7 +118,10 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
     return request;
   }
   async function listRequests(actor) {
-    const rows = await many(`SELECT DISTINCT r.reference,r.kind,r.state FROM b11_requests r JOIN b11_grants g
+    const rows = await many(`SELECT DISTINCT r.reference,r.kind,r.state,r.created_at AS createdAt,
+      (SELECT json_group_array(c.state) FROM private_support_cases c WHERE c.customer_reference=r.subject_ref) AS context,
+      (SELECT max(a.occurred_at) FROM b11_actions a WHERE a.target_ref=r.reference AND a.kind='REQUEST_STEP') AS updatedAt
+      FROM b11_requests r JOIN b11_grants g
       ON g.subject_ref IN ('*',r.subject_ref) WHERE g.staff_ref=? AND g.operation='inspect' AND g.active=1
       ORDER BY r.created_at DESC LIMIT 25`,actor);
     if (!rows.length) {
@@ -125,7 +141,9 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
       request.subject_ref, evidence, now())) fail('SUBJECT_UNVERIFIED');
     if (['VERIFIED','APPROVED','REJECTED','RECORDED'].includes(state) && !safe(evidence)) fail('EVIDENCE_REQUIRED');
     const scope = { kind: 'subject', reference: request.subject_ref };
-    const discovery = state === 'DISCOVERED' ? await planCounts(db, 'portability', scope) : null;
+    const discovery = state === 'DISCOVERED' ? evidenceEnabled
+      ? (await planEvidenceDependencies(db,'portability',scope,actor)).classes
+      : await planCounts(db, 'portability', scope) : null;
     const preserve = state === 'ASSESSED' || state === 'READY' ? await preservation(request.subject_ref, reference) : null;
     const destructive = request.kind === 'deletion' || request.kind === 'correction';
     const proposal = state === 'ASSESSED' ? destructive ? 'review_' + request.kind : 'review_scoped_export' : null;
@@ -145,6 +163,42 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
     return [...new Set([...holds.map(({ kind }) => kind), ...(await pendingPrivacy(subject, reference) ? ['PRIVACY_REQUEST'] : []), ...cases.flatMap((c) => [
       ...(c.state === 'CLOSED' ? [] : ['OPEN_SUPPORT']), ...(c.state === 'SAFETY_HOLD' || c.safety_disposition === 'SAFETY_HOLD' ? ['SERIOUS_SAFETY'] : []),
     ])])].sort();
+  }
+
+  async function reviewCases(actor,asOf) {
+    const cases = await listCases(actor,asOf);
+    return Promise.all(cases.map(async (record) => {
+      const { customer_reference:subject } = await readCase(record.reference);
+      const [create, manage, legal] = await Promise.all(['privacy_review','manage_hold','legal_hold']
+        .map((operation) => allows(actor,operation,subject)));
+      const releasable = manage || legal ? await many(`SELECT reference FROM b11_holds
+        WHERE subject_ref=? AND (case_ref IS NULL OR case_ref=?) AND NOT EXISTS (SELECT 1 FROM b11_hold_releases WHERE hold_ref=reference)
+          AND ((?=1 AND release_rule='MANUAL_REVIEW') OR (?=1 AND release_rule='INDEPENDENT_LEGAL_REVIEW' AND actor_ref<>?))`,
+        subject,record.reference,Number(manage),Number(legal),actor) : [];
+      return { ...record, actions:{create,hold:manage,legalHold:legal, releases:releasable.map(({reference}) => reference)} };
+    }));
+  }
+  async function reviewRequest(actor, reference) {
+    const request = await readRequest(actor,reference);
+    const allowed = await Promise.all(['privacy_review','privacy_approve'].map((operation) => allows(actor,operation,request.subject_ref)));
+    const actions = (transitions[request.state] || []).filter((step) => approvalSteps.includes(step)
+      ? allowed[1] && request.created_by !== actor && (step !== 'READY' || ['access','export'].includes(request.kind))
+      : allowed[0]);
+    const decisions = await many(`SELECT d.state,d.discovery_json,d.preservation_json,a.occurred_at FROM b11_request_decisions d
+      JOIN b11_actions a USING(audit_id) WHERE d.request_ref=? ORDER BY a.occurred_at,a.audit_id`,reference);
+    const records = await many('SELECT state FROM private_support_cases WHERE customer_reference=? ORDER BY case_reference LIMIT 25',request.subject_ref);
+    const manifestRow = await one(`SELECT m.manifest_json FROM b11_export_manifests m JOIN b11_actions a ON a.audit_id=m.reference
+      WHERE a.target_ref=? AND a.actor_ref=? AND json_extract(m.manifest_json,'$.purpose')='portability'
+      ORDER BY a.occurred_at DESC,a.audit_id DESC LIMIT 1`,reference,actor);
+    const savedManifest = manifestRow && JSON.parse(manifestRow.manifest_json);
+    await authorize(actor,'inspect',request.subject_ref);
+    return { reference,kind:request.kind,state:request.state,version:request.version,actions, context:records.map(({state})=>state),
+      canExport:allowed[0] && ['READY','RECORDED'].includes(request.state) && ['access','export'].includes(request.kind),
+      decisions:decisions.map((d) => ({state:d.state,at:d.occurred_at,
+        discovery:d.discovery_json && JSON.parse(d.discovery_json),preservation:d.preservation_json && JSON.parse(d.preservation_json)})),
+      currentPreservation:await preservation(request.subject_ref,reference),
+      manifest:savedManifest && allowed[0] ? {format:savedManifest.format,classes:savedManifest.classes,digest:savedManifest.artifactDigest} : null,
+    };
   }
 
   async function exportPlan(actor, { purpose, reference }) {
@@ -168,10 +222,10 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
     }
     if (scope.kind === 'synthetic_workspace' && reference != null) fail('EXPORT_SCOPE_DENIED');
     const authority = await authorize(actor, operation, subject);
-    const classes = await planCounts(db, purpose, scope);
+    const plan = evidenceEnabled ? await planEvidenceDependencies(db,purpose,scope,actor) : {classes:await planCounts(db,purpose,scope)};
     const auditRef = policyId('b11audit_');
-    const manifest = makeManifest({ purpose, scope, recipient, auditRef, classes });
-    await commit({ actor, subject, operation, authority, kind: 'EXPORT_PLANNED', target: scope.reference, ref: auditRef,
+    const manifest = makeManifest({ purpose, scope, recipient, auditRef,...plan });
+    await commit({ actor, subject, operation, authority, kind: 'EXPORT_PLANNED', target: purpose==='portability'?reference:scope.reference, ref: auditRef,
       writes: () => [statement('INSERT INTO b11_export_manifests VALUES (?,?)', auditRef, JSON.stringify(manifest))] });
     return manifest;
   }
@@ -181,5 +235,6 @@ export function createLifecycleStore(db, { environment, now = () => new Date().t
       FROM b11_actions WHERE subject_ref=? ORDER BY occurred_at,audit_id LIMIT 100`, subject);
     return rows.map(projectAudit);
   }
-  return { authorize, inspectCase, listCases, placeHold, releaseHold, createRequest, readRequest, listRequests, advanceRequest, exportPlan, audit };
+  return { authorize, inspectCase, listCases, reviewCases, placeHold, releaseHold, createRequest, readRequest, reviewRequest,
+    listRequests, advanceRequest, exportPlan, audit };
 }

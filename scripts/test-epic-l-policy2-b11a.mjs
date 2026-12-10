@@ -49,7 +49,7 @@ test('isolated D1 persists holds, scoped privacy review and export plans across 
     const existing = await many("SELECT name,type FROM sqlite_schema WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'");
     const tables = {};
     for (const {name,type} of existing) if (type==='table') tables[name]=(await many('SELECT name FROM pragma_table_xinfo(?)',name)).map(x=>x.name);
-    checkCoverage({tables,views:existing.filter(x=>x.type==='view').map(x=>x.name)});
+    checkCoverage({tables,views:existing.filter(x=>x.type==='view').map(x=>x.name)},{includeEvidence:false});
     const { reviewer, approver, scoped, visitor } = actors;
     const list = await app.store.listCases(reviewer,reviewDate);
     const closed = list.find(x=>x.state==='CLOSED'), open = list.find(x=>x.state==='OPEN'), safety = list.find(x=>x.state==='SAFETY_HOLD');
