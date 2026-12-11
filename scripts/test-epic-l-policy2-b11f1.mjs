@@ -58,7 +58,7 @@ test('coherent local journey submits generated registration, safety support and 
  await page.locator('[data-intake-form="SUPPORT"] [data-form-status]').filter({hasText:'Receipt '}).waitFor();
  assert.equal(await app.db.prepare("SELECT count(*) n FROM private_support_cases WHERE state='SAFETY_HOLD'").first('n'),1);
  await page.getByRole('link',{name:'All support options'}).click();
- await page.getByRole('link',{name:'Warranty inquiry',exact:true}).click();
+ await page.getByRole('link',{name:'Warranty assistance',exact:true}).click();
  await page.locator('[data-intake-form="SUPPORT"] select[name="machineKey"] option:nth-child(2)').waitFor({state:'attached'});
  assert.equal(await page.getByLabel('Topic').inputValue(),'WARRANTY_DECISION');
  assert.equal(await page.getByLabel('Topic').locator('option').count(),1);

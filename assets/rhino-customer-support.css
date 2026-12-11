@@ -1,0 +1,33 @@
+.rhino-support .rhino-support__choice {
+  display: flex;
+  gap: var(--rhino-space-3);
+  align-items: center;
+  min-height: 4.4rem;
+}
+.rhino-support .rhino-support__choice input {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+}
+.rhino-support textarea {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding: var(--rhino-space-3);
+  color: var(--rhino-color-text);
+  background: var(--rhino-color-surface);
+  border: var(--rhino-border-standard);
+  border-radius: var(--rhino-radius-control);
+}
+.rhino-support__warning {
+  color: var(--rhino-color-text);
+  background: var(--rhino-color-warning-surface);
+  border-inline-start: var(--rhino-border-width-accent) solid var(--rhino-color-warning);
+  padding: var(--rhino-space-4);
+}
+.rhino-support [data-review-list] {
+  display: grid;
+  gap: var(--rhino-space-2);
+}
+.rhino-support [data-review-list] dt { font-weight: var(--rhino-font-weight-semibold); }
+.rhino-support [data-review-list] dd { margin: 0 0 var(--rhino-space-3); overflow-wrap: anywhere; }

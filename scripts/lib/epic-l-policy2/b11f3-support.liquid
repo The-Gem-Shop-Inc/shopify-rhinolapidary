@@ -1,0 +1,72 @@
+{% comment %}B11F3 local candidate. Not mounted on any operational storefront.{% endcomment %}
+{% if request.host == 'customer.local' %}
+<div class="rhino-registration rhino-support" data-support-preview data-kind="{{ kind | escape }}">
+  <form method="post" data-support-form>
+    <div role="alert" tabindex="-1" data-form-error hidden></div>
+    <fieldset>
+      <legend>How can we reach you?</legend>
+      <label for="SupportEmail">Email address</label>
+      <input id="SupportEmail" name="email" type="email" value="synthetic@example.invalid" readonly required autocomplete="off">
+      <p class="rhino-registration__hint">This preview uses example contact information and sends no email.</p>
+    </fieldset>
+    <fieldset>
+      <legend>What do you need help with?</legend>
+      {% if kind == 'warranty' %}
+      <p>You can ask for warranty assistance even if you have not registered your machine or cannot find purchase evidence. Submission does not establish coverage.</p>
+      <input type="hidden" name="category" value="WARRANTY_DECISION">
+      {% else %}
+      <label for="SupportTopic">Topic</label><select id="SupportTopic" name="category" required>
+        <option value="">Choose a topic</option>
+        <option value="TECHNICAL_GUIDANCE">Using or troubleshooting a machine</option>
+        <option value="PARTS_QUESTION">Parts question</option>
+        <option value="SHIPPING_CLAIM">Shipping concern</option>
+        <option value="MANUFACTURER_REFERRAL">Manufacturer related question</option>
+      </select>
+      <p class="rhino-registration__hint">For warranty questions, use <a href="/pages/warranty-inquiry">Warranty assistance</a>.</p>
+      {% endif %}
+      <label for="SupportMachine">Machine model (optional)</label><select id="SupportMachine" name="machineKey" disabled><option value="">Not sure or not applicable</option></select>
+      <p role="status" data-catalog-status>Loading machine choices.</p>
+      <button type="button" data-catalog-retry hidden>Retry loading machines</button>
+      <label>Describe what happened<textarea name="summary" rows="4" maxlength="4000" readonly required>SYNTHETIC: Example machine question</textarea></label>
+      <p class="rhino-registration__hint">The example description is fixed for this preview. Documents and images will be available in a later batch.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Could this involve a safety concern?</legend>
+      <p>Choose Not sure when you cannot confidently rule out a hazard.</p>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="YES" required> Yes</label>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="NO"> No</label>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="UNSURE"> Not sure</label>
+      <div class="rhino-support__warning" data-safety-warning role="status" hidden>
+        <strong>Safety precaution</strong>
+        <p>If you suspect a hazard, stop using the machine immediately. Do not wait for a reply before taking appropriate emergency action. This preview is not monitored for emergencies.</p>
+      </div>
+    </fieldset>
+    <p>Submitting a request does not authorize repairs, referrals, refunds or a warranty determination.</p>
+    <button type="submit" class="rhino-registration__primary" data-review disabled>Review request</button>
+  </form>
+  <section data-confirmation hidden aria-labelledby="SupportReview">
+    <h2 id="SupportReview" tabindex="-1">Review your request</h2>
+    <dl data-review-list></dl>
+    <div class="rhino-support__warning" data-review-warning hidden>
+      <strong>Safety precaution</strong><p>If you suspect a hazard, stop using the machine immediately. Do not wait for a response.</p>
+    </div>
+    <p data-submission-status role="status"></p>
+    <div role="alert" tabindex="-1" data-submission-error hidden></div>
+    <div class="rhino-registration__actions">
+      <button type="button" data-edit>Edit information</button>
+      <button type="button" class="rhino-registration__primary" data-send>Send request</button>
+    </div>
+  </section>
+  <section data-receipt hidden aria-labelledby="SupportReceipt">
+    <h2 id="SupportReceipt" tabindex="-1">Request received for review</h2>
+    <p data-receipt-message></p>
+    <div class="rhino-support__warning" data-receipt-warning hidden>
+      <strong>Safety precaution</strong><p>If you suspect a hazard, stop using the machine immediately. Do not wait for a response. No safety clearance has been given.</p>
+    </div>
+    <p class="rhino-registration__reference">Receipt reference: <strong data-receipt-id></strong></p>
+    <p>No email has been sent, no response time is guaranteed, and no warranty decision has been made. Receipt recovery is not available yet.</p>
+    <a href="/pages/support">Return to support</a>
+  </section>
+  <noscript><p>This preview requires JavaScript. Return to <a href="/pages/support">support options</a>.</p></noscript>
+</div>
+{% endif %}
