@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import p from '../data/epic-l-policy2-b11d3-progress.json' with {type:'json'};
+import register from '../data/epic-l-policy2-r3-engineering-progress.json' with {type:'json'};
+assert.equal(p.operationalStatus,'BLOCKED');assert.equal(p.externalMutations,0);assert.equal(p.productionActivations,0);
+for(const k of ['actualClamdStreaming','freshSignatures','realImageInspection','strictPdfSubset','firstPageRaster','metadataFreeDerivative','restrictedPdfContainer'])assert.equal(p.scope[k],true);
+for(const k of ['productionInspectionApproved','durableInspectionEvidence','applicationAdmissionChanged','customerUploadEnabled','pdfMultiPageCustody','fullSuccessorArchiveRestore'])assert.equal(p.scope[k],false);
+assert.equal(p.scanner.admission,false);assert.equal(p.scanner.network,'none');assert.equal(p.pdf.network,'none');assert.equal(p.fixtureInventory.productionData,false);
+assert.ok(existsSync(p.implementation));assert.equal(register.m1OperationallyReady,false);
+assert.deepEqual(register.continuations.find(r=>r.batchId===p.batchId),{itemId:p.itemId,batchId:p.batchId,engineeringStatus:p.engineeringStatus,operationalStatus:'BLOCKED',evidence:'data/epic-l-policy2-b11d3-progress.json'});
+console.log('B11D3 local proof, freshness evidence and inactive operational boundaries verified.');

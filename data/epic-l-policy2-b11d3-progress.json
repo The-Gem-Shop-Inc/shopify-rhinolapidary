@@ -1,0 +1,115 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D3",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_FRESH_CLAMD_AND_ISOLATED_PDF_PREVIEW_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "317fce07497d489a953aefe418cc012523f3f587",
+  "environment": "LOCAL_SYNTHETIC_INSPECTION_PROOF",
+  "scope": {
+    "actualClamdStreaming": true,
+    "freshSignatures": true,
+    "realImageInspection": true,
+    "strictPdfSubset": true,
+    "firstPageRaster": true,
+    "metadataFreeDerivative": true,
+    "restrictedPdfContainer": true,
+    "productionInspectionApproved": false,
+    "durableInspectionEvidence": false,
+    "applicationAdmissionChanged": false,
+    "customerUploadEnabled": false,
+    "pdfMultiPageCustody": false,
+    "fullSuccessorArchiveRestore": false
+  },
+  "scanner": {
+    "image": "clamav/clamav@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56",
+    "engine": "1.5.5",
+    "databaseRevision": 28208,
+    "databaseDate": "2026-12-11T06:28:04.000Z",
+    "previousRevision": 28196,
+    "freshclamExit": 0,
+    "maximumAgeHours": 24,
+    "network": "none",
+    "socket": "private Unix socket",
+    "maxFileBytes": 10485760,
+    "scanSizeMiB": 32,
+    "threads": 1,
+    "containerMemoryMiB": 2048,
+    "cleanFixture": "clean",
+    "standardTestSignature": "infected",
+    "staleFixture": "unavailable",
+    "admission": false
+  },
+  "pdf": {
+    "baseImage": "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "parser": "pypdf 7.3.1",
+    "renderer": "pypdfium2 5.15.2",
+    "maximumPages": 5,
+    "previewPage": 1,
+    "maximumEdgePixels": 768,
+    "containerMemoryMiB": 512,
+    "network": "none",
+    "originalBytes": 459,
+    "previewBytes": 3090,
+    "previewWidth": 593,
+    "previewHeight": 767
+  },
+  "fixtureInventory": {
+    "persistentStores": [
+      "Local dedicated Docker volume rhino-b11d3-signatures-20261211: public malware signature database only",
+      "Local cached ClamAV and Python processor images: public binaries and packages only"
+    ],
+    "volatileCustody": [
+      "Generated original bytes and digest",
+      "Opaque inspection attempt reference, engine revision and outcome",
+      "Private daemon stream",
+      "Temporary restricted PDF process and raster bytes"
+    ],
+    "productionData": false,
+    "archiveInclusion": false
+  },
+  "limitations": [
+    "Local Docker proof, not hosted scanner or staff/customer admission. Evidence is returned to the proof caller and not durably linked to B11D2 yet.",
+    "PDF subset is conservative structural inspection, not comprehensive detection of malicious PDFs. Only page one is rasterized. Encrypted files are rejected by policy; comprehensive encrypted/malformed/recursion/timeout adversarial corpus is not yet qualified.",
+    "Docker limits are local containment, not a guarantee against container or parser escape. The image processing child remains a local resource boundary. Docker exec uses a trusted local control plane and synchronous bounded commands, not a production broker.",
+    "Signature cache requires refresh before future exercises. Engine and PDF dependency security and image provenance need continuous review; pip versions pinned, wheel hashes not yet pinned.",
+    "D4 must integrate durable engine/attempt evidence, immutable derivative relationships and current authorization; D5 successor archives, restoration, holds and disposition remain mandatory."
+  ],
+  "validation": "npm run validate:epic-l-policy2-b11d3",
+  "dockerProof": "npm run proof:epic-l-policy2-b11d3",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d3.md",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d3",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "actualDockerProof": {
+    "command": "node scripts/run-epic-l-policy2-b11d3-proof.mjs",
+    "exit": 0,
+    "testsPassed": 2,
+    "daemonRemoved": true
+  },
+  "themeFilesInspected": 647
+}

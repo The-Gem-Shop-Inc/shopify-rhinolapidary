@@ -93,7 +93,7 @@ export async function previewImage(bytes,declared){
     fail('EVIDENCE_PREVIEW_SIZE');
   }catch(error){if(error?.code?.startsWith('EVIDENCE_'))throw error;fail('EVIDENCE_IMAGE_DECODE');}
 }
-async function isolatedPreview(bytes,type){
+export async function isolatedPreview(bytes,type){
   // Child process is a local resource boundary, not a hardened OS sandbox.
   const executable=fileURLToPath(new URL('./evidence-preview-child.mjs',import.meta.url));
   const env=Object.fromEntries(['SystemRoot','SYSTEMROOT','WINDIR','TEMP','TMP'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
