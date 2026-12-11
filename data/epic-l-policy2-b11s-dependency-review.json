@@ -1,0 +1,165 @@
+{
+  "revision": "B11S-DEPENDENCY-REVIEW-1",
+  "date": "2026-12-11",
+  "baseline": "69797e4ccd6a5d2b8cdc826ab0b8829e03deed93",
+  "source": "Local npm audit and locked dependency installation",
+  "advisory": "GHSA-37g9-w4hg-h9qr",
+  "before": {
+    "high": 3,
+    "uniqueUnderlyingAdvisories": 1,
+    "packages": [
+      "ws",
+      "miniflare",
+      "wrangler"
+    ],
+    "wrangler": "4.155.0"
+  },
+  "after": {
+    "wrangler": "4.173.1",
+    "miniflare": "5.20261208.1",
+    "ws": "8.23.1",
+    "workerd": "1.20261208.1",
+    "fullAuditFindings": 0,
+    "runtimeAuditFindings": 0,
+    "lockedInstall": "PASS",
+    "gates": [
+      {
+        "command": "validate:epic-l-policy2-b11c",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11b",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08b3c",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b10e",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b09c2",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11a",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08b2",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08b3",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08b3d",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08b3e",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b09a",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b09b",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b09b-ux",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b09c1",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b10a",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b10b",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b10c",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b10d",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b07",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b07c",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b08a",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b06",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b05",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b04",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b03",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b02",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b01",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-architecture",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-r3",
+        "exit": 0
+      },
+      {
+        "command": "validate:epic-l-policy2",
+        "exit": 0
+      },
+      {
+        "command": "validate:registers",
+        "exit": 0
+      },
+      {
+        "command": "theme:check",
+        "exit": 0
+      }
+    ],
+    "themeFilesInspected": 639
+  },
+  "limitations": [
+    "Default branch GitHub alert inventory not reconciled; this evidence applies to the current Epic L npm dependency tree.",
+    "No production deployment or hosted runtime compatibility claim.",
+    "npm install scripts were disabled; validated local Worker and browser execution passed.",
+    "Transitive dependency count increased; node-domexception deprecation warning remains."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0
+}
