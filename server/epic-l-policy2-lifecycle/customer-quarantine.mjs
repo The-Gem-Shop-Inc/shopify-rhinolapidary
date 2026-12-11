@@ -7,6 +7,7 @@ import {validateBatch,limits} from './evidence-processor.mjs';
 import {canonical} from './archive-format.mjs';
 import customerPolicy from '../../data/epic-l-policy2-b11b-evidence-policy.json' with {type:'json'};
 import {sha256} from './evidence-image.mjs';
+import intake from '../epic-l-policy2-intake/d1-store.js';
 const mode='LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const fail=(status=403)=>{throw Object.assign(Error('Customer evidence request unavailable'),{status});};
@@ -168,5 +169,8 @@ export async function createCustomerQuarantine(app,{now=Date.now,afterWrite=asyn
    return reply(404,{code:'CUSTOMER_EVIDENCE_UNAVAILABLE'});
   }catch(e){return reply(e.status??422,{code:'CUSTOMER_EVIDENCE_UNAVAILABLE'});}
  }
- return {session,claim,handle};
+ async function status(req,res,receipt){
+  try{return intake.publicReceipt(await authority(session(req,res),receipt));}catch{return null;}
+ }
+ return {session,claim,handle,status};
 }

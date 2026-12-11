@@ -1,0 +1,23 @@
+<section class="policy2-intake" data-customer-status aria-labelledby="RequestStatusHeading">
+ <h2 id="RequestStatusHeading">Check your request</h2>
+ <p>Use your request reference. If the initiating browser is no longer available, request a separate verification code. This local preview does not send email or accept real customer data.</p>
+ <form data-status-form>
+  <label for="StatusReceipt">Request reference</label>
+  <input id="StatusReceipt" name="receipt" autocomplete="off" required maxlength="37" pattern="rcpt_[a-f0-9]{32}">
+  <button class="primary" type="submit">Check status</button>
+  <button type="button" data-status-begin>Request recovery code</button>
+ </form>
+ <form data-status-verify-form hidden>
+  <label for="StatusCode">Recovery code</label>
+  <input id="StatusCode" name="code" type="password" autocomplete="off" required maxlength="64" pattern="[a-f0-9]{64}">
+  <button class="primary" type="submit">Verify recovery code</button>
+ </form>
+ <p class="form-status" role="status" data-status-message></p>
+ <section data-status-result hidden aria-labelledby="StatusResultHeading">
+  <h3 id="StatusResultHeading">Request status</h3>
+  <p data-status-summary></p>
+  <p data-status-reference></p>
+  <p>Receipt status does not establish warranty coverage, acceptance of evidence, or a response time.</p>
+ </section>
+ <p><a href="/pages/contact">Contact Rhino Lapidary</a> if you cannot recover your request.</p>
+</section>

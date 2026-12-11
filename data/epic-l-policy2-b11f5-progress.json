@@ -1,0 +1,103 @@
+{
+  "itemId": "R3-006",
+  "batchId": "EPIC-L-POLICY2-B11F5",
+  "engineeringStatus": "LOCAL_CUSTOMER_STATUS_AND_SYNTHETIC_RECEIPT_RECOVERY_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "evidence": "data/epic-l-policy2-b11f5-progress.json",
+  "baseline": "24def49",
+  "scope": {
+    "statusOnly": true,
+    "initiatingBrowser": true,
+    "independentSyntheticVerifier": true,
+    "recoveryAfterRestart": true,
+    "oneUseChallenge": true,
+    "productionAdmission": false,
+    "operationalActivation": false,
+    "realIdentityVerification": false,
+    "externalDelivery": false,
+    "evidenceAuthorityRestored": false,
+    "persistentSecrets": false
+  },
+  "limits": {
+    "challengeMinutes": 5,
+    "grantMinutes": 10,
+    "sessionMinutes": 30,
+    "attemptsPerChallenge": 5,
+    "requestsPerSession": 5,
+    "requestsPerReceiptWindow": 3,
+    "receiptWindowMinutes": 10,
+    "maximumSessions": 100,
+    "maximumChallenges": 200
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "durationMs": 19552,
+    "receipts": 2,
+    "verificationDeliveries": 5,
+    "accessibilityWidths": 3,
+    "restartRecovered": true,
+    "foreignSessionDenied": true,
+    "expiredChallengeDenied": true,
+    "expiredGrantDenied": true,
+    "revokedReceiptDenied": true,
+    "receiptIsolation": true,
+    "wrongAttemptLimitDenied": true,
+    "evidenceAuthorityRestored": 0,
+    "persistentRecoverySecrets": 0,
+    "externalBrowserRequests": 0
+  },
+  "limitations": [
+    "Local generated data and injected synthetic delivery only. No external email, real contact verification or customer activation.",
+    "Challenge and status sessions intentionally memory-only. Restart invalidates prior grants and codes; a new independent challenge can recover the persistent receipt. No evidence upload rights restored.",
+    "Original initiating-browser status is limited to its own current completed receipt. Recovery projects only the existing public receipt contract; no staff case state or warranty decision.",
+    "Rate limits and fixture-local verification are engineering proof, not a production abuse-control or provider-delivery qualification."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f5.md",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "regression": {
+    "passed": 7,
+    "failed": 0,
+    "correctedThemeWarning": true,
+    "gates": [
+      {
+        "command": "validate:epic-l-policy2-b11f1",
+        "exitCode": 0,
+        "durationMs": 19173
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f2",
+        "exitCode": 0,
+        "durationMs": 16463
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f3",
+        "exitCode": 0,
+        "durationMs": 18949
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f4",
+        "exitCode": 0,
+        "durationMs": 24458
+      },
+      {
+        "command": "validate:epic-l-policy2-r3",
+        "exitCode": 0,
+        "durationMs": 1195
+      },
+      {
+        "command": "validate:theme-repository",
+        "exitCode": 0,
+        "durationMs": 1172
+      },
+      {
+        "command": "theme:check",
+        "exitCode": 0,
+        "durationMs": 27230,
+        "filesInspected": 663,
+        "offenses": 0
+      }
+    ]
+  }
+}

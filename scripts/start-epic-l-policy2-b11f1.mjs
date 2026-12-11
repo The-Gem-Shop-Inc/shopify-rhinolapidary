@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {Liquid} from 'liquidjs';
 import {createCustomerQuarantine} from '../server/epic-l-policy2-lifecycle/customer-quarantine.mjs';
+import {createCustomerReceiptRecovery} from '../server/epic-l-policy2-lifecycle/customer-receipt-recovery.mjs';
 import {startB09B} from './lib/epic-l-policy2/b09b-local.mjs';
 import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json'};
 const root=new URL('../',import.meta.url);
@@ -19,13 +20,16 @@ const section=(await read('sections/rhino-customer-service.liquid')).replace(/{%
 const registrationMarkup=await read('scripts/lib/epic-l-policy2/b11f2-registration.liquid');
 const supportMarkup=await read('scripts/lib/epic-l-policy2/b11f3-support.liquid');
 const evidenceMarkup=await read('scripts/lib/epic-l-policy2/b11f4-evidence.liquid');
+const statusMarkup=await read('scripts/lib/epic-l-policy2/b11f5-status.liquid');
 const previous=await read('server/epic-l-policy2-intake/public/index.html');
 const formMarkup=previous.slice(previous.indexOf('<main class="policy2-intake"'),previous.indexOf('</main>')+7);
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export async function renderJourney(route,{host=journey.fixtureHost}={}){
- return engine.parseAndRender(section,{request:{host},page:{handle:route.handle},section:{id:'customer-service'}});
+export async function renderJourney(route,{host=journey.fixtureHost,receiptRecovery=false}={}){
+ const markup=receiptRecovery&&host===journey.fixtureHost&&route.kind==='status'?section.replace(/\{% if page\.handle == 'request-status' %\}[\s\S]*?\{% endif %\}/,''):section;
+ return engine.parseAndRender(markup,{request:{host},page:{handle:route.handle},section:{id:'customer-service'}});
 }
-async function forms(route,extendedRegistration,extendedSupport,customerEvidence){
+async function forms(route,extendedRegistration,extendedSupport,customerEvidence,customerRecovery){
+ if(customerRecovery&&route.kind==='status')return statusMarkup+'<script src="/assets/rhino-customer-status.js" defer></script>';
  const addEvidence=async html=>customerEvidence?html.replace('<p class="rhino-registration__reference">',await engine.parseAndRender(evidenceMarkup,{kind:route.kind})+'<p class="rhino-registration__reference">')+'<link rel="stylesheet" href="/assets/rhino-customer-evidence.css"><script src="/assets/rhino-customer-evidence.js" defer></script>':html;
  if(extendedSupport&&['support','warranty'].includes(route.kind))return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css"><link rel="stylesheet" href="/assets/rhino-customer-support.css">'+await engine.parseAndRender(supportMarkup,{request:{host:journey.fixtureHost},kind:route.kind})+'<script src="/assets/rhino-customer-support.js" defer></script>');
  if(extendedRegistration&&route.kind==='registration')return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css">'+await engine.parseAndRender(registrationMarkup,{request:{host:journey.fixtureHost}})+'<script src="/assets/rhino-customer-registration.js" defer></script>');
@@ -56,11 +60,12 @@ const styles={
  '/assets/rhino-policy2-private-intake.js':'assets/rhino-policy2-private-intake.js',
  '/assets/customer-fixture.css':'scripts/lib/epic-l-policy2/b11f1-fixture.css'
 };
-export async function startCustomerJourney({directory,port=0,extendedRegistration=false,extendedSupport=false,customerEvidence=false,evidenceOptions,testResponse}={}){
+export async function startCustomerJourney({directory,port=0,extendedRegistration=false,extendedSupport=false,customerEvidence=false,customerRecovery=false,evidenceOptions,recoveryOptions,testResponse}={}){
  if(process.env.NODE_ENV==='production')throw Error('Synthetic customer fixture only');
+ if(customerRecovery&&!customerEvidence)throw Error('Dedicated customer recovery fixture required');
  if(customerEvidence&&(!directory||!extendedRegistration||!extendedSupport))throw Error('Dedicated customer evidence fixture required');
- const app=await startB09B({directory, responsibilities:true, scopedProof:true,extendedRegistration,evidence:customerEvidence,customerEvidence});
- let custody;try{if(customerEvidence)custody=await createCustomerQuarantine(app,evidenceOptions);}catch(e){await app.close();throw e;}
+ const app=await startB09B({directory, responsibilities:true, scopedProof:true,extendedRegistration,evidence:customerEvidence,customerEvidence,customerRecovery});
+ let custody,recovery;try{if(customerEvidence)custody=await createCustomerQuarantine(app,evidenceOptions);if(customerRecovery)recovery=await createCustomerReceiptRecovery(app,{...recoveryOptions,environment:'LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE',initiator:custody.status});}catch(e){await app.close();throw e;}
  let origin;
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -74,6 +79,8 @@ export async function startCustomerJourney({directory,port=0,extendedRegistratio
    const url=new URL(req.url,origin);
    if(url.origin!==origin||url.search)return error(404,'Route unavailable');
    if(custody&&await custody.handle(req,res,url,origin))return;
+   if(recovery&&await recovery.handle(req,res,url,origin))return;
+   if(recovery&&req.method==='GET'&&url.pathname==='/assets/rhino-customer-status.js')return send(200,await read(url.pathname.slice(1)),'application/javascript');
    if(custody&&req.method==='GET'&&['/assets/rhino-customer-evidence.css','/assets/rhino-customer-evidence.js'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
    if(extendedSupport&&req.method==='GET'&&['/assets/rhino-customer-support.css','/assets/rhino-customer-support.js','/assets/rhino-customer-registration.css'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
    if(extendedRegistration&&req.method==='GET'&&['/assets/rhino-customer-registration.css','/assets/rhino-customer-registration.js'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
@@ -98,9 +105,9 @@ export async function startCustomerJourney({directory,port=0,extendedRegistratio
    if(url.pathname==='/'){res.writeHead(302,{Location:'/pages/support'});return res.end();}
    const route=journey.routes.find(r=>url.pathname==='/pages/'+r.handle);
    if(!route&&url.pathname!=='/pages/contact')return error(404,'Route unavailable');
-   if(custody&&route)custody.session(req,res,{create:true});
-   const main=route?await renderJourney(route):'<p>The existing Contact page remains the general inquiry destination. This local preview does not submit contact forms.</p><a href="/pages/support">Return to machine support</a>';
-   return send(200,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(route?.title??'Contact')+' | Rhino Lapidary</title><link rel="stylesheet" href="/assets/rhino-custom.css"><link rel="stylesheet" href="/assets/customer-fixture.css"></head><body><header class="fixture-brand"><a href="/pages/support">Rhino Lapidary</a><span>Customer experience preview</span></header><main><h1 class="fixture-title">'+escape(route?.title??'Contact')+'</h1>'+main+(route?await forms(route,extendedRegistration,extendedSupport,customerEvidence):'')+'</main><footer class="fixture-footer">Local synthetic demonstration. No live customer service.</footer></body></html>','text/html');
+   if(recovery&&route?.kind==='status')recovery.session(req,res,{create:true});else if(custody&&route)custody.session(req,res,{create:true});
+   const main=route?await renderJourney(route,{receiptRecovery:customerRecovery}):'<p>The existing Contact page remains the general inquiry destination. This local preview does not submit contact forms.</p><a href="/pages/support">Return to machine support</a>';
+   return send(200,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(route?.title??'Contact')+' | Rhino Lapidary</title><link rel="stylesheet" href="/assets/rhino-custom.css"><link rel="stylesheet" href="/assets/customer-fixture.css"></head><body><header class="fixture-brand"><a href="/pages/support">Rhino Lapidary</a><span>Customer experience preview</span></header><main><h1 class="fixture-title">'+escape(route?.title??'Contact')+'</h1>'+main+(route?await forms(route,extendedRegistration,extendedSupport,customerEvidence,customerRecovery):'')+'</main><footer class="fixture-footer">Local synthetic demonstration. No live customer service.</footer></body></html>','text/html');
   }catch(e){if(!res.headersSent)error(custody&&[403,413,429].includes(e.status)?e.status:422,'The local request could not be completed.');else res.destroy();}
  });
  try{

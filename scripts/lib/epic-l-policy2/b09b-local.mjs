@@ -126,10 +126,11 @@ function syntheticEndpoint(getDb, selectOutcome) {
 
 export async function startB09B({
   port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
-  notifications = false, discordProof = false, b10c, evidence = false, extendedRegistration = false, customerEvidence = false,
+  notifications = false, discordProof = false, b10c, evidence = false, extendedRegistration = false, customerEvidence = false, customerRecovery = false,
   notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
 } = {}) {
-  if (customerEvidence && (!evidence || !extendedRegistration || !directory || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) throw Error('Dedicated local customer evidence workspace required');
+  if (customerRecovery && !customerEvidence) throw Error('Dedicated local customer recovery workspace required');
+    if (customerEvidence && (!evidence || !extendedRegistration || !directory || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) throw Error('Dedicated local customer evidence workspace required');
   if (extendedRegistration && (mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) throw Error('Local registration fixture only');
   if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
   if (notifications && (!scopedProof || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) {
@@ -142,7 +143,7 @@ export async function startB09B({
   }
   if (notifications && !port) port = await loopbackPort();
   if (directory) {
-    const batch = customerEvidence ? 'b11f4' : b10c?.b10d ? 'b10d' : b10c ? 'b10c' : discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
+    const batch = customerRecovery ? 'b11f5' : customerEvidence ? 'b11f4' : b10c?.b10d ? 'b10d' : b10c ? 'b10c' : discordProof ? 'b10b' : notifications ? 'b10a' : scopedProof ? 'b09c2' : responsibilities ? 'b09c1' : 'b09b';
     const marker = path.join(directory, '.' + batch + '-local');
     if (existsSync(directory) && !existsSync(marker)) throw new Error('Use a new dedicated synthetic database directory.');
     await mkdir(directory, { recursive: true });
