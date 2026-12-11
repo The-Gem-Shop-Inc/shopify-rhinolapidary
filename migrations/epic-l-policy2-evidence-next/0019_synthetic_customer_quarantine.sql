@@ -1,0 +1,34 @@
+-- B11F4A only. Customer authority is separate from human staff authority.
+CREATE TABLE b11f4_workspace (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ purpose TEXT NOT NULL CHECK(purpose='LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE')
+);
+CREATE TABLE b11f4_claims (
+ submission_key TEXT PRIMARY KEY,
+ session_digest TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('REGISTRATION','SUPPORT')),
+ expires_at INTEGER NOT NULL
+);
+CREATE TABLE b11f4_groups (
+ reference TEXT PRIMARY KEY,
+ receipt_id TEXT NOT NULL REFERENCES intake_receipts(receipt_id),
+ target_ref TEXT NOT NULL,
+ target_version INTEGER NOT NULL,
+ purpose TEXT NOT NULL CHECK(purpose IN ('PURCHASE','MACHINE_PHOTO','TECHNICAL','SAFETY','WARRANTY','CARRIER')),
+ manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)),
+ expires_at INTEGER NOT NULL,
+ UNIQUE(receipt_id,target_ref,purpose)
+);
+CREATE TABLE b11f4_stored (
+ group_ref TEXT NOT NULL REFERENCES b11f4_groups(reference),
+ slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 4),
+ digest TEXT NOT NULL,
+ stored_at TEXT NOT NULL,
+ PRIMARY KEY(group_ref,slot)
+);
+CREATE TRIGGER b11f4_claim_no_update BEFORE UPDATE ON b11f4_claims BEGIN SELECT RAISE(ABORT,'CUSTOMER_CLAIM_IMMUTABLE'); END;
+CREATE TRIGGER b11f4_claim_no_delete BEFORE DELETE ON b11f4_claims BEGIN SELECT RAISE(ABORT,'CUSTOMER_CLAIM_IMMUTABLE'); END;
+CREATE TRIGGER b11f4_group_no_update BEFORE UPDATE ON b11f4_groups BEGIN SELECT RAISE(ABORT,'CUSTOMER_GROUP_IMMUTABLE'); END;
+CREATE TRIGGER b11f4_group_no_delete BEFORE DELETE ON b11f4_groups BEGIN SELECT RAISE(ABORT,'CUSTOMER_GROUP_IMMUTABLE'); END;
+CREATE TRIGGER b11f4_stored_no_update BEFORE UPDATE ON b11f4_stored BEGIN SELECT RAISE(ABORT,'CUSTOMER_CUSTODY_IMMUTABLE'); END;
+CREATE TRIGGER b11f4_stored_no_delete BEFORE DELETE ON b11f4_stored BEGIN SELECT RAISE(ABORT,'CUSTOMER_CUSTODY_IMMUTABLE'); END;

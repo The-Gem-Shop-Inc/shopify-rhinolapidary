@@ -1,0 +1,138 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F4A",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_EVIDENCE_RESERVATION_AND_QUARANTINE_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "9483079f55b50a7b9410a11db16d5ca39fd7e9b1",
+  "migration": "migrations/epic-l-policy2-evidence-next/0019_synthetic_customer_quarantine.sql",
+  "scope": {
+    "localSyntheticCustomerCustody": true,
+    "exactSessionReceiptTargetPurpose": true,
+    "generatedSamplesOnly": true,
+    "immutableQuarantine": true,
+    "interruptedWriteRecovery": true,
+    "staffImpersonation": false,
+    "independentInspectionIntegrated": false,
+    "customerFilePicker": false,
+    "archiveInclusion": false,
+    "operationalCustomerUpload": false,
+    "productionAdmission": false,
+    "staffUiChanged": false
+  },
+  "inventory": {
+    "b11f4_workspace": {
+      "singleton": "configuration",
+      "purpose": "configuration"
+    },
+    "b11f4_claims": {
+      "submission_key": "receipt_correlation_restricted",
+      "session_digest": "credential_verifier_exclude_from_recovery",
+      "kind": "receipt",
+      "expires_at": "credential_verifier_expiry"
+    },
+    "b11f4_groups": {
+      "reference": "attachment",
+      "receipt_id": "receipt_correlation_restricted",
+      "target_ref": "case_or_registration",
+      "target_version": "case_or_registration",
+      "purpose": "attachment",
+      "manifest_json": "attachment_private_manifest",
+      "expires_at": "authorization_expiry"
+    },
+    "b11f4_stored": {
+      "group_ref": "attachment",
+      "slot": "attachment",
+      "digest": "attachment_integrity",
+      "stored_at": "privacy_audit"
+    }
+  },
+  "structuredFields": {
+    "b11f4_groups.manifest_json": [
+      "reference",
+      "digest",
+      "size",
+      "mediaType"
+    ]
+  },
+  "objectCustody": {
+    "prefix": "b11f4/<group>/<slot>/original",
+    "classification": "restricted attachment",
+    "retention": "PRESERVE_PENDING_SUCCESSOR_CLASSIFICATION_AND_REVIEW"
+  },
+  "proof": {
+    "testsPassed": 1,
+    "registrations": 2,
+    "supportCases": 2,
+    "receipts": 3,
+    "attachmentGroups": 2,
+    "storedObjects": 3,
+    "duplicateObjects": 0,
+    "accessibilityExercises": 6,
+    "externalBrowserRequests": 0
+  },
+  "limitations": [
+    "Local synthetic browser session is not independently verified customer identity or operational authority. The HttpOnly cookie is a loopback fixture only, memory-resident, expires after 30 minutes, and cannot recover a prior session after runtime restart. Receipt reference alone is insufficient; claims are established before the intake request and must match exact browser session and original submission key.",
+    "Only generated exact JPEG, PNG and PDF samples are accepted. A real file picker and actual customer document ingestion remain disabled. Existing processor batch limits reused; the three known samples are a subset of permitted five files / ten MiB each / fifty MiB aggregate, not a new capacity qualification.",
+    "D1 immutable reservation and storage records plus conditional R2 writes and readback. Authorization rechecked before/after storage; cross-service atomicity and orphan recovery after expired/revoked sessions not qualified. An interrupted write is reconciled by exact retry while current authority persists.",
+    "No staff identity or grant forged. Independent scanner, derivative custody, actual staff inspection access, archive inventory integration, restoration and disposition of this customer prefix remain pending. Historical archive reader rejects the unsupported workspace rather than silently ignoring new data. No production customer identity, evidence admission or legal retention authority."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f4a.md",
+  "validation": "npm run validate:epic-l-policy2-b11f4",
+  "demo": "npm run demo:epic-l-policy2-b11f4",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11f4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11f3",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11f2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11f1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-architecture",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-repository",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/validate-epic-l-policy2-b11f4a.mjs",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 658,
+  "repositoryBoundary": {
+    "originalProtectedPaths": 42,
+    "additionalUntrackedProtectedPaths": [
+      "migrations/epic-l-policy2-evidence-next/0020_synthetic_customer_reservation_renewals.sql"
+    ],
+    "additionalMigrationNotAppliedOrTested": true
+  }
+}

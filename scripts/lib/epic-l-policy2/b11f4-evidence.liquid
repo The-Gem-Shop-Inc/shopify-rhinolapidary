@@ -1,0 +1,14 @@
+<section class="rhino-evidence" data-customer-evidence data-kind="{{ kind | escape }}" aria-labelledby="EvidenceHeading">
+ <h3 id="EvidenceHeading">Add supporting evidence (optional)</h3>
+ <p>Use generated examples only. Do not upload real customer documents. Evidence remains private and requires inspection and review.</p>
+ <label for="EvidenceTarget">Attach to</label><select id="EvidenceTarget" data-evidence-target></select>
+ <label for="EvidencePurpose">Evidence purpose</label><select id="EvidencePurpose" data-evidence-purpose></select>
+ <fieldset><legend>Choose examples</legend>
+ <label class="rhino-support__choice"><input type="checkbox" value="machine-photo"> Sample JPEG photograph</label>
+ <label class="rhino-support__choice"><input type="checkbox" value="detail-photo"> Sample PNG photograph</label>
+ <label class="rhino-support__choice"><input type="checkbox" value="purchase-document"> Sample PDF document</label>
+ </fieldset>
+ <button type="button" class="rhino-registration__primary" data-evidence-send>Upload selected examples</button>
+ <p role="status" data-evidence-status></p>
+ <p>You can leave without adding evidence. The request itself is already recorded.</p>
+</section>
