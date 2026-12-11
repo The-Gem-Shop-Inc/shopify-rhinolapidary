@@ -1,0 +1,102 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D5A",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_SUCCESSOR_ENCRYPTED_PRESERVATION_BUNDLE_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "2bd344ccbcc9e1a80411bfd54604acf91fc9349f",
+  "environment": "LOCAL_SYNTHETIC_ATTACHMENT_GROUPS",
+  "format": "RHINO-SUCCESSOR-PRESERVATION-1",
+  "schemaRevision": "EPIC-L-D1-0001-0017",
+  "scope": {
+    "classifiedSuccessorRows": true,
+    "encryptedObjectMembers": true,
+    "authenticatedManifest": true,
+    "legacyDisclosureProjection": true,
+    "exactDependencyVerification": true,
+    "sourceChangeRejection": true,
+    "independentBackupApproval": true,
+    "privateCustodyVerification": true,
+    "missingDependencyExplicit": true,
+    "fullSuccessorRestore": false,
+    "independentLatestRestrictionReplay": false,
+    "successorDisposition": false,
+    "customerUpload": false,
+    "productionAdmission": false,
+    "staffUiChanged": false
+  },
+  "limits": {
+    "perMemberOriginalBytes": 10485760,
+    "perMemberPreviewBytes": 2097152,
+    "totalObjectBytes": 83886080,
+    "objectDependencies": 100,
+    "recordRowsPerTable": 200,
+    "legacyEnvelopePlaintextBytes": 16777216
+  },
+  "fixtureInventory": {
+    "data": "B11C legacy disclosure projection and B11D2/B11D4 classified successor records; workspace activation markers excluded",
+    "newStores": [
+      "successor-preservation/<opaque backup job>/manifest.rha: encrypted manifest, projected records, resource snapshot, capture-time restriction state and member descriptors",
+      "successor-preservation/<opaque backup job>/<opaque member>.rha: individually encrypted original or derivative bytes and exact bundle/slot/digest identity",
+      "Manifest absent for interrupted capture; preserve partial ciphertext for reconciliation"
+    ],
+    "productionData": false
+  },
+  "proof": {
+    "tables": 84,
+    "originalBytes": 9917060,
+    "groupOriginalBytes": 49585300,
+    "members": 9,
+    "preservedBytes": 50697168,
+    "unresolved": {
+      "missing": 1,
+      "unconfirmed": 0,
+      "pendingClaims": 0,
+      "pendingDispositions": 0,
+      "inFlight": 0
+    },
+    "restoreEnabled": false,
+    "elapsedMs": 30838
+  },
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d5a.md",
+  "validation": "npm run validate:epic-l-policy2-b11d5a",
+  "limitations": [
+    "Encrypted preservation, not a recoverable backup designation. Restoration disabled even when unresolved counts are zero until successor recovery authority and current independent restrictions are qualified.",
+    "Capture-time restrictions are encrypted and integrity checked, but not a fresh independent recovery witness. Later restrictions, detached key recovery and one-use restore order integration remain required.",
+    "No successor physical deletion, replacement revisions or privacy disclosure path. Preserve all originals and derivatives pending approved disposition integration.",
+    "Local trusted fixture adapter and file custody, not a hosted storage proof. An 80 MiB aggregate object limit is an engineering bound, not global account quota. Source recheck cannot create an atomic cross-service transaction.",
+    "Deterministic inspection fixture used for archive exercise; actual engine qualification remains B11D3/D4. Existing running demo and scanner untouched."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d5a",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 649
+}

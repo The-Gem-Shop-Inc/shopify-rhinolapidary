@@ -5,6 +5,8 @@ import policy from '../../data/epic-l-policy2-b11c-disclosure.json' with {type:'
 import inventory from '../../data/epic-l-policy2-b11a-inventory.json' with {type:'json'};
 import disposition from '../../data/epic-l-policy2-b11c-disposition-policy.json' with {type:'json'};
 import archiveSchema from '../../schemas/epic-l-policy2-b11c-archive.schema.json' with {type:'json'};
+import d2 from '../../data/epic-l-policy2-b11d2-progress.json' with {type:'json'};
+import d4 from '../../data/epic-l-policy2-b11d4-progress.json' with {type:'json'};
 import { canonical,decodeBase64,digest,fail,hashDocument,hexDigest,maxObjectBytes,reference } from './archive-format.mjs';
 
 export const schemaRevision='EPIC-L-D1-0001-0015';
@@ -64,18 +66,19 @@ function projectRow(name,row,purpose) {
   return result;
 }
 
-export async function readSnapshotRows(db) {
+async function readClassifiedRows(db,tablePolicy) {
+  const fixedRecordSets=Object.keys(tablePolicy).sort();
   const ddl=await db.prepare(`SELECT s.name,s.type,CASE WHEN s.type='table' THEN
     (SELECT json_group_array(name) FROM pragma_table_xinfo(s.name)) ELSE '[]' END AS fields
     FROM sqlite_schema s WHERE s.type IN ('table','view') AND s.name NOT LIKE '_cf_%' AND s.name NOT LIKE 'sqlite_%'`).all();
   if (canonical(sorted(ddl.results.filter(({type})=>type==='table').map(({name})=>name)))!==canonical(fixedRecordSets) ||
     canonical(sorted(ddl.results.filter(({type})=>type==='view').map(({name})=>name)))!==canonical(sorted(Object.keys(policy.views)))) fail('ARCHIVE_SCHEMA_CHANGED');
-  if (ddl.results.some(({name,type,fields})=>type==='table'&&canonical(sorted(JSON.parse(fields)))!==canonical(sorted(Object.keys(policy.tables[name].fields))))) {
+  if (ddl.results.some(({name,type,fields})=>type==='table'&&canonical(sorted(JSON.parse(fields)))!==canonical(sorted(Object.keys(tablePolicy[name].fields))))) {
     fail('ARCHIVE_SCHEMA_CHANGED');
   }
   // One D1 read batch supplies the exact classified rows, including the monotonic source epoch.
   const checks=fixedRecordSets.map((table)=>{
-    const length=Object.keys(policy.tables[table].fields).map((field)=>'coalesce(length(CAST('+identifier(field)+' AS BLOB)),0)').join('+');
+    const length=Object.keys(tablePolicy[table].fields).map((field)=>'coalesce(length(CAST('+identifier(field)+' AS BLOB)),0)').join('+');
     return 'SELECT count(*) AS rows,coalesce(sum('+length+'),0) AS bytes FROM '+identifier(table);
   });
   const snapshot=await db.batch([
@@ -89,12 +92,39 @@ export async function readSnapshotRows(db) {
   const rows=Object.fromEntries(snapshot.slice(fixedRecordSets.length).map(({results},index)=>{
     const table=fixedRecordSets[index];
     if (results.length>memberRecordLimit) fail('ARCHIVE_RECORD_LIMIT');
-    if (results.some((row)=>!equalKeys(row,Object.keys(policy.tables[table].fields)))) fail('ARCHIVE_SCHEMA_CHANGED');
+    if (results.some((row)=>!equalKeys(row,Object.keys(tablePolicy[table].fields)))) fail('ARCHIVE_SCHEMA_CHANGED');
     return [table,results.toSorted((a,b)=>canonical(a)<canonical(b)?-1:canonical(a)>canonical(b)?1:0)];
   }));
   if (rows.b11c_workspace.length!==1 || rows.b11c_workspace[0].purpose!=='LOCAL_SYNTHETIC_ARCHIVE') fail('ARCHIVE_INACTIVE');
   return rows;
 }
+const successorPolicy=Object.fromEntries(Object.entries({...d2.fixtureInventory.tables,...d4.inventory}).map(([name,fields])=>[name,{recovery:name==='b11d2_workspace'?'EXCLUDE_WORKSPACE_AUTHORITY':'RESTRICTED_RECORDS',fields:Object.fromEntries(Object.keys(fields).map(f=>[f,'EXCLUDE/EXCLUDE/EXCLUDE/INCLUDE']))}]));
+const successorTables={...policy.tables,...successorPolicy};
+export const successorBackupPolicyDigest=hashDocument({schema:'EPIC-L-D1-0001-0017',legacy:policy,successor:successorPolicy,inventory:{...d2.fixtureInventory.tables,...d4.inventory}});
+export const readSnapshotRows=db=>readClassifiedRows(db,policy.tables);
+export async function readSuccessorSnapshotRows(db){
+  const rows=await readClassifiedRows(db,successorTables);
+  if(rows.b11d2_workspace.length!==1||rows.b11d2_workspace[0].purpose!=='LOCAL_SYNTHETIC_ATTACHMENT_GROUPS')fail('ARCHIVE_INACTIVE');
+  return rows;
+}
+export function projectSuccessorBackup(rows){
+  if(!equalKeys(rows,Object.keys(successorTables)))fail('ARCHIVE_RECORD_SETS');
+  return Object.entries(successorTables).map(([name,rule])=>{
+    if(!Array.isArray(rows[name])||rows[name].length>memberRecordLimit)fail('ARCHIVE_RECORD_SETS');
+    const records=rule.recovery!=='RESTRICTED_RECORDS'?[]:rows[name].map(row=>{
+      if(Object.hasOwn(successorPolicy,name)){
+        if(!equalKeys(row,Object.keys(rule.fields)))fail('ARCHIVE_RECORD_DISCLOSURE');
+        return row;
+      }
+      const projected=projectRow(name,row,'backup');
+      const expected=Object.entries(rule.fields).filter(([,v])=>v.split('/')[3]!=='EXCLUDE').map(([f])=>f);
+      if(!equalKeys(projected,expected))fail('ARCHIVE_RECORD_DISCLOSURE');
+      return projected;
+    });
+    return {name,count:records.length,digest:hashDocument(records),records};
+  }).sort((a,b)=>a.name.localeCompare(b.name,'en'));
+}
+
 function scopedRows(rows,purpose,scope) {
   const bySubject=purpose==='portability';
   const receipts=rows.intake_receipts.filter((item)=>bySubject?item.customer_reference===scope:rows.private_support_cases.some(
