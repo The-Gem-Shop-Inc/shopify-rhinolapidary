@@ -81,7 +81,7 @@ function scopedQuery(kind, id) {
 // Legacy manifests cannot describe successor group/derivative custody. Fail closed
 // before generating an incomplete disclosure or an inaccurate discovery count.
 async function assertLegacyEvidenceCoverage(db){
-  const successor=await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name GLOB 'b11d2_*' LIMIT 1").first();
+  const successor=await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND (name GLOB 'b11d2_*' OR name GLOB 'b11f4_*') LIMIT 1").first();
   if(successor)throw Object.assign(Error('EXPORT_EVIDENCE_SCHEMA_CHANGED'),{code:'EXPORT_EVIDENCE_SCHEMA_CHANGED'});
 }
 export async function planCounts(db, purpose, scope, objectsStatement, custodyStatement) {

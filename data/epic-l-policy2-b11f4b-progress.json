@@ -1,0 +1,29 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F4B",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_EVIDENCE_PURPOSE_AND_BOUNDED_RENEWAL_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "2fee37c",
+  "scope": {
+    "purposeGovernance": true,
+    "exactManifestRenewal": true,
+    "staffOnlyTechnicalDenied": true,
+    "correspondenceExposed": false,
+    "sessionRecovery": false,
+    "productionAdmission": false
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "durationMs": 25956,
+    "renewals": 2,
+    "duplicateObjects": 0
+  },
+  "limitations": [
+    "Two renewals maximum, each bounded by the original receipt and initiating session. Restart and cross-session identity recovery remain F5.",
+    "CORRESPONDENCE is allowed by policy but is not exposed in the current custody schema."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f4b.md",
+  "externalMutations": 0,
+  "productionActivations": 0
+}

@@ -116,7 +116,7 @@ test('customer exact receipt/target custody, lost write response, cross-session 
  await page.getByRole('heading',{name:'Request received for review'}).waitFor();
  const ordinary=await page.locator('[data-receipt-id]').innerText();
  const options=await post('/v1/customer-evidence/options',{receipt:ordinary});
- assert.deepEqual((await options.json()).targets,[{index:0,purposes:['MACHINE_PHOTO','CORRESPONDENCE']}]);
+ assert.deepEqual((await options.json()).targets,[{index:0,purposes:['MACHINE_PHOTO']}]);
  const ordinaryReserve={receipt:ordinary,targetIndex:0,purpose:'TECHNICAL',samples:['machine-photo']};
  assert.equal((await post('/v1/customer-evidence/reserve',ordinaryReserve)).status(),422);
  assert.equal((await post('/v1/customer-evidence/reserve',{...ordinaryReserve,purpose:'MACHINE_PHOTO',samples:['purchase-document']})).status(),422);

@@ -1,0 +1,167 @@
+{
+  "revision": "B11F4D-CUSTOMER-EVIDENCE-PRESERVATION-1",
+  "environment": "LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE",
+  "tables": {
+    "b11f4_workspace": {
+      "fields": [
+        "singleton",
+        "purpose"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    },
+    "b11f4_claims": {
+      "fields": [
+        "submission_key",
+        "session_digest",
+        "kind",
+        "expires_at"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    },
+    "b11f4_groups": {
+      "fields": [
+        "reference",
+        "receipt_id",
+        "target_ref",
+        "target_version",
+        "purpose",
+        "manifest_json",
+        "expires_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_stored": {
+      "fields": [
+        "group_ref",
+        "slot",
+        "digest",
+        "stored_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_renewals": {
+      "fields": [
+        "group_ref",
+        "ordinal",
+        "renewed_at",
+        "expires_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_review_grants": {
+      "fields": [
+        "group_ref",
+        "staff_ref",
+        "operation",
+        "active",
+        "version"
+      ],
+      "strategy": "INERT_GRANT_HISTORY"
+    },
+    "b11f4_inspections": {
+      "fields": [
+        "reference",
+        "group_ref",
+        "slot",
+        "actor_ref",
+        "binding_version",
+        "grant_version",
+        "original_digest",
+        "started_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_inspection_results": {
+      "fields": [
+        "claim_ref",
+        "status",
+        "engine",
+        "database_revision",
+        "database_date",
+        "engine_attempt",
+        "preview_digest",
+        "preview_size",
+        "preview_page",
+        "completed_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_preview_stored": {
+      "fields": [
+        "claim_ref",
+        "digest",
+        "stored_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_review_decisions": {
+      "fields": [
+        "claim_ref",
+        "actor_ref",
+        "binding_version",
+        "grant_version",
+        "decision",
+        "digest",
+        "decided_at"
+      ],
+      "strategy": "RESTRICTED_HISTORY"
+    },
+    "b11f4_preservation_workspace": {
+      "fields": [
+        "singleton",
+        "source_ref",
+        "purpose"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    },
+    "b11f4_preservation_grants": {
+      "fields": [
+        "staff_ref",
+        "operation",
+        "active",
+        "version",
+        "expires_at"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    },
+    "b11f4_preservation_jobs": {
+      "fields": [
+        "reference",
+        "requester",
+        "binding_version",
+        "grant_version",
+        "created_at",
+        "expires_at"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    },
+    "b11f4_preservation_approvals": {
+      "fields": [
+        "job_ref",
+        "approver",
+        "binding_version",
+        "grant_version",
+        "snapshot_digest",
+        "approved_at"
+      ],
+      "strategy": "EXCLUDE_AUTHORITY_OR_CONFIGURATION"
+    }
+  },
+  "views": [
+    "b11f4_current_review_grants",
+    "b11f4_current_targets"
+  ],
+  "objects": {
+    "original": "b11f4/<group>/<slot>/original",
+    "preview": "b11f4/<group>/<slot>/preview",
+    "unknown": "REJECT",
+    "missing": "PRESERVE_UNRESOLVED_METADATA",
+    "unconfirmed": "PRESERVE_UNRESOLVED_BYTES"
+  },
+  "disposition": "PRESERVE_ALL_PENDING_APPROVED_POLICY",
+  "applicationRestore": false,
+  "productionAdmission": false,
+  "portability": false,
+  "legacyExport": false,
+  "detachedRecoveryIntegration": false
+}

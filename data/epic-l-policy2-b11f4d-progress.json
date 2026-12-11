@@ -1,0 +1,98 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F4D",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_EVIDENCE_PRESERVATION_AND_INERT_RECOVERY_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "2fee37c",
+  "scope": {
+    "encryptedPreservation": true,
+    "independentCaptureApproval": true,
+    "isolatedCustodyRestore": true,
+    "legacyExportFailClosed": true,
+    "unknownDependenciesRejected": true,
+    "applicationRecovery": false,
+    "detachedRecoveryIntegration": false,
+    "customerDisposition": false,
+    "productionAdmission": false
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "combinedCDDurationMs": 41129,
+    "encryptedBundles": 3,
+    "restoredObjects": 6,
+    "recordSets": 9,
+    "restoredAuthority": 0,
+    "classifiedTables": 14,
+    "classifiedViews": 2
+  },
+  "limitations": [
+    "Evidence-specific preservation format and inert custody drill only; not integrated with B11D5 detached application recovery, customer portability, or production retention/disposition.",
+    "No actual file picker, operational identity, hosted application or real data. Archive grants, session verifiers and application authority are excluded. All customer objects retained pending approved policy."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f4d.md",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "regression": {
+    "gates": [
+      {
+        "command": "validate:epic-l-policy2-b11f4",
+        "durationMs": 24590,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f1",
+        "durationMs": 19719,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f2",
+        "durationMs": 15196,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f3",
+        "durationMs": 16236,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11d2",
+        "durationMs": 31848,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11d4",
+        "durationMs": 1415,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-r3",
+        "durationMs": 1247,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:registers",
+        "durationMs": 2678,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-architecture",
+        "durationMs": 5161,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:theme-repository",
+        "durationMs": 1497,
+        "exitCode": 0
+      },
+      {
+        "command": "theme:check",
+        "durationMs": 42500,
+        "exitCode": 0
+      }
+    ],
+    "passed": 11,
+    "failed": 0,
+    "wallDurationMs": 163230
+  }
+}

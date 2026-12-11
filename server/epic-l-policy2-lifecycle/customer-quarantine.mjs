@@ -84,7 +84,7 @@ export async function createCustomerQuarantine(app,{now=Date.now,afterWrite=asyn
   if(!row||row.customer_reference!==r.customer_reference||row.state==='CLOSED')fail();
   const payload=await one('SELECT payload_json FROM private_submission_payloads WHERE receipt_id=?',r.receipt_id);
   const category=JSON.parse(payload.payload_json).category;
-  return {ref:row.ref,version:JSON.parse(row.record_json).version,purposes:row.safety_disposition!=='NO_HAZARD_REPORTED'?['SAFETY']:category==='WARRANTY_DECISION'?['WARRANTY','PURCHASE']:category==='SHIPPING_CLAIM'?['CARRIER']:['MACHINE_PHOTO','CORRESPONDENCE']};
+  return {ref:row.ref,version:JSON.parse(row.record_json).version,purposes:row.safety_disposition!=='NO_HAZARD_REPORTED'?['SAFETY']:category==='WARRANTY_DECISION'?['WARRANTY','PURCHASE']:category==='SHIPPING_CLAIM'?['CARRIER']:['MACHINE_PHOTO']};
  }
  async function currentExpiry(g){
   const renewal=await one('SELECT MAX(expires_at) expiry FROM b11f4_renewals WHERE group_ref=?',g.reference);

@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {chromium} from '@playwright/test';
+import {startCustomerJourney} from './start-epic-l-policy2-b11f1.mjs';
+import {createCustomerInspection} from '../server/epic-l-policy2-lifecycle/customer-inspection.mjs';
+import {inspectPng} from '../server/epic-l-policy2-lifecycle/evidence-image.mjs';
+import {exerciseCustomerPreservation} from './lib/epic-l-policy2/b11f4d-proof.mjs';
+test('actual customer quarantine inspection and independent staff approval', {timeout:180000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'rhino-f4c-'));let app,browser;
+ t.after(async()=>{await browser?.close();await app?.close();await rm(dir,{recursive:true,force:true});});
+ app=await startCustomerJourney({directory:join(dir,'workspace'),extendedRegistration:true,extendedSupport:true,customerEvidence:true});
+ browser=await chromium.launch();const page=await browser.newPage();
+ const q=(s,...a)=>app.db.prepare(s).bind(...a);
+ await page.goto(app.url+'/pages/support');await page.getByRole('link',{name:'Register a machine',exact:true}).click();
+ await page.locator('[name=machineKey] option:nth-child(2)').waitFor({state:'attached'});
+ await page.locator('[name=machineKey]').first().selectOption({index:1});
+ await page.getByRole('button',{name:'Review registration'}).click();await page.getByRole('button',{name:'Send registration',exact:true}).click();
+ await page.getByRole('heading',{name:'Registration received for review'}).waitFor();
+ const registrationReceipt=await page.locator('[data-receipt-id]').innerText();
+ await page.getByLabel('Evidence purpose',{exact:true}).selectOption('PURCHASE');
+ await page.getByRole('checkbox',{name:'Sample PDF document'}).check();
+ await page.getByRole('button',{name:'Upload selected examples'}).click();await page.getByRole('button',{name:'Examples received'}).waitFor();
+ await page.goto(app.url+'/pages/support');await page.getByRole('link',{name:'Get machine support',exact:true}).click();
+ await page.getByLabel('Topic',{exact:true}).selectOption('TECHNICAL_GUIDANCE');await page.getByRole('radio',{name:'Yes',exact:true}).check();
+ await page.getByRole('button',{name:'Review request'}).click();await page.getByRole('button',{name:'Send request',exact:true}).click();await page.getByRole('heading',{name:'Request received for review'}).waitFor();
+ await page.getByLabel('Evidence purpose',{exact:true}).locator('option[value=SAFETY]').waitFor({state:'attached'});
+ await page.getByRole('checkbox',{name:'Sample JPEG photograph'}).check();await page.getByRole('checkbox',{name:'Sample PNG photograph'}).check();
+ await page.getByRole('button',{name:'Upload selected examples'}).click();await page.getByRole('button',{name:'Examples received'}).waitFor();
+ const repo=await createCustomerInspection(app,{environment:'LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE'});
+ const actors=(await q("SELECT staff_ref FROM staff_bindings WHERE state='ACTIVE' AND verification='VERIFIED' AND principal_type='human' ORDER BY staff_ref LIMIT 3").all()).results.map(x=>x.staff_ref);
+ assert.equal(actors.length,3);const [inspector,reviewer,visitor]=actors;
+ const groups=(await q('SELECT reference,manifest_json FROM b11f4_groups ORDER BY reference').all()).results;
+ for(const group of groups){
+  for(const [actor,op] of [[inspector,'inspect'],[inspector,'review'],[reviewer,'review'],[reviewer,'preview']])await q('INSERT INTO b11f4_review_grants VALUES(?,?,?,1,1)',group.reference,actor,op).run();
+  for(const [slot] of JSON.parse(group.manifest_json).entries()){
+   await assert.rejects(repo.process(visitor,group.reference,slot),{code:'EVIDENCE_ACCESS_DENIED'});
+   assert.deepEqual(await repo.process(inspector,group.reference,slot),{state:'AWAITING_REVIEW',admission:false});
+   await assert.rejects(repo.process(inspector,group.reference,slot),{code:'EVIDENCE_INSPECTION_ALREADY_CLAIMED'});
+   await assert.rejects(repo.candidate(inspector,group.reference,slot),{code:'EVIDENCE_REVIEW_DENIED'});
+   await assert.rejects(repo.preview(reviewer,group.reference,slot),{code:'EVIDENCE_QUARANTINED'});
+   await inspectPng(await repo.candidate(reviewer,group.reference,slot));
+   assert.deepEqual(await repo.decide(reviewer,group.reference,slot,'APPROVED_SYNTHETIC'),{decision:'APPROVED_SYNTHETIC',admission:false});
+   await inspectPng(await repo.preview(reviewer,group.reference,slot));
+   await assert.rejects(repo.preview(visitor,group.reference,slot),{code:'EVIDENCE_ACCESS_DENIED'});
+  }
+ }
+ assert.equal(await q('SELECT count(*) n FROM b11f4_inspections').first('n'),3);
+ assert.equal(await q("SELECT count(*) n FROM b11f4_inspection_results WHERE status='CANDIDATE' AND database_revision>0").first('n'),3);
+ assert.equal(await q("SELECT count(*) n FROM b11f4_review_decisions WHERE decision='APPROVED_SYNTHETIC'").first('n'),3);
+ assert.equal(await q('SELECT preview_page FROM b11f4_inspection_results WHERE preview_page IS NOT NULL').first('preview_page'),1);
+ assert.equal((await app.bucket.list({prefix:'b11f4/'})).objects.length,6);
+ await q("UPDATE b11f4_review_grants SET active=0,version=version+1 WHERE staff_ref=? AND operation='preview'",reviewer).run();
+ await assert.rejects(repo.preview(reviewer,groups[0].reference,0),{code:'EVIDENCE_ACCESS_DENIED'});
+ assert.equal((await page.request.get(app.url+'/api/preview')).status(),404);
+ console.log('B11F4C: 3 actual scans, 3 private derivatives, 3 separate reviewer decisions; no admission, replay, same-actor approval, or revoked/foreign preview.');
+ await exerciseCustomerPreservation({app,dir,actors,page,registrationReceipt});
+});

@@ -1,0 +1,32 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F4C",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_EVIDENCE_INSPECTION_AND_SEPARATE_REVIEW_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "2fee37c",
+  "scope": {
+    "actualScanner": true,
+    "customerOrigin": true,
+    "distinctReviewer": true,
+    "privateDerivative": true,
+    "staffImpersonation": false,
+    "staffHttpRoute": false,
+    "productionAdmission": false
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "durationMs": 25075,
+    "actualScans": 3,
+    "derivatives": 3,
+    "independentDecisions": 3,
+    "objects": 6
+  },
+  "limitations": [
+    "Scanner proof uses the existing local pinned ClamAV container and isolated PDF/image processor. Docker reports unhealthy despite valid scans.",
+    "Synthetic exact-group grants only; unified staff UI and actual employee authorization are unqualified. Uncertain or interrupted inspection remains blocked and preserved."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f4c.md",
+  "externalMutations": 0,
+  "productionActivations": 0
+}
