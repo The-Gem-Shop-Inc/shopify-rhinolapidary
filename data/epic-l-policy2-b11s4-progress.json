@@ -1,0 +1,166 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11S4",
+  "itemId": "R3-009",
+  "baseline": "e5a6b097d7dd64389951adb46f4dfdd6474ad620",
+  "engineeringStatus": "LOCAL_INDEPENDENT_KEY_RECOVERY_AND_WITNESSED_CATALOG_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "environment": "LOCAL_SYNTHETIC_ARCHIVE",
+  "scope": {
+    "twoOfTwoEncryptedKeyShares": true,
+    "independentApprovalSignatures": true,
+    "witnessedCatalogChain": true,
+    "rollbackAgainstPinnedHead": true,
+    "monotonicKeyStates": true,
+    "detachedPrimaryUnavailableRecovery": true,
+    "actualFreshD1R2Restore": true,
+    "durableOrderReservation": true,
+    "isolatedRecoveryReceipt": true,
+    "productionKeys": false,
+    "actualIndependentHumanCustody": false,
+    "hostedSecretsStoreVerified": false,
+    "atomicCrossServiceRevocation": false,
+    "archiveCreationMigrated": false,
+    "independentValidationMigrated": false,
+    "productionDisasterRecoveryVerified": false
+  },
+  "fixtureInventory": {
+    "location": "Temporary local fixture directory; deleted after test; not application archive data.",
+    "artifacts": {
+      "capsule.json": {
+        "class": "encrypted_key_shares",
+        "fields": [
+          "revision",
+          "applicationId",
+          "environment",
+          "source",
+          "keyRef",
+          "shares[].recipient",
+          "shares[].ciphertext"
+        ]
+      },
+      "catalog.json": {
+        "class": "configuration_and_public_trust",
+        "fields": [
+          "entry.revision",
+          "entry.applicationId",
+          "entry.environment",
+          "entry.source",
+          "entry.sequence",
+          "entry.previous",
+          "entry.checkpoint",
+          "entry.wrapping[].ref",
+          "entry.wrapping[].state",
+          "entry.wrapping[].capsuleDigest",
+          "entry.attestors[].ref",
+          "entry.attestors[].state",
+          "entry.attestors[].publicKey",
+          "signature"
+        ]
+      },
+      "head.json": {
+        "class": "independent_checkpoint",
+        "fields": [
+          "sequence",
+          "digest",
+          "checkpoint"
+        ]
+      },
+      "<order>.used": {
+        "class": "privacy_audit",
+        "fields": [
+          "orderDigest",
+          "approvalDigest",
+          "catalogDigest",
+          "target"
+        ]
+      },
+      "<order>.confirmed": {
+        "class": "privacy_audit",
+        "fields": [
+          "orderDigest",
+          "catalogDigest",
+          "target",
+          "resultDigest"
+        ]
+      }
+    },
+    "copiedArtifacts": [
+      "Existing B11C encrypted archives",
+      "Existing restriction journal and independent checkpoint records",
+      "Existing detached recovery orders and claim markers"
+    ],
+    "volatileCustody": [
+      "Two generated RSA private keys and two Ed25519 approval keys held by test process",
+      "Independent witness signer and public trust anchors",
+      "Reconstructed synthetic wrapping key and decrypted document during isolated recovery"
+    ],
+    "productionData": false,
+    "archiveInclusion": false
+  },
+  "validation": "npm run validate:epic-l-policy2-b11s4",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11s4.md",
+  "limitations": [
+    "Independent physical custody, separate human approval and account separation are simulated by generated keys and separate directories on one computer, not operationally demonstrated.",
+    "Latest witness head and public trust anchors must be provided by a trusted independently administered source. Simultaneous rollback of that trusted head and catalog cannot be detected by a signed chain alone.",
+    "The primary synthetic workspace was removed after source closure. Recovery used a copied ciphertext, capsule, restrictions, signed order and public trust; no actual Cloudflare account outage or production key was involved.",
+    "The independent runner uses an append-only local file claim; it cannot guarantee global replay prevention if the primary service is still active or a separate copy of the claim directory is restored. Fence primary writers and reconcile independent claims before activation.",
+    "RSA share keys are separate from Ed25519 approval keys. Possession of both share keys permits offline reconstruction; the approval layer is enforced by the runner, not embedded in RSA. Secure independent key operations and human mapping are future requirements.",
+    "The rotated catalog is a local signed fixture; no new application backup under the new version, archive creation or independent validation migration occurred.",
+    "Production distributed authority, external witness freshness, legal retention and processor approval, key escrow disaster exercises and deployment privileges remain blocked."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11s4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s3",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 643,
+  "finalRecoveryExercise": {
+    "records": 340,
+    "resources": 9,
+    "objects": 1,
+    "quarantined": 1,
+    "applied": {
+      "disposed": 1,
+      "revocations": 1,
+      "grantRevocations": 0,
+      "laterHolds": 1,
+      "laterReleases": 0,
+      "pseudonymizations": 0,
+      "identityReplacements": 1
+    },
+    "recoveryMs": 5076,
+    "catalogSequence": 2,
+    "primaryUnavailable": true
+  }
+}
