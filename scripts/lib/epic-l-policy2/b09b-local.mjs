@@ -126,9 +126,10 @@ function syntheticEndpoint(getDb, selectOutcome) {
 
 export async function startB09B({
   port = 0, directory, testControl, mode = LOCAL_MODE, responsibilities = false, scopedProof = false, demo = false, seedStaff = true,
-  notifications = false, discordProof = false, b10c, evidence = false,
+  notifications = false, discordProof = false, b10c, evidence = false, extendedRegistration = false,
   notificationOutcome = (row) => row.channel === 'SYNTHETIC_EMAIL' ? 'LOST_AFTER_ACCEPTANCE' : 'ACCEPTED',
 } = {}) {
+  if (extendedRegistration && (mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) throw Error('Local registration fixture only');
   if (scopedProof && !responsibilities) throw new Error('Scoped proof requires the responsibility policy.');
   if (notifications && (!scopedProof || mode !== LOCAL_MODE || process.env.NODE_ENV === 'production')) {
     throw new Error('Notifications require the isolated B10A synthetic workspace.');
@@ -176,6 +177,7 @@ export async function startB09B({
       ...(notifications ? { SYNTHETIC_NOTIFICATIONS: syntheticEndpoint(() => notificationDb, notificationOutcome) } : {}),
       ...(b10c ? { B10C_PROVIDER_FIXTURE: b10c.provider } : {}) },
     bindings: {
+      ...(extendedRegistration ? {LOCAL_B11F2:'true'} : {}),
       STAFF_MODE: mode, LOCAL_FIXTURE_KEY: JSON.stringify(privateJwk),
       LOCAL_PUBLIC_JWK: JSON.stringify(publicJwk), LOCAL_RECEIPT_KEY: await receiptKey(directory),
       ...(responsibilities ? { STAFF_RESPONSIBILITIES_REVISION: staffing.revision } : {}),

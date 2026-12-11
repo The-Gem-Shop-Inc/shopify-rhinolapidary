@@ -148,7 +148,7 @@ async function intake(request, env, origin, kind) {
   if (!origin) throw new IntakeValidationError('ORIGIN_NOT_ALLOWED', 'This site is not allowed to submit requests', 403);
   const raw = await readJson(request, env);
   const payload = kind === 'REGISTRATION'
-    ? validateRegistration(raw, maximumMachines(env))
+    ? validateRegistration(raw, maximumMachines(env), {extendedSynthetic:env.EXECUTION_MODE === 'isolated-synthetic' && env.LOCAL_B11F2 === 'true'})
     : validateSupport(raw, SUPPORT_CATEGORIES);
   requireSyntheticHostedPayload(payload, env);
   try {

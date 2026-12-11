@@ -191,8 +191,9 @@ function registrationPayload(machine) {
       variantGid: resolved.variantGid,
       productVersion: resolved.productVersion,
       firstUseDeclaration,
-      registrationPath: 'NEW_REGISTRATION',
-      purchaseEvidence: [],
+      registrationPath: machine.registrationPath || 'NEW_REGISTRATION',
+      purchaseEvidence: machine.purchaseEvidenceChoice === 'AVAILABLE_SAMPLE' ? [{evidenceId:'synthetic_purchase_'+crypto.randomUUID(),source:'THE_GEM_SHOP_PURCHASE_ORDER',verificationStatus:'SUPPLIED',evidenceReference:'synthetic:purchase:example-order'}] : [],
+      ...(machine.priorRegistrationChoice === 'AVAILABLE_SAMPLE' ? {priorRegistrationReference:'synthetic:prior-registration:example-reference'} : {}),
       firstUseEvidence: [],
       legacyPhysicalSerialEvidence: machine.physicalSerial
         ? { value: machine.physicalSerial, source: 'CUSTOMER_SUBMITTED_HISTORICAL_VALUE' }

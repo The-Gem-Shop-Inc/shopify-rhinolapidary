@@ -1,0 +1,84 @@
+{% comment %}B11F2 candidate. Form rendered only within the isolated customer fixture; no operational activation.{% endcomment %}
+{% if request.host == 'customer.local' %}
+<div class="rhino-registration" data-registration-preview>
+  <form method="post" data-registration-form>
+    <div data-registration-error role="alert" tabindex="-1" hidden></div>
+    <fieldset>
+      <legend>Contact information</legend>
+      <label for="RegistrationEmail">Email address</label>
+      <input id="RegistrationEmail" name="email" type="email" value="synthetic@example.invalid" readonly required autocomplete="off">
+      <p class="rhino-registration__hint">The preview uses a supplied example address. No email is sent.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Your machines</legend>
+      <p>Choose each machine separately, even if you own more than one of the same model. Rhino machines do not normally have a physical serial number.</p>
+      <p data-catalog-status role="status">Loading machine choices.</p>
+      <button type="button" data-catalog-retry hidden>Retry loading machines</button>
+      <div data-machine-list></div>
+      <button type="button" data-add-machine disabled>Add another machine</button>
+      <p data-machine-count aria-live="polite"></p>
+    </fieldset>
+    <p>Registration does not establish ownership, warranty coverage or instruction delivery. Missing evidence does not automatically deny eligibility.</p>
+    <button class="rhino-registration__primary" type="submit" data-review disabled>Review registration</button>
+  </form>
+  <template data-machine-template>
+    <fieldset class="rhino-registration__machine">
+      <legend>Machine <span data-number></span></legend>
+      <label>Machine model<select name="machineKey" required><option value="">Choose a machine</option></select></label>
+      <label>Registration circumstances
+        <select name="registrationPath" required>
+          <option value="NEW_REGISTRATION">Registering a machine for the first time</option>
+          <option value="PRIOR_PURCHASE_EXCEPTION">Earlier purchase requiring review</option>
+          <option value="PRIOR_REGISTRATION_EXCEPTION">Previously registered machine requiring review</option>
+        </select>
+      </label>
+      <label>Purchase evidence
+        <select name="purchaseEvidenceChoice" required>
+          <option value="UNAVAILABLE">Not available or unsure</option>
+          <option value="AVAILABLE_SAMPLE">Use example purchase order</option>
+        </select>
+      </label>
+      <div data-prior-field hidden>
+        <label>Earlier registration evidence
+          <select name="priorRegistrationChoice" disabled>
+            <option value="UNAVAILABLE">Not available or unsure</option>
+            <option value="AVAILABLE_SAMPLE">Use example prior registration reference</option>
+          </select>
+        </label>
+        <p class="rhino-registration__hint">This information is for review. It will not retrieve or change another registration.</p>
+      </div>
+      <label>Have you used this machine?
+        <select name="firstUseState" required>
+          <option value="UNKNOWN">Not sure of the date</option>
+          <option value="NOT_STARTED">Not used yet</option>
+          <option value="DECLARED_DATE">I know the first use date</option>
+        </select>
+      </label>
+      <label data-date-field hidden>First use date<input name="firstUseDate" type="date" disabled></label>
+      <button type="button" data-remove-machine>Remove machine</button>
+    </fieldset>
+  </template>
+  <section data-confirmation hidden aria-labelledby="RegistrationReview">
+    <h2 id="RegistrationReview" tabindex="-1">Review your registration</h2>
+    <p>Check your information before submitting. Evidence is supplied for review, not verified.</p>
+    <ol data-review-list></ol>
+    <p data-submission-status role="status"></p>
+    <div data-submission-error role="alert" tabindex="-1" hidden></div>
+    <div class="rhino-registration__actions">
+      <button type="button" data-edit>Edit information</button>
+      <button type="button" class="rhino-registration__primary" data-send>Send registration</button>
+    </div>
+  </section>
+  <section data-receipt hidden aria-labelledby="RegistrationReceipt">
+    <h2 id="RegistrationReceipt" tabindex="-1">Registration received for review</h2>
+    <p data-receipt-message></p>
+    <p class="rhino-registration__reference">Receipt reference: <strong data-receipt-id></strong></p>
+    <p>Ownership, machine version, warranty coverage and instruction delivery have not been confirmed. This preview sends no email. Receipt recovery will be introduced in a later batch.</p>
+    <div class="rhino-registration__actions">
+      <button type="button" data-new>Register more machines</button>
+      <a href="/pages/support">Return to support</a>
+    </div>
+  </section>
+  <noscript><p>Registration preview requires JavaScript. Return to <a href="/pages/support">support options</a>.</p></noscript>
+</div>
+{% endif %}

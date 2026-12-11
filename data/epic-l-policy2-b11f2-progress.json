@@ -1,0 +1,63 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F2",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_REGISTRATION_REVIEW_AND_RETRY_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "674e5593219573a2640050204c9d4364542254c1",
+  "scope": {
+    "localSyntheticRegistration": true,
+    "submissionSchema": "1.1.0",
+    "distinctMachineEntries": true,
+    "exactRetry": true,
+    "productionActivation": false,
+    "customerAttachments": false,
+    "receiptRecovery": false
+  },
+  "proof": {
+    "testsPassed": 2,
+    "registrations": 2,
+    "receipts": 1,
+    "duplicateRecords": 0,
+    "accessibilityExercises": 6,
+    "externalBrowserRequests": 0
+  },
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f2.md",
+  "validation": "npm run validate:epic-l-policy2-b11f2",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11f2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11f1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b08b2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-architecture",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-repository",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 656
+}

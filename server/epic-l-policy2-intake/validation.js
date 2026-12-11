@@ -78,7 +78,11 @@ function validateMachine(machine) {
   };
 }
 
-function validateRegistration(body, maximumMachines = 5) {
+function validateRegistration(body, maximumMachines = 5, {extendedSynthetic=false}={}) {
+  if (body?.schemaVersion === '1.1.0') {
+    if (!extendedSynthetic) throw new IntakeValidationError('UNSUPPORTED_SCHEMA', 'The submission version is not supported');
+    return validateExtendedRegistration(body, maximumMachines);
+  }
   rejectUnknownKeys(body, new Set(['schemaVersion', 'kind', 'idempotencyKey', 'contact', 'machines', 'turnstileToken']), 'Registration');
   const common = validateCommon(body, 'REGISTRATION');
   if (!Number.isInteger(maximumMachines) || maximumMachines < 1 || maximumMachines > 25) {
@@ -93,6 +97,29 @@ function validateRegistration(body, maximumMachines = 5) {
     schemaVersion: '1.0.0', kind: 'REGISTRATION', idempotencyKey: common.idempotencyKey,
     contact: common.contact, machines: body.machines.map(validateMachine), turnstileToken: common.turnstileToken,
   };
+}
+
+// Local F2 extension: declarations only, never accepted evidence or ownership authority.
+function validateExtendedRegistration(body, maximumMachines) {
+  rejectUnknownKeys(body,new Set(['schemaVersion','kind','idempotencyKey','contact','machines','turnstileToken']),'Registration');
+  const common=validateCommon({...body,schemaVersion:'1.0.0'},'REGISTRATION');
+  if(common.contact.email!=='synthetic@example.invalid'||common.contact.phone)throw new IntakeValidationError('SYNTHETIC_DATA_REQUIRED','Use supplied example information');
+  if(!Number.isInteger(maximumMachines)||maximumMachines<1||maximumMachines>25||!Array.isArray(body.machines)||body.machines.length<1||body.machines.length>maximumMachines)throw new IntakeValidationError('MACHINE_COUNT_INVALID','Choose an available number of machines');
+  const paths=new Set(['NEW_REGISTRATION','PRIOR_PURCHASE_EXCEPTION','PRIOR_REGISTRATION_EXCEPTION']);
+  const machines=body.machines.map(machine=>{
+    if(!machine||typeof machine!=='object'||Array.isArray(machine))throw new IntakeValidationError('INVALID_MACHINE','Each machine entry must be an object');
+    rejectUnknownKeys(machine,new Set(['machineKey','firstUseState','firstUseDate','registrationPath','purchaseEvidenceChoice','priorRegistrationChoice']),'Machine entry');
+    const {registrationPath,purchaseEvidenceChoice,priorRegistrationChoice,...base}=machine;
+    const validated=validateMachine(base);
+    if(validated.firstUseDate){
+      const date=new Date(validated.firstUseDate+'T00:00:00.000Z');
+      if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==validated.firstUseDate||validated.firstUseDate>new Date().toISOString().slice(0,10))throw new IntakeValidationError('INVALID_FIRST_USE_DATE','Choose a valid date that is not in the future');
+    }
+    if(!paths.has(registrationPath)||!['AVAILABLE_SAMPLE','UNAVAILABLE'].includes(purchaseEvidenceChoice)||!['AVAILABLE_SAMPLE','UNAVAILABLE','NOT_APPLICABLE'].includes(priorRegistrationChoice)||
+      (registrationPath==='PRIOR_REGISTRATION_EXCEPTION'?priorRegistrationChoice==='NOT_APPLICABLE':priorRegistrationChoice!=='NOT_APPLICABLE'))throw new IntakeValidationError('INVALID_REGISTRATION_DECLARATION','Review the registration and evidence choices');
+    return {...validated,registrationPath,purchaseEvidenceChoice,priorRegistrationChoice};
+  });
+  return {schemaVersion:'1.1.0',kind:'REGISTRATION',idempotencyKey:common.idempotencyKey,contact:common.contact,machines,turnstileToken:common.turnstileToken};
 }
 
 function validateSupport(body, categories) {

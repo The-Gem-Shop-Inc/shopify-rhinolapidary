@@ -78,6 +78,7 @@ function syntheticIntake(env, origin, responsibilities, notificationEnabled, b10
       return [...writes, ...notices.map(([sql, ...args]) => env.STAFF_DB.prepare(sql).bind(...args))];
     } } : {}),
     INTAKE_DEFER_NOTIFICATIONS: notificationEnabled,
+    ...(env.LOCAL_B11F2 === 'true' ? {LOCAL_B11F2:'true'} : {}),
   };
 }
 function routeAccess(request, url, env) {
