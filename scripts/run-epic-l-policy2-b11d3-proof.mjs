@@ -43,6 +43,7 @@ SelfCheck 0`;
 let owned=false;
 try{
   checked(['run','-d','--name',scannerName,'--network','none','--memory','2g','--cpus','1','--pids-limit','128',
+    '--health-cmd','clamdscan --config-file=/tmp/rhino-clamd.conf --ping=1:1','--health-interval','30s','--health-timeout','5s','--health-retries','3','--health-start-period','60s',
     '--mount','type=volume,source='+volume+',target=/var/lib/clamav,readonly','--entrypoint','sh',image,'-c',
     "cat >/tmp/rhino-clamd.conf <<'EOF'\n"+config+"\nEOF\nexec clamd --config-file=/tmp/rhino-clamd.conf --fail-if-cvd-older-than=1"]);
   owned=true;

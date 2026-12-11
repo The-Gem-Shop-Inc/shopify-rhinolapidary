@@ -7,6 +7,7 @@ import disposition from '../../data/epic-l-policy2-b11c-disposition-policy.json'
 import archiveSchema from '../../schemas/epic-l-policy2-b11c-archive.schema.json' with {type:'json'};
 import d2 from '../../data/epic-l-policy2-b11d2-progress.json' with {type:'json'};
 import d4 from '../../data/epic-l-policy2-b11d4-progress.json' with {type:'json'};
+import {customerTables,customerViews,customerProfileDigest} from './customer-evidence-successor.mjs';
 import { canonical,decodeBase64,digest,fail,hashDocument,hexDigest,maxObjectBytes,reference } from './archive-format.mjs';
 
 export const schemaRevision='EPIC-L-D1-0001-0015';
@@ -66,13 +67,13 @@ function projectRow(name,row,purpose) {
   return result;
 }
 
-async function readClassifiedRows(db,tablePolicy) {
+async function readClassifiedRows(db,tablePolicy,views=Object.keys(policy.views)) {
   const fixedRecordSets=Object.keys(tablePolicy).sort();
   const ddl=await db.prepare(`SELECT s.name,s.type,CASE WHEN s.type='table' THEN
     (SELECT json_group_array(name) FROM pragma_table_xinfo(s.name)) ELSE '[]' END AS fields
     FROM sqlite_schema s WHERE s.type IN ('table','view') AND s.name NOT LIKE '_cf_%' AND s.name NOT LIKE 'sqlite_%'`).all();
   if (canonical(sorted(ddl.results.filter(({type})=>type==='table').map(({name})=>name)))!==canonical(fixedRecordSets) ||
-    canonical(sorted(ddl.results.filter(({type})=>type==='view').map(({name})=>name)))!==canonical(sorted(Object.keys(policy.views)))) fail('ARCHIVE_SCHEMA_CHANGED');
+    canonical(sorted(ddl.results.filter(({type})=>type==='view').map(({name})=>name)))!==canonical(sorted(views))) fail('ARCHIVE_SCHEMA_CHANGED');
   if (ddl.results.some(({name,type,fields})=>type==='table'&&canonical(sorted(JSON.parse(fields)))!==canonical(sorted(Object.keys(tablePolicy[name].fields))))) {
     fail('ARCHIVE_SCHEMA_CHANGED');
   }
@@ -101,18 +102,22 @@ async function readClassifiedRows(db,tablePolicy) {
 const successorPolicy=Object.fromEntries(Object.entries({...d2.fixtureInventory.tables,...d4.inventory}).map(([name,fields])=>[name,{recovery:name==='b11d2_workspace'?'EXCLUDE_WORKSPACE_AUTHORITY':'RESTRICTED_RECORDS',fields:Object.fromEntries(Object.keys(fields).map(f=>[f,'EXCLUDE/EXCLUDE/EXCLUDE/INCLUDE']))}]));
 const successorTables={...policy.tables,...successorPolicy};
 export const successorBackupPolicyDigest=hashDocument({schema:'EPIC-L-D1-0001-0017',legacy:policy,successor:successorPolicy,inventory:{...d2.fixtureInventory.tables,...d4.inventory}});
+const combinedTables={...successorTables,...customerTables};
+export const customerSuccessorBackupPolicyDigest=hashDocument({base:successorBackupPolicyDigest,customer:customerProfileDigest,schema:'EPIC-L-D1-0001-0022'});
 export const readSnapshotRows=db=>readClassifiedRows(db,policy.tables);
-export async function readSuccessorSnapshotRows(db){
-  const rows=await readClassifiedRows(db,successorTables);
+export async function readSuccessorSnapshotRows(db,{customerEvidence=false}={}){
+  const rows=await readClassifiedRows(db,customerEvidence?combinedTables:successorTables,customerEvidence?[...Object.keys(policy.views),...customerViews]:Object.keys(policy.views));
+  if(customerEvidence&&(rows.b11f4_workspace.length!==1||rows.b11f4_workspace[0].purpose!=='LOCAL_SYNTHETIC_CUSTOMER_QUARANTINE'||rows.b11f4_preservation_workspace.length!==1||rows.b11f4_preservation_workspace[0].purpose!=='LOCAL_SYNTHETIC_CUSTOMER_PRESERVATION'))fail('ARCHIVE_INACTIVE');
   if(rows.b11d2_workspace.length!==1||rows.b11d2_workspace[0].purpose!=='LOCAL_SYNTHETIC_ATTACHMENT_GROUPS')fail('ARCHIVE_INACTIVE');
   return rows;
 }
-export function projectSuccessorBackup(rows){
-  if(!equalKeys(rows,Object.keys(successorTables)))fail('ARCHIVE_RECORD_SETS');
-  return Object.entries(successorTables).map(([name,rule])=>{
+export function projectSuccessorBackup(rows,{customerEvidence=false}={}){
+  const tables=customerEvidence?combinedTables:successorTables;
+  if(!equalKeys(rows,Object.keys(tables)))fail('ARCHIVE_RECORD_SETS');
+  return Object.entries(tables).map(([name,rule])=>{
     if(!Array.isArray(rows[name])||rows[name].length>memberRecordLimit)fail('ARCHIVE_RECORD_SETS');
     const records=rule.recovery!=='RESTRICTED_RECORDS'?[]:rows[name].map(row=>{
-      if(Object.hasOwn(successorPolicy,name)){
+      if(Object.hasOwn(successorPolicy,name)||Object.hasOwn(customerTables,name)){
         if(!equalKeys(row,Object.keys(rule.fields)))fail('ARCHIVE_RECORD_DISCLOSURE');
         return row;
       }

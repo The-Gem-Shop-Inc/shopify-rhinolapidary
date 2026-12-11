@@ -8,6 +8,7 @@ import {readSuccessorSnapshotRows} from './archive-snapshot.mjs';
 import {captureSuccessorBundle,readVerifiedSuccessorBundle,preservationRestrictions} from './successor-archive.mjs';
 import {reconcileRecords} from './archive-restore.mjs';
 import {sha256} from './evidence-image.mjs';
+import {reconcileCustomerEvidence} from './customer-evidence-successor.mjs';
 import {completedSuccessorKeys} from './successor-disposition.mjs';
 const equal=(a,b)=>canonical(a)===canonical(b);
 const idPattern=/^b11d5_order_[a-f0-9-]{36}$/;
@@ -29,12 +30,12 @@ function verify(signed,keys){if(!signed?.record||!verifySigned(signed.record,sig
 async function save(dir,name,value){await publish(dir,name,Buffer.from(canonical(value)));}
 async function load(dir,name){return decodeCanonical(await readBounded(join(dir,name),16384),16384);}
 function context(source,register,orders,now){
- return {directory:join(source.dir,'successor-preservation'),keys:source.keys,sourceIdentity:source.sourceIdentity,validateResources:source.validateResources,restoreResources:source.restoreResources,verifyRestoredResources:source.verifyRestoredResources,openTarget:source.openTarget,reopenTarget:source.reopenTarget,register,orders,now};
+ return {directory:join(source.dir,'successor-preservation'),keys:source.keys,sourceIdentity:source.sourceIdentity,customerEvidence:source.customerEvidence===true,validateResources:source.validateResources,restoreResources:source.restoreResources,verifyRestoredResources:source.verifyRestoredResources,openTarget:source.openTarget,reopenTarget:source.reopenTarget,register,orders,now};
 }
 export async function createSuccessorRecovery(source,{now=()=>new Date().toISOString()}={}){
  guard();
  const {dir,keys,db,sourceIdentity}=source;
- const rows=()=>readSuccessorSnapshotRows(db);
+ const rows=()=>readSuccessorSnapshotRows(db,{customerEvidence:source.customerEvidence===true});
  const orders=join(dir,'successor-recovery-orders');
  await mkdir(orders,{recursive:true,mode:0o700});await mkdir(join(dir,'successor-preservation'),{recursive:true,mode:0o700});
  const register=await restrictionRegister(join(dir,'successor-restrictions'),join(dir,'successor-witness'),sourceIdentity,keys.register);
@@ -72,6 +73,7 @@ export async function createSuccessorRecovery(source,{now=()=>new Date().toISOSt
    if((cp.restrictions.successorDispositions??[]).some(h=>h.state==='PENDING'))fail('RECOVERY_DISPOSITION_PENDING');
    const {archiveAuthority,staffAuthority,...captured}=prior.restrictions;
    if(!equal(captured,document.restrictions))fail('RECOVERY_REGISTER_STALE');
+   if(!equal(captured.customerEvidence??null,cp.restrictions.customerEvidence??null))fail('RECOVERY_CUSTOMER_EVIDENCE_CHANGED');
    const reference='b11d5_order_'+randomUUID(),record={format:'RHINO-SUCCESSOR-RECOVERY-PROPOSAL-1',reference,basis,requester:actor,authority,checkpoint:cp.digest,expires:new Date(Date.parse(now())+600000).toISOString()};
    await save(orders,reference+'.proposal',sign(record,keys));return reference;
   }),
@@ -116,6 +118,7 @@ async function recoveryMaterial(signed,ctx){
  // pseudonymization after capture must be reviewed before this successor drill.
  if(!equal(document.restrictions.completed,cp.restrictions.completed)||!equal(document.restrictions.requiredPseudonymizations,cp.restrictions.requiredPseudonymizations)||cp.restrictions.pending.length)fail('RECOVERY_DISPOSITION_PENDING');
  const reconciled=reconcileRecords(document,cp),data=reconciled.data;
+ reconcileCustomerEvidence(data,document.restrictions.customerEvidence,cp.restrictions.customerEvidence);
  // Inert history, never restored authorization. All successor preview and archive
  // grants are inactive even if currently authorized at source.
  for(const g of data.b11d2_preview_grants){

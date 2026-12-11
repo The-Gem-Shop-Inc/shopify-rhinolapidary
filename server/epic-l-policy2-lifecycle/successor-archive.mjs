@@ -4,13 +4,15 @@ import {mkdir,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {canonical,digest,fail,hashDocument,sealArchive,openArchive,decodeBase64,archiveLimit,hexDigest} from './archive-format.mjs';
 import {readBounded,publish} from './archive-custody.mjs';
-import {readSuccessorSnapshotRows,projectSuccessorBackup,restrictionState,successorBackupPolicyDigest} from './archive-snapshot.mjs';
+import {readSuccessorSnapshotRows,projectSuccessorBackup,restrictionState,successorBackupPolicyDigest,customerSuccessorBackupPolicyDigest} from './archive-snapshot.mjs';
+import {customerDependencies,customerRestrictionState,customerPendingClaims} from './customer-evidence-successor.mjs';
 import {validateBatch,limits} from './evidence-processor.mjs';
 import {inspectPng} from './evidence-image.mjs';
 import {dispositionHistory,completedSuccessorKeys,replacementHistory} from './successor-disposition.mjs';
 const mode='LOCAL_SYNTHETIC_ATTACHMENT_GROUPS';
 const format='RHINO-SUCCESSOR-PRESERVATION-1';
 const schemaRevision='EPIC-L-D1-0001-0017';
+const profile=customerEvidence=>customerEvidence?{format:'RHINO-SUCCESSOR-PRESERVATION-2',schemaRevision:'EPIC-L-D1-0001-0022',policyDigest:customerSuccessorBackupPolicyDigest}:{format,schemaRevision,policyDigest:successorBackupPolicyDigest};
 const manifestFields=['archiveRef','purpose','format','schemaRevision','policyDigest','source','createdAt','requester','approvedBy','sourceDigest','recordsDigest','restrictionsDigest','resourcesDigest','membersDigest','unresolved','restoreEnabled'];
 const totalLimit=80*1024*1024,wireLimit=Math.ceil(archiveLimit*4/3)+8192;
 const equal=(a,b)=>canonical(a)===canonical(b);
@@ -23,8 +25,8 @@ async function index(bucket){
  if(page.truncated||page.objects.length>100)fail('ARCHIVE_OBJECT_LIMIT');
  return Object.fromEntries(page.objects.map(o=>[o.key,{size:o.size,etag:o.etag,version:o.version}]));
 }
-export function preservationRestrictions(rows){const history=dispositionHistory(rows),replacements=replacementHistory(rows);return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions,...(history.length?{successorDispositions:history}:{}),...(replacements.length?{successorReplacements:replacements}:{})};}
-function unresolvedState(rows,members,restrictions){return {missing:members.filter(m=>m.state==='MISSING').length,unconfirmed:members.filter(m=>m.state==='UNCONFIRMED_PRESERVED').length,pendingClaims:rows.b11d2_inspection_claims.filter(q=>!rows.b11d2_inspection_results.some(s=>s.claim_ref===q.reference)).length,pendingDispositions:restrictions.pending.length+(restrictions.successorDispositions??[]).filter(h=>h.state==='PENDING').length,inFlight:rows.intake_receipts.filter(r=>['RECEIVED','PROCESSING','RETRY_REQUIRED'].includes(r.state)).length+rows.notification_ledger.filter(r=>r.state==='DELIVERY_ATTEMPTED').length};}
+export function preservationRestrictions(rows){const history=dispositionHistory(rows),replacements=replacementHistory(rows);return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions,...(rows.b11f4_groups?{customerEvidence:customerRestrictionState(rows)}:{}),...(history.length?{successorDispositions:history}:{}),...(replacements.length?{successorReplacements:replacements}:{})};}
+function unresolvedState(rows,members,restrictions){return {missing:members.filter(m=>m.state==='MISSING').length,unconfirmed:members.filter(m=>m.state==='UNCONFIRMED_PRESERVED').length,pendingClaims:rows.b11d2_inspection_claims.filter(q=>!rows.b11d2_inspection_results.some(s=>s.claim_ref===q.reference)).length+customerPendingClaims(rows),pendingDispositions:restrictions.pending.length+(restrictions.successorDispositions??[]).filter(h=>h.state==='PENDING').length,inFlight:rows.intake_receipts.filter(r=>['RECEIVED','PROCESSING','RETRY_REQUIRED'].includes(r.state)).length+rows.notification_ledger.filter(r=>r.state==='DELIVERY_ATTEMPTED').length};}
 function dependencies(rows){
  const result=[];
  const completed=new Set(rows.b11c_job_events.filter(e=>e.action==='DISPOSITION_COMPLETED').map(e=>e.job_ref));
@@ -60,6 +62,7 @@ function dependencies(rows){
    if(p)add(base+'preview',p.preview_size,p.preview_digest,!!stored,false,true);
   }
  }
+ for(const m of customerDependencies(rows))add(m.key,m.size,m.digest,m.confirmed,false,m.preview);
  const removed=completedSuccessorKeys(dispositionHistory(rows),result);
  for(const item of result)if(removed.has(item.key))item.removed=true;
  return result.sort((a,b)=>a.key.localeCompare(b.key,'en'));
@@ -89,9 +92,9 @@ async function authority(db,id,actor,now){
 }
 export async function captureSuccessorBundle(source,{directory,id,actor,now=()=>new Date().toISOString(),check=async()=>{}}){
  guard();if(directory!==join(source.dir,'successor-preservation'))fail('ARCHIVE_INACTIVE');if(!idPattern.test(id))fail('ARCHIVE_REFERENCE');
- const {db,bucket,keys}=source;
+ const {db,bucket,keys}=source,customerEvidence=source.customerEvidence===true;
  const allowed=await authority(db,id,actor,now());
- const rows=await readSuccessorSnapshotRows(db),objects=await index(bucket),resources=await source.readResources();
+ const rows=await readSuccessorSnapshotRows(db,{customerEvidence}),objects=await index(bucket),resources=await source.readResources();
  source.validateResources(resources);
  const deps=dependencies(rows),known=new Set(deps.map(d=>d.key));
  if(deps.length>100)fail('ARCHIVE_OBJECT_LIMIT');
@@ -113,11 +116,11 @@ export async function captureSuccessorBundle(source,{directory,id,actor,now=()=>
   }finally{bytes.fill(0);}
  }
  await check('before-manifest');
- if(!equal(await readSuccessorSnapshotRows(db),rows)||!equal(await index(bucket),objects)||!equal(await source.readResources(),resources)||!equal(await authority(db,id,actor,now()),allowed))fail('ARCHIVE_SNAPSHOT_CHANGED');
- const sets=projectSuccessorBackup(rows);
+ if(!equal(await readSuccessorSnapshotRows(db,{customerEvidence}),rows)||!equal(await index(bucket),objects)||!equal(await source.readResources(),resources)||!equal(await authority(db,id,actor,now()),allowed))fail('ARCHIVE_SNAPSHOT_CHANGED');
+ const sets=projectSuccessorBackup(rows,{customerEvidence});
  const restrictions=preservationRestrictions(rows);
  const unresolved=unresolvedState(rows,members,restrictions);
- const document={manifest:{archiveRef:id,purpose:'backup',format,schemaRevision,policyDigest:successorBackupPolicyDigest,source:rows.b11c_workspace[0].source_ref,createdAt:now(),requester:actor,approvedBy:allowed.approvedBy,sourceDigest:hashDocument(rows),recordsDigest:hashDocument(sets),restrictionsDigest:hashDocument(restrictions),resourcesDigest:hashDocument(resources),membersDigest:hashDocument(members),unresolved,restoreEnabled:false},sets,resources,restrictions,members};
+ const document={manifest:{archiveRef:id,purpose:'backup',...profile(customerEvidence),source:rows.b11c_workspace[0].source_ref,createdAt:now(),requester:actor,approvedBy:allowed.approvedBy,sourceDigest:hashDocument(rows),recordsDigest:hashDocument(sets),restrictionsDigest:hashDocument(restrictions),resourcesDigest:hashDocument(resources),membersDigest:hashDocument(members),unresolved,restoreEnabled:false},sets,resources,restrictions,members};
  const ciphertext=sealArchive(document,keys.seal);
  await publish(target,'manifest.rha',ciphertext);
  return {id,digest:digest(ciphertext),members:members.length,bytes:members.reduce((n,m)=>n+(m.part?m.size:0),0),unresolved,restoreEnabled:false};
@@ -127,22 +130,22 @@ export async function verifySuccessorBundle(source,{directory,id,actor,expectedD
  guard();if(directory!==join(source.dir,'successor-preservation'))fail('ARCHIVE_INACTIVE');if(!idPattern.test(id)||!hexDigest(expectedDigest))fail('ARCHIVE_REFERENCE');
  const q=()=>source.db.prepare(`SELECT b.version binding_version,g.version grant_version,w.source_ref FROM b11c_grants g JOIN staff_bindings b USING(staff_ref) CROSS JOIN b11c_workspace w CROSS JOIN b11d2_workspace x CROSS JOIN staff_workspace_guard s WHERE g.staff_ref=? AND g.operation='CUSTODY' AND g.scope_ref='disaster_recovery_backup' AND g.active=1 AND g.expires_at>? AND b.state='ACTIVE' AND b.verification='VERIFIED' AND b.principal_type='human' AND w.purpose='LOCAL_SYNTHETIC_ARCHIVE' AND x.purpose=? AND s.purpose='LOCAL_SYNTHETIC'`).bind(actor,now(),mode).first();
  const initial=await q();if(!initial)fail('ARCHIVE_ACCESS_DENIED');
- const {document:d,bytes}=await readVerifiedSuccessorBundle({directory,id,expectedDigest,keys:source.keys,sourceIdentity:initial.source_ref,validateResources:source.validateResources});
+ const {document:d,bytes}=await readVerifiedSuccessorBundle({directory,id,expectedDigest,keys:source.keys,sourceIdentity:initial.source_ref,validateResources:source.validateResources,customerEvidence:source.customerEvidence===true});
  if(!equal(initial,await q()))fail('ARCHIVE_ACCESS_DENIED');
  return {id,members:d.members.length,bytes,unresolved:d.manifest.unresolved,restoreEnabled:false};
 }
 
 // Private recovery process only. The caller must verify a signed recovery order first.
-export async function readVerifiedSuccessorBundle({directory,id,expectedDigest,keys,sourceIdentity,validateResources,onMember}){
+export async function readVerifiedSuccessorBundle({directory,id,expectedDigest,keys,sourceIdentity,validateResources,onMember,customerEvidence=false}){
  guard();if(!idPattern.test(id)||!hexDigest(expectedDigest))fail('ARCHIVE_REFERENCE');
  const target=join(directory,id),cipher=await readBounded(join(target,'manifest.rha'),wireLimit);
  if(digest(cipher)!==expectedDigest)fail('ARCHIVE_CUSTODY_INTEGRITY');
  const {document:d}=openArchive(cipher,keys.open),m=d.manifest;
- if(!exact(d,['manifest','sets','resources','restrictions','members'])||!exact(m,manifestFields)||m.schemaRevision!==schemaRevision||m.policyDigest!==successorBackupPolicyDigest||!hexDigest(m.sourceDigest)||!Number.isFinite(Date.parse(m.createdAt))||m.format!==format||m.archiveRef!==id||m.purpose!=='backup'||m.source!==sourceIdentity||m.restoreEnabled!==false||m.requester===m.approvedBy||m.recordsDigest!==hashDocument(d.sets)||m.restrictionsDigest!==hashDocument(d.restrictions)||m.resourcesDigest!==hashDocument(d.resources)||m.membersDigest!==hashDocument(d.members))fail('ARCHIVE_MANIFEST');
+ if(!exact(d,['manifest','sets','resources','restrictions','members'])||!exact(m,manifestFields)||m.schemaRevision!==profile(customerEvidence).schemaRevision||m.policyDigest!==profile(customerEvidence).policyDigest||!hexDigest(m.sourceDigest)||!Number.isFinite(Date.parse(m.createdAt))||m.format!==profile(customerEvidence).format||m.archiveRef!==id||m.purpose!=='backup'||m.source!==sourceIdentity||m.restoreEnabled!==false||m.requester===m.approvedBy||m.recordsDigest!==hashDocument(d.sets)||m.restrictionsDigest!==hashDocument(d.restrictions)||m.resourcesDigest!==hashDocument(d.resources)||m.membersDigest!==hashDocument(d.members))fail('ARCHIVE_MANIFEST');
  validateResources(d.resources);
  if(!Array.isArray(d.sets)||!Array.isArray(d.members)||d.members.length>100)fail('ARCHIVE_MANIFEST');
  const rows=Object.fromEntries(d.sets.map(s=>[s.name,s.records]));
- if(!equal(projectSuccessorBackup(rows),d.sets))fail('ARCHIVE_RECORD_SETS');
+ if(!equal(projectSuccessorBackup(rows,{customerEvidence}),d.sets))fail('ARCHIVE_RECORD_SETS');
  if(!Number.isSafeInteger(d.restrictions?.epoch)||d.restrictions.epoch<0||!equal(preservationRestrictions({...rows,b11c_workspace:[{epoch:d.restrictions.epoch}]}),d.restrictions)||!equal(unresolvedState(rows,d.members,d.restrictions),m.unresolved))fail('ARCHIVE_RESTRICTIONS_INCOMPLETE');
  const expected=dependencies(rows);
  if(expected.length>100)fail('ARCHIVE_OBJECT_LIMIT');

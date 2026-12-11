@@ -1,0 +1,80 @@
+{
+  "itemId": "R3-006",
+  "batchId": "EPIC-L-POLICY2-B11F4D2",
+  "engineeringStatus": "LOCAL_CUSTOMER_EVIDENCE_DETACHED_SUCCESSOR_RECOVERY_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "evidence": "data/epic-l-policy2-b11f4d2-progress.json",
+  "baseline": "287cad0",
+  "scope": {
+    "successorProfile": "RHINO-SUCCESSOR-PRESERVATION-2",
+    "fullDetachedRecovery": true,
+    "customerCustody": true,
+    "independentValidation": true,
+    "customerDisposition": false,
+    "productionAdmission": false,
+    "operationalActivation": false,
+    "portability": false,
+    "legacyExport": false
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "durationMs": 59532,
+    "tables": 98,
+    "objects": 6,
+    "customerObjects": 4,
+    "actualScans": 2,
+    "reviewDecisions": 2,
+    "restoredCustomerAuthority": 0,
+    "oldArchiveDenied": true,
+    "unknownObjectDenied": true,
+    "customerDispositionDenied": true,
+    "legacyProfileMismatchDenied": true
+  },
+  "limitations": [
+    "Local synthetic source and recovery target only; requires explicit customerEvidence profile. Witnessed mutations remain required; no hosted activation or staff UI.",
+    "All customer evidence is preserved pending approved disposition policy. Changes in customer evidence history require a fresh capture before recovery; no automatic rollback or destructive reconciliation.",
+    "Scanner uses a private socket. Existing inherited TCP healthcheck reports unhealthy; direct configured probe returned PONG. Future runner healthcheck corrected, existing container not replaced.",
+    "Historical evidence-only preservation profile and legacy successor profile unchanged. No customer portability or operational identity recovery."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f4d2.md",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "regression": {
+    "passed": 6,
+    "failed": 0,
+    "wallDurationMs": 278430,
+    "gates": [
+      {
+        "command": "validate:epic-l-policy2-b11d5a",
+        "durationMs": 36749,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11d5b",
+        "durationMs": 66489,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11d5c",
+        "durationMs": 88580,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11f4",
+        "durationMs": 24339,
+        "exitCode": 0
+      },
+      {
+        "command": "validate:epic-l-policy2-b11d3",
+        "durationMs": 1846,
+        "exitCode": 0
+      },
+      {
+        "command": "proof:epic-l-policy2-b11f4-successor",
+        "durationMs": 59532,
+        "exitCode": 0
+      }
+    ]
+  }
+}
