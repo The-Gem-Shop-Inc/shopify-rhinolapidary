@@ -170,9 +170,10 @@ export async function openB11C({directory,hook,objectAdapter}={}) {
         try {await publish(orderDir,order.reference+'.used',Buffer.from(canonical({reference:order.reference,digest:hashDocument(order)})));}
         catch(error) {if(error.code==='EEXIST') fail('RECOVERY_ORDER_USED');throw error;}
       },
-      async openTarget(){
-        const id='b11c_restore_'+randomUUID();
+      async openTarget(id='b11c_restore_'+randomUUID()){
+        if(!/^b11c_restore_[a-f0-9-]{36}$/.test(id)) fail('RECOVERY_TARGET_IDENTITY');
         const directory=join(restoreRoot,id);
+        if(existsSync(directory)) fail('RECOVERY_TARGET_NOT_EMPTY');
         await mkdir(directory,{recursive:true,mode:0o700});
         await writeFile(join(directory,'.b11c-isolated-target'),archiveEnvironment,{flag:'wx',mode:0o600});
         return targetRuntime(restoreRoot,id);

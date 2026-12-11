@@ -247,7 +247,8 @@ export function createArchiveService(source,{environment,now=()=>new Date().toIS
     const prior=parse(await event(job,'RESTORED'));
     if (prior) return prior;
     const signed=await issueRecoveryOrder(actor,job);
-    const details=await executeRecoveryOrder(signed,{keys,custody,register,now,
+    const recover=source.restoreThroughCustody || executeRecoveryOrder;
+    const details=await recover(signed,{keys,custody,register,now,
       ddl:source.ddl,openTarget:source.openTarget,restoreResources:source.restoreResources,validateResources:source.validateResources,
       reserveOrder:source.reserveRecoveryOrder,
       check:async (stage)=>{

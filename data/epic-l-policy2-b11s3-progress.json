@@ -1,0 +1,118 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11S3",
+  "itemId": "R3-009",
+  "baseline": "581e0d234bf52f17b1a7696aa842407a725edb5f",
+  "engineeringStatus": "LOCAL_APPLICATION_AUTHORIZED_ROTATED_ARCHIVE_RECOVERY_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "environment": "LOCAL_SYNTHETIC_ARCHIVE",
+  "scope": {
+    "b09SyntheticAccessVerification": true,
+    "currentB11CJobAndGrantAuthority": true,
+    "independentRecordedApproval": true,
+    "signedRecoveryOrder": true,
+    "liveWitnessReconciliation": true,
+    "privateRpc": true,
+    "durableClaims": true,
+    "rotatedCatalogHistoricalRecovery": true,
+    "actualFreshD1R2Restore": true,
+    "ordinaryRpcPlaintext": false,
+    "archiveCreationMigrated": false,
+    "independentValidationMigrated": false,
+    "productionAuthority": false,
+    "hostedSecretsStoreVerified": false,
+    "atomicCrossServiceRevocation": false,
+    "independentKeyCustodyVerified": false
+  },
+  "fixtureInventory": {
+    "location": "Temporary local workerd SQLite Durable Object persistence, separate from application database and recovery target. Test lifetime only.",
+    "tables": {
+      "application_recovery_workspace": {
+        "singleton": "configuration",
+        "purpose": "configuration",
+        "schema_version": "configuration"
+      },
+      "application_recovery_claims": {
+        "operation_ref": "privacy_audit",
+        "scope_digest": "privacy_audit",
+        "authority_digest": "privacy_audit",
+        "permit_ref": "privacy_audit",
+        "state": "privacy_audit",
+        "result_digest": "privacy_audit"
+      },
+      "application_recovery_nonces": {
+        "key_ref": "staff_audit",
+        "nonce": "staff_audit",
+        "operation_ref": "privacy_audit"
+      }
+    },
+    "volatileCustody": [
+      "Generated transport and rotation fixture key bindings",
+      "Verified synthetic B09 assertions retained only by trusted local authority adapter",
+      "Bounded private recovery receiver document memory"
+    ],
+    "productionData": false,
+    "archiveInclusion": false
+  },
+  "validation": "npm run validate:epic-l-policy2-b11s3",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11s3.md",
+  "limitations": [
+    "Recovery decryption is migrated only in an explicitly injected local recovery adapter. Existing archive creation, independent validation, and detached recovery remain on B11C authority.",
+    "Both current synthetic B09 assertions and live source D1 are needed by the integrated route; detached recovery remains a separate path.",
+    "The historical B11C wrapping key is loaded into the local Worker; the legacy application still retains it. The rotated catalog is trusted fixture configuration, not independently witnessed.",
+    "No private archive signing key is bound to the recovery Worker. Local control-plane separation and independent emergency key custody are not established.",
+    "D1 and Durable Object commits are not atomic together. Live authority is rechecked before claim, after key preparation, before/after receipt, and during restore; a race cannot be described as an atomic distributed fence.",
+    "The private recovery receiver is a trusted Node test adapter, with bounded plaintext in memory. No public customer or staff delivery mechanism or hosted recovery runtime was activated.",
+    "One consumed recovery order cannot produce another target; failed claims need governed review rather than automatic retries. Production reconciliation and checkpoint/rotation authority remain future work."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11s3",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 642,
+  "finalRecoveryExercise": {
+    "archiveKeyVersion": "b11c_kek_1",
+    "records": 340,
+    "resources": 9,
+    "restoredObjects": 1,
+    "quarantined": 1,
+    "applied": {
+      "disposed": 1,
+      "revocations": 1,
+      "identityReplacements": 1,
+      "laterHolds": 1
+    },
+    "recoveryMs": 8072,
+    "claims": 3,
+    "confirmed": 1,
+    "uncertain": 2,
+    "targets": 1
+  }
+}

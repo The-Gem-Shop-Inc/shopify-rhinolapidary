@@ -91,7 +91,7 @@ export function reconcileRecords(document,checkpoint) {
 }
 
 // Uses the detached order, encrypted custody and the independently witnessed register. No source D1 dependency.
-export async function executeRecoveryOrder(signed,{keys,custody,register,now,openTarget,ddl,restoreResources,validateResources,reserveOrder,check}) {
+export async function executeRecoveryOrder(signed,{keys,custody,register,now,openTarget,ddl,restoreResources,validateResources,reserveOrder,check,openDocument}) {
   const {order,signature}=signed;
   if (!order || order.format!=='RHINO-SYNTHETIC-RECOVERY-ORDER-1' || !reference(order.archiveRef) ||
     order.requestedBy===order.approvedBy || !reference(order.requestedBy) || !reference(order.approvedBy) ||
@@ -110,7 +110,7 @@ export async function executeRecoveryOrder(signed,{keys,custody,register,now,ope
   const start=performance.now();
   const ciphertext=await custody.load(order.archiveRef);
   if (digest(ciphertext)!==order.ciphertextDigest) fail('ARCHIVE_CUSTODY_INTEGRITY');
-  const {document}=openArchive(ciphertext,keys.open);
+  const document=openDocument ? await openDocument(ciphertext,order) : openArchive(ciphertext,keys.open).document;
   validateSnapshot(document,{validateResources});
   if (document.manifest.archiveRef!==order.archiveRef) fail('RECOVERY_ORDER_INVALID');
   const decryptionAndVerificationMs=Math.round(performance.now()-start);
