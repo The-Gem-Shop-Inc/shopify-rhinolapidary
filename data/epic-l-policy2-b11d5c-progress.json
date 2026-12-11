@@ -1,0 +1,124 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D5C",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_SUCCESSOR_DISPOSITION_RECONCILIATION_AND_REPLACEMENT_HISTORY_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "dc12cfac35bd0ea74ad787b58b1129da5eb8f313",
+  "migration": "migrations/epic-l-policy2-evidence-next/0018_synthetic_successor_disposition.sql",
+  "policy": "B11D5C-DISPOSABLE-GROUP-1",
+  "scope": {
+    "syntheticDisposition": true,
+    "independentApproval": true,
+    "exactOriginalAndDerivativeRemoval": true,
+    "preservationFences": true,
+    "witnessedDisposition": true,
+    "postBackupSuccessorDispositionReplay": true,
+    "interruptedRemovalReconciliation": true,
+    "immutableReplacementHistory": true,
+    "productionDisposition": false,
+    "globalWitnessWiring": false,
+    "customerDisclosure": false,
+    "customerUpload": false,
+    "staffUiChanged": false
+  },
+  "fixtureInventory": {
+    "newTables": 0,
+    "newFields": 0,
+    "existingClassifiedStructures": {
+      "b11c_job_events.details_json": [
+        "kind",
+        "policy",
+        "group",
+        "caseRef",
+        "members[].key",
+        "members[].size",
+        "members[].digest"
+      ],
+      "private_events.details_json": [
+        "previous",
+        "replacement",
+        "reason",
+        "bindingVersion",
+        "grantVersion",
+        "caseVersion"
+      ]
+    },
+    "witnessExtensions": [
+      "successorDispositions: exact job, events, member descriptors, state",
+      "successorReplacements: immutable private activity records"
+    ],
+    "productionData": false
+  },
+  "proof": {
+    "tables": 84,
+    "archiveObjectsBeforeDisposition": 8,
+    "restoredObjects": 6,
+    "excludedObjects": 2,
+    "completedGroups": 2,
+    "reconciledGroups": 1,
+    "remainingPendingGroups": 0,
+    "replacementLinks": 1,
+    "holdFenceDenials": 2,
+    "detached": true,
+    "independentValidation": true,
+    "activation": false,
+    "elapsedMs": 76835
+  },
+  "limitations": [
+    "Opt-in migration applied only to newly generated disposable test workspace, no historical demo or production migration activation. Synthetic clock advances beyond reservation expiry; no approved business retention period or legal adequacy implied.",
+    "Reconciliation requires an unexpired original order, current original and independent reconciliation approvals, and separate scoped RECONCILE authority. Expired/revoked orders, unresolved witness intents or unknown bytes remain blocked for restricted review.",
+    "D1 and R2 are not atomic; verified closed and expired groups, immutable keys, local fixture execution and fences reduce race exposure but do not establish distributed production deletion authority. Pending custody fences block case changes and hold/privacy insertions; production must provide an independent urgent preservation path and qualified reconciliation.",
+    "Witness protocol covers this successor disposition and replacement service; global application mutation wiring and independent hosted witness custody remain deferred. Later legacy disposition/pseudonymization still blocks successor recovery rather than silently restoring affected data.",
+    "Encrypted historical archive ciphertext is retained; object absence is not deletion of all backup copies, pseudonymization, or proof of legal erasure. Recovery filters exact completed successor object identities and keeps the later ledger; no backup expiration or cryptographic erasure is enabled.",
+    "Replacement is a linear group relationship between reviewed same-case same-purpose groups, not automatic deletion or a customer submission workflow. Only the captured relationship was verified in the restoration exercise.",
+    "Local synthetic key authorities and deterministic inspection fixture; production keys, actual employee permissions, disclosure scope, hosted proof and release remain blocked."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d5c.md",
+  "validation": "npm run validate:epic-l-policy2-b11d5c",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d5c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d5b",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d5a",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/validate-epic-l-policy2-b11c.mjs",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 651,
+  "finalValidationDurationMs": 84808
+}

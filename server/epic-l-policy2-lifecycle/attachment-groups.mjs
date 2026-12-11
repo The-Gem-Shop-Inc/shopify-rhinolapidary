@@ -48,15 +48,18 @@ export function createAttachmentGroups(db,bucket,{environment,processor,now=()=>
       'b11d2_'+randomUUID(),eventRef,actor,command,purpose,a.binding_version,a.grant_version,manifest,totals.files,totals.bytes,time,new Date(Date.parse(time)+600000).toISOString(),caseRef).run();
     const saved=await prior();if(!saved)fail('EVIDENCE_RESERVATION_DENIED');return replay(saved);
   }
+  async function checkDisposition(group){
+    if(await one("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='b11c_jobs'")&&await one("SELECT 1 FROM b11c_jobs j JOIN b11c_job_events e ON e.job_ref=j.reference AND e.action='REMOVAL_AUTHORIZED' WHERE j.purpose='disposition' AND j.scope_ref=?",group))fail('SUCCESSOR_DISPOSITION_EXISTS');
+  }
   async function find(actor,group,slot,operation){
     key(group,slot,'original');
     const r=await one('SELECT * FROM b11d2_groups WHERE reference=?',group);
     if(!r||slot>=r.file_count)fail('EVIDENCE_ACCESS_DENIED');
-    const a=await auth(actor,r.case_ref,operation);
+    const a=await auth(actor,r.case_ref,operation);await checkDisposition(group);
     return {r,a,file:JSON.parse(r.manifest_json)[slot],group,slot,actor,operation};
   }
   async function current(c){
-    const {r,actor,operation}=c;
+    const {r,actor,operation}=c;await checkDisposition(c.group);
     const a=await auth(actor,r.case_ref,operation),u=await auth(r.uploader,r.case_ref,'upload');
     const row=await one("SELECT state,json_extract(record_json,'$.version') version,json_extract(record_json,'$.data.assignedOwnerReference') owner FROM private_support_cases WHERE case_reference=?",r.case_ref);
     if(a.binding_version!==c.a.binding_version||a.grant_version!==c.a.grant_version||u.binding_version!==r.binding_version||u.grant_version!==r.grant_version||r.expires_at<=now()||!row||row.state==='CLOSED'||row.version!==r.case_version||row.owner!==r.case_owner)fail('EVIDENCE_AUTHORITY_CHANGED');
@@ -127,7 +130,7 @@ export function createAttachmentGroups(db,bucket,{environment,processor,now=()=>
     await verified(bucket,key(group,slot,'original'),c.file.size,c.file.digest,limits.bytesPerFile);
     const bytes=await verified(bucket,key(group,slot,'preview'),p.preview_size,p.preview_digest,limits.previewBytes);
     await inspectPng(bytes);
-    await checkReview();
+    await checkReview();await checkDisposition(group);
     const currentGrant=await grant();
     if(!currentGrant||canonical(currentGrant)!==canonical(initial)||await getEvent(c,'INSPECTION_REJECTED'))fail('EVIDENCE_ACCESS_DENIED');
     return new Response(bytes,{headers:{'Content-Type':'image/png','Content-Disposition':'attachment; filename="synthetic-preview.png"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"sandbox; default-src 'none'"}});

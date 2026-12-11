@@ -8,6 +8,7 @@ import {readSuccessorSnapshotRows} from './archive-snapshot.mjs';
 import {captureSuccessorBundle,readVerifiedSuccessorBundle,preservationRestrictions} from './successor-archive.mjs';
 import {reconcileRecords} from './archive-restore.mjs';
 import {sha256} from './evidence-image.mjs';
+import {completedSuccessorKeys} from './successor-disposition.mjs';
 const equal=(a,b)=>canonical(a)===canonical(b);
 const idPattern=/^b11d5_order_[a-f0-9-]{36}$/;
 const archivePattern=/^b11c_job_[a-f0-9-]{36}$/;
@@ -68,6 +69,7 @@ export async function createSuccessorRecovery(source,{now=()=>new Date().toISOSt
    if(prior.digest!==basis.checkpoint)fail('RECOVERY_REGISTER_STALE');
    const {document}=await readVerifiedSuccessorBundle({...detached,id,expectedDigest:basis.digest});
    if(Object.values(document.manifest.unresolved).some(n=>n!==0))fail('RECOVERY_INCOMPLETE_ARCHIVE');
+   if((cp.restrictions.successorDispositions??[]).some(h=>h.state==='PENDING'))fail('RECOVERY_DISPOSITION_PENDING');
    const {archiveAuthority,staffAuthority,...captured}=prior.restrictions;
    if(!equal(captured,document.restrictions))fail('RECOVERY_REGISTER_STALE');
    const reference='b11d5_order_'+randomUUID(),record={format:'RHINO-SUCCESSOR-RECOVERY-PROPOSAL-1',reference,basis,requester:actor,authority,checkpoint:cp.digest,expires:new Date(Date.parse(now())+600000).toISOString()};
@@ -123,8 +125,38 @@ async function recoveryMaterial(signed,ctx){
  for(const g of data.b11c_grants){g.active=0;g.version++;}
  // Bindings are historical projections. Do not reactivate revoked identities.
  for(const b of data.staff_bindings)if(cp.restrictions.staffAuthority.find(x=>x.staff_ref===b.staff_ref)?.state!=='ACTIVE')b.state='REVOKED';
- const members=document.members.filter(m=>m.state==='VERIFIED');
- return {document,data,members,checkpoint:cp,order,applied:reconciled.applied};
+ const history=cp.restrictions.successorDispositions??[];
+ if(history.some(h=>h.state==='PENDING'))fail('RECOVERY_DISPOSITION_PENDING');
+ const older=document.restrictions.successorDispositions??[];
+ // Restriction history is monotonic. Every earlier job and event must survive unchanged.
+ for(const h of older){
+  const newer=history.find(x=>x.job.reference===h.job.reference);
+  if(!newer||!equal(h.job,newer.job)||!equal(h.detail,newer.detail)||h.events.some(e=>!newer.events.some(x=>equal(x,e))))fail('RECOVERY_RESTRICTIONS_CHANGED');
+ }
+ const laterReplacements=cp.restrictions.successorReplacements??[];
+ for(const e of document.restrictions.successorReplacements??[])if(!laterReplacements.some(n=>equal(e,n)))fail('RECOVERY_RESTRICTIONS_CHANGED');
+ for(const e of laterReplacements){
+  const d=JSON.parse(e.details_json);
+  if(![d.previous,d.replacement].every(ref=>data.b11d2_groups.some(g=>g.reference===ref)))continue;
+  const existing=data.private_events.find(x=>x.event_id===e.event_id);
+  if(existing&&!equal(existing,e))fail('RECOVERY_RESTRICTIONS_CHANGED');
+  if(!existing){if(!data.staff_bindings.some(b=>b.staff_ref===e.staff_actor_reference))fail('RECOVERY_DISPOSITION_AUTHORITY_MISSING');data.private_events.push(e);}
+ }
+ const removed=completedSuccessorKeys(history,document.members);
+ // Preserve the later disposition ledger for groups actually present in this archive.
+ for(const h of history.filter(h=>h.state==='COMPLETED'&&data.b11d2_groups.some(g=>g.reference===h.detail.group))){
+  if(!data.staff_bindings.some(b=>b.staff_ref===h.job.requester)||h.events.some(e=>!data.staff_bindings.some(b=>b.staff_ref===e.actor)))fail('RECOVERY_DISPOSITION_AUTHORITY_MISSING');
+  const job=data.b11c_jobs.find(j=>j.reference===h.job.reference);
+  if(job&&!equal(job,h.job))fail('RECOVERY_RESTRICTIONS_CHANGED');
+  if(!job)data.b11c_jobs.push(h.job);
+  for(const e of h.events){
+   const old=data.b11c_job_events.find(x=>x.job_ref===e.job_ref&&x.action===e.action);
+   if(old&&!equal(old,e))fail('RECOVERY_RESTRICTIONS_CHANGED');
+   if(!old)data.b11c_job_events.push(e);
+  }
+ }
+ const members=document.members.filter(m=>m.state==='VERIFIED'&&!removed.has(m.key));
+ return {document,data,members,removed,checkpoint:cp,order,applied:{...reconciled.applied,successorObjectsExcluded:document.members.filter(m=>m.state==='VERIFIED'&&removed.has(m.key)).length}};
 }
 async function unchanged(ctx,material){
  if((await ctx.register.latest()).digest!==material.checkpoint.digest||material.order.proposal.expires<=ctx.now())fail('RECOVERY_RESTRICTIONS_CHANGED');
@@ -167,6 +199,7 @@ export async function executeSuccessorRecovery(signed,ctx,{ddl,check=async()=>{}
   await readVerifiedSuccessorBundle({...ctx,id:p.basis.archiveRef,expectedDigest:p.basis.digest,onMember:async(m,bytes)=>{
    if(m.state!=='VERIFIED')fail('RECOVERY_INCOMPLETE_ARCHIVE');
    await unchanged(ctx,material);
+   if(material.removed.has(m.key))return;
    const stored=await bucket.put(m.key,bytes,{onlyIf:{etagDoesNotMatch:'*'},sha256:m.digest,httpMetadata:{contentType:'application/octet-stream'}});
    if(!stored)fail('RECOVERY_OBJECT_INTEGRITY');
   }});

@@ -119,7 +119,7 @@ async function seed(source,objects) {
   await db.batch(statements);
 }
 
-export async function openB11C({directory,hook,objectAdapter}={}) {
+export async function openB11C({directory,hook,objectAdapter,extraDisposableFixture=false}={}) {
   if (process.env.NODE_ENV==='production') fail('ARCHIVE_INACTIVE');
   const dir=localPaths.assertOutsideRepository(root,directory || join(await mkdtemp(join(tmpdir(),'rlcc-b11c-')),'workspace'));
   const marker=join(dir,'.b11c-local');
@@ -127,7 +127,7 @@ export async function openB11C({directory,hook,objectAdapter}={}) {
   await mkdir(dir,{recursive:true,mode:0o700});
   if (!existsSync(marker)) await writeFile(marker,archiveEnvironment,{flag:'wx',mode:0o600});
   if (await readFile(marker,'utf8')!==archiveEnvironment) fail('ARCHIVE_LOCAL_DIRECTORY_REQUIRED');
-  const app=await openB11Demo({directory:join(dir,'source'),evidence:true});
+  const app=await openB11Demo({directory:join(dir,'source'),evidence:true,extraDisposableFixture});
   try {
     await install(app.db);
     const bucketObjects=createEvidenceObjects(app.bucket);

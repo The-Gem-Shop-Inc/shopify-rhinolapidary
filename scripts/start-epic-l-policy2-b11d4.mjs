@@ -18,9 +18,9 @@ function samplePdf(){
  const start=Buffer.byteLength(text);
  return Buffer.from(text+'xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
 }
-export async function startAttachmentReview({directory,port=0,processProof,beforeResult}={}){
+export async function startAttachmentReview({directory,port=0,processProof,beforeResult,extraDisposableFixture=false}={}){
  if(process.env.NODE_ENV==='production')throw Error('Local synthetic only');
- const app=await openB11C({directory});
+ const app=await openB11C({directory,extraDisposableFixture});
  try{
   const q=(s,...a)=>app.db.prepare(s).bind(...a);
   if(!await q("SELECT 1 FROM sqlite_schema WHERE name='b11d2_workspace'").first()){

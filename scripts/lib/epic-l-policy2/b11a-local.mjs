@@ -15,7 +15,7 @@ export const reviewDate = '2040-01-01T00:00:00.000Z';
 export const actors = { reviewer: identity.C1.stephanie, approver: identity.C1.sarah,
   scoped: identity.C1.kevin, visitor: identity.C1.warehouse_shared };
 
-export async function openB11Demo({ directory, beforeCommit, evidence = false } = {}) {
+export async function openB11Demo({ directory, beforeCommit, evidence = false, extraDisposableFixture = false } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('Synthetic lifecycle workspace only.');
   if (directory) {
     directory = localPaths.assertOutsideRepository(root, directory);
@@ -35,7 +35,7 @@ export async function openB11Demo({ directory, beforeCommit, evidence = false } 
     const alreadySeeded = hasWorkspace && await stmt('SELECT 1 FROM b11_workspace WHERE singleton=1').first();
     if (!alreadySeeded) {
       const cases = [];
-      for (const [key, safety] of [['closed','NO'],['open','NO'],['safety','YES']]) {
+      for (const [key, safety] of [['closed','NO'],['open','NO'],['safety','YES'],...(extraDisposableFixture?[['disposition','NO']]:[])]) {
         const { receipt } = await submitB09B(app.url,{ submissionKey: 'b11a-lifecycle-demo-case-' + key, summary: 'Lifecycle fixture ' + key, safety });
         const record = await stmt('SELECT * FROM private_support_cases WHERE receipt_id=?', receipt.receiptId).first();
         if (!record) throw new Error('Expected synthetic case did not commit.');

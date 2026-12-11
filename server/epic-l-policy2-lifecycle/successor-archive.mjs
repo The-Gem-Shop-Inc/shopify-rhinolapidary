@@ -7,6 +7,7 @@ import {readBounded,publish} from './archive-custody.mjs';
 import {readSuccessorSnapshotRows,projectSuccessorBackup,restrictionState,successorBackupPolicyDigest} from './archive-snapshot.mjs';
 import {validateBatch,limits} from './evidence-processor.mjs';
 import {inspectPng} from './evidence-image.mjs';
+import {dispositionHistory,completedSuccessorKeys,replacementHistory} from './successor-disposition.mjs';
 const mode='LOCAL_SYNTHETIC_ATTACHMENT_GROUPS';
 const format='RHINO-SUCCESSOR-PRESERVATION-1';
 const schemaRevision='EPIC-L-D1-0001-0017';
@@ -22,8 +23,8 @@ async function index(bucket){
  if(page.truncated||page.objects.length>100)fail('ARCHIVE_OBJECT_LIMIT');
  return Object.fromEntries(page.objects.map(o=>[o.key,{size:o.size,etag:o.etag,version:o.version}]));
 }
-export function preservationRestrictions(rows){return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions};}
-function unresolvedState(rows,members,restrictions){return {missing:members.filter(m=>m.state==='MISSING').length,unconfirmed:members.filter(m=>m.state==='UNCONFIRMED_PRESERVED').length,pendingClaims:rows.b11d2_inspection_claims.filter(q=>!rows.b11d2_inspection_results.some(s=>s.claim_ref===q.reference)).length,pendingDispositions:restrictions.pending.length,inFlight:rows.intake_receipts.filter(r=>['RECEIVED','PROCESSING','RETRY_REQUIRED'].includes(r.state)).length+rows.notification_ledger.filter(r=>r.state==='DELIVERY_ATTEMPTED').length};}
+export function preservationRestrictions(rows){const history=dispositionHistory(rows),replacements=replacementHistory(rows);return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions,...(history.length?{successorDispositions:history}:{}),...(replacements.length?{successorReplacements:replacements}:{})};}
+function unresolvedState(rows,members,restrictions){return {missing:members.filter(m=>m.state==='MISSING').length,unconfirmed:members.filter(m=>m.state==='UNCONFIRMED_PRESERVED').length,pendingClaims:rows.b11d2_inspection_claims.filter(q=>!rows.b11d2_inspection_results.some(s=>s.claim_ref===q.reference)).length,pendingDispositions:restrictions.pending.length+(restrictions.successorDispositions??[]).filter(h=>h.state==='PENDING').length,inFlight:rows.intake_receipts.filter(r=>['RECEIVED','PROCESSING','RETRY_REQUIRED'].includes(r.state)).length+rows.notification_ledger.filter(r=>r.state==='DELIVERY_ATTEMPTED').length};}
 function dependencies(rows){
  const result=[];
  const completed=new Set(rows.b11c_job_events.filter(e=>e.action==='DISPOSITION_COMPLETED').map(e=>e.job_ref));
@@ -59,6 +60,8 @@ function dependencies(rows){
    if(p)add(base+'preview',p.preview_size,p.preview_digest,!!stored,false,true);
   }
  }
+ const removed=completedSuccessorKeys(dispositionHistory(rows),result);
+ for(const item of result)if(removed.has(item.key))item.removed=true;
  return result.sort((a,b)=>a.key.localeCompare(b.key,'en'));
 }
 async function verified(bucket,item){
