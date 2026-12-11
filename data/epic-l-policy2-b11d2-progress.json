@@ -1,0 +1,163 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D2",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_ATTACHMENT_GROUP_RESERVATION_AND_PRIVATE_DERIVATIVE_CUSTODY_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "b5e651ca7ca486ebb735663b49c4c51e2f1cec78",
+  "environment": "LOCAL_SYNTHETIC_ATTACHMENT_GROUPS",
+  "migration": "migrations/epic-l-policy2-evidence-next/0016_synthetic_attachment_groups.sql",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d2.md",
+  "scope": {
+    "durableGroupReservation": true,
+    "perGroupFiveFiles": true,
+    "perFileTenMiB": true,
+    "perGroupFiftyMiB": true,
+    "conditionalOriginalWrite": true,
+    "conditionalDerivativeWrite": true,
+    "independentInspection": true,
+    "separatePreviewGrant": true,
+    "interruptedWriteRecovery": true,
+    "legacyArchiveFailClosed": true,
+    "legacyExportFailClosed": true,
+    "applicationAdmissionChanged": false,
+    "customerUploadEnabled": false,
+    "fullSuccessorArchiveRestore": false,
+    "successorDispositionEnabled": false,
+    "actualScannerEngineDetection": true,
+    "signatureFreshnessVerified": false,
+    "actualClamdIntegrated": false,
+    "pdfParser": false,
+    "productionInspectionApproved": false
+  },
+  "fixtureInventory": {
+    "tables": {
+      "b11d2_events": {
+        "id": "privacy_audit",
+        "group_ref": "attachment",
+        "slot": "attachment",
+        "kind": "privacy_audit",
+        "actor_ref": "staff_identity",
+        "binding_version": "staff_audit",
+        "grant_version": "staff_audit",
+        "original_digest": "attachment",
+        "preview_digest": "attachment",
+        "preview_size": "attachment",
+        "occurred_at": "privacy_audit"
+      },
+      "b11d2_groups": {
+        "reference": "attachment",
+        "case_ref": "case",
+        "event_ref": "event",
+        "uploader": "staff_identity",
+        "command_ref": "privacy_audit",
+        "purpose": "attachment",
+        "case_version": "case",
+        "case_owner": "staff_identity",
+        "binding_version": "staff_audit",
+        "grant_version": "staff_audit",
+        "manifest_json": "attachment",
+        "file_count": "attachment",
+        "total_bytes": "attachment",
+        "created_at": "privacy_audit",
+        "expires_at": "privacy_audit"
+      },
+      "b11d2_preview_grants": {
+        "staff_ref": "staff_identity",
+        "case_ref": "case",
+        "active": "staff_audit",
+        "version": "staff_audit"
+      },
+      "b11d2_workspace": {
+        "singleton": "configuration",
+        "purpose": "configuration"
+      }
+    },
+    "structuredFields": {
+      "b11d2_groups.manifest_json": [
+        "reference",
+        "digest",
+        "size",
+        "mediaType"
+      ]
+    },
+    "objects": {
+      "prefix": "b11d2/<group>/<slot>/",
+      "variants": [
+        "original",
+        "preview"
+      ],
+      "classification": "restricted attachment",
+      "retention": "PRESERVE_ALL_PENDING_SUCCESSOR_POLICY"
+    },
+    "productionData": false,
+    "archiveInclusion": false
+  },
+  "scannerExercise": {
+    "image": "clamav/clamav@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56",
+    "engine": "1.5.5",
+    "databaseRevision": 28196,
+    "databaseDate": "2026-11-29",
+    "cleanExit": 0,
+    "standardTestSignatureExit": 1,
+    "verificationExit": 0,
+    "stale": true,
+    "network": "none",
+    "container": "disposable, no mounts or exposed ports",
+    "memoryLimit": "2 GiB",
+    "cpuLimit": 1,
+    "productionClearance": false
+  },
+  "limitations": [
+    "The opt-in successor migration is intentionally outside the historical application migration chain. Existing B11B demo and production application remain unchanged.",
+    "Batch bounds apply per reservation, not a global storage quota. Only one generated near-limit original was actually uploaded; 50 MiB reservation tested by descriptors.",
+    "The processor remains a local synthetic verdict adapter; separate real ClamAV detection exercise is not integrated admission.",
+    "Legacy archive and export planners reject the successor schema rather than omit data. Complete successor archive, restore, disclosure, revision and disposition contracts remain required before operational use.",
+    "Original and derivative objects are preserved even after uncertain writes; no deletion, expiry cleanup or orphan disposal.",
+    "Current permission rechecks and D1 event triggers do not make R2 and D1 a single transaction. Revocation during storage can leave a preserved unconfirmed object.",
+    "The scanner image is cached locally; its signature database is stale. Fresh signatures, actual daemon streaming proof, hardened isolation and PDF validation remain B11D3."
+  ],
+  "validation": "npm run validate:epic-l-policy2-b11d2",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11b",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 646,
+  "finalCustodyExercise": {
+    "groups": 3,
+    "maximumReservedBytes": 52428800,
+    "originalBytes": 9917060,
+    "previewBytes": 1111591,
+    "confirmedPreviews": 2,
+    "uncertainOriginals": 1,
+    "legacyArchiveBlocked": true,
+    "legacyExportBlocked": true
+  }
+}
