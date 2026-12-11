@@ -1,0 +1,87 @@
+{
+  "revision": "B11S-CUSTODY-1",
+  "purpose": "Isolated local conformance; not an application authority or deployed API",
+  "environment": "LOCAL_SYNTHETIC_ARCHIVE",
+  "productionActivation": false,
+  "applicationId": "rhino-policy2",
+  "audience": "rhino-policy2-archive-custody",
+  "transportIssuer": "rhino-policy2-synthetic-service",
+  "transportClockToleranceMs": 30000,
+  "maxPermitMs": 300000,
+  "actions": [
+    "SEAL_ARCHIVE",
+    "OPEN_ARCHIVE"
+  ],
+  "wrappingStates": [
+    "ACTIVE",
+    "READ_ONLY",
+    "DISABLED"
+  ],
+  "attestorStates": [
+    "ACTIVE",
+    "VERIFY_ONLY",
+    "DISABLED"
+  ],
+  "sourceReference": {
+    "repository": "The-Gem-Shop-Inc/cloudflare-filecabonet-oauth",
+    "branch": "feat/authentication-robustness-b01",
+    "localRevision": "fd1fd26f188a7e99c98bbd1c223c91dd3160b928",
+    "handoffDate": "2026-12-11",
+    "sourceAdoption": "patterns only; no code copied; no FileCaboNet mutation",
+    "qualification": "handoff reports inspected source, not independently rerun tests or observed production"
+  },
+  "syntheticFixtureInventory": {
+    "storage": "Temporary isolated SQLite created by tests; excluded from application recovery archives",
+    "retention": "test lifetime; no production or customer information",
+    "tables": {
+      "custody_workspace": [
+        "singleton",
+        "purpose",
+        "schema_version"
+      ],
+      "custody_grants": [
+        "principal_ref",
+        "archive_ref",
+        "action",
+        "authority",
+        "revision",
+        "expires_ms",
+        "active"
+      ],
+      "custody_permits": [
+        "permit_ref",
+        "operation_ref",
+        "scope_json",
+        "scope_digest",
+        "requester_ref",
+        "approver_ref",
+        "requester_revision",
+        "approver_revision",
+        "expires_ms",
+        "state",
+        "result_digest"
+      ],
+      "custody_nonces": [
+        "key_ref",
+        "nonce",
+        "permit_ref"
+      ]
+    },
+    "memory": "Generated fixture key material and synthetic proofs only; no persistent key values",
+    "classification": {
+      "custody_workspace": "configuration",
+      "custody_grants": "staff_audit",
+      "custody_permits": "privacy_audit",
+      "custody_nonces": "staff_audit"
+    }
+  },
+  "remaining": [
+    "Production identity verifier and canonical human mapping",
+    "Authoritative D1/DO dispatch and revocation fence",
+    "Separate Worker custody and attestation services",
+    "Independent witnessed key catalog and recovery custody",
+    "Bind opened archive to isolated recovery target without returning plaintext to staff",
+    "Production key lifecycle and disaster exercises",
+    "Exact retention legal approval and processor review"
+  ]
+}

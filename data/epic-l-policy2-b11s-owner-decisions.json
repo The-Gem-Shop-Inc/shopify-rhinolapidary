@@ -1,0 +1,115 @@
+{
+  "revision": "B11S-OWNER-DIRECTION-1",
+  "provenance": {
+    "authority": "Product Owner",
+    "date": "2026-12-11",
+    "evidence": "Management conversation: approval of proposed decisions A–G and security engineering; not legal or production authorization"
+  },
+  "approvalScope": "BUSINESS_DIRECTION_AND_LOCAL_ENGINEERING",
+  "productionActivation": false,
+  "legalRetentionApproved": false,
+  "processorApproved": false,
+  "decisions": {
+    "A": {
+      "workflows": [
+        "registration purchase and serial evidence",
+        "technical support",
+        "serious safety reports",
+        "warranty inquiries",
+        "shipping claims"
+      ],
+      "optionalByDefault": true,
+      "safetyWarningAndInitialReportNeverWaitForAttachment": true,
+      "formatTargets": [
+        "JPEG",
+        "PNG",
+        "PDF subject to separate validation"
+      ],
+      "evaluate": [
+        "HEIC"
+      ],
+      "defer": [
+        "video",
+        "audio"
+      ],
+      "limitsTarget": {
+        "files": 5,
+        "bytesPerFile": 10485760,
+        "aggregateBytes": 52428800
+      },
+      "currentPilotUnchanged": true
+    },
+    "B": {
+      "accessRequiresVerifiedCaseScopeAndSeparateContentGrant": true,
+      "roles": {
+        "Kevin": "technical and safety evidence",
+        "Avery": "warranty and policy evidence",
+        "Veronica": "policy evidence; coordination metadata",
+        "Stephanie": "assigned support and shipping evidence",
+        "Sarah": "assigned support and parts evidence",
+        "Warehouse": "authorized parts and active fallback evidence"
+      },
+      "delegationMetadataOnlyByDefault": true,
+      "discordMembershipConfersAuthority": false,
+      "separateGrants": [
+        "admission",
+        "content retrieval",
+        "disposition"
+      ]
+    },
+    "C": {
+      "original": "byte-identical under applicable custody policy",
+      "derivative": "separate validated derivative with unnecessary metadata removed",
+      "metadataExposure": "restrict original metadata; exclude unnecessary location and device metadata from previews",
+      "inspectionRequired": true,
+      "unavailable": "quarantine",
+      "candidate": "privately managed ClamAV",
+      "productionInspectionApproved": false
+    },
+    "D": {
+      "principles": "class-specific necessary retention; preservation holds override disposition; no blanket seven-year personal information retention",
+      "targets": {
+        "registration": "active lifecycle then approved period",
+        "supportWarranty": "seven years after final closure subject to legal approval",
+        "safety": "preserve while unresolved; subsequent period requires legal review",
+        "contact": "necessary business relationship only",
+        "narrative": "separate review",
+        "attachment": "evidentiary purpose and case linkage",
+        "notification": "essential evidence, minimize provider metadata",
+        "diagnostic": "proposed 30 days; investigation exception",
+        "staffAuthorization": "proposed seven years after supersession or revocation",
+        "resource": "while applicable to supported machines and historical decisions"
+      },
+      "productionDeletion": false
+    },
+    "E": {
+      "privacyReviewers": [
+        "Avery",
+        "Veronica"
+      ],
+      "independentApproval": "other verified authorized human; two distinct individuals for destructive disposition",
+      "legalHoldAuthority": null,
+      "legalReleaseAuthority": null,
+      "safetyDisposition": "Kevin under existing safety contract",
+      "execution": "restricted service",
+      "operationalGrantsIssued": false
+    },
+    "F": {
+      "ordinaryBackup": "daily",
+      "recoveryPointHours": 24,
+      "recoveryTimeHours": 4,
+      "criticalCheckpoint": "independent at decision time",
+      "exercise": "quarterly and after significant architecture changes",
+      "copies": "encrypted private cloud storage and independent recovery copy",
+      "restoreApproval": "two distinct authorized humans",
+      "activation": "separate approval after reconciliation",
+      "targetsNotGuarantees": true
+    },
+    "G": {
+      "delivery": "private expiring revocable download",
+      "recipient": "independently verified identity, scope and destination",
+      "audit": "access without credential logging",
+      "disclosure": "review third-party information and applicable restrictions before release"
+    }
+  }
+}
