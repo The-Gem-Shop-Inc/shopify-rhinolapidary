@@ -1,0 +1,25 @@
+{
+  "revision": "B11D1-SYNTHETIC-PROCESSOR-1",
+  "environment": "LOCAL_SYNTHETIC_EVIDENCE_PROCESSOR",
+  "limits": {
+    "files": 5,
+    "bytesPerFile": 10485760,
+    "aggregateBytes": 52428800,
+    "edgePixels": 8192,
+    "pixels": 24000000,
+    "previewEdge": 1024,
+    "previewPixels": 1048576,
+    "previewBytes": 2097152,
+    "scanTimeoutMs": 15000
+  },
+  "formats": {
+    "image/jpeg": "LOCAL_PREVIEW_CANDIDATE",
+    "image/png": "LOCAL_PREVIEW_CANDIDATE",
+    "application/pdf": "QUARANTINE_ONLY",
+    "image/heic": "DEFERRED"
+  },
+  "productionInspectionApproved": false,
+  "admissionEnabled": false,
+  "customerUploadEnabled": false,
+  "existingPilotUnchanged": true
+}

@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 21,
+      "maxItems": 22,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007", "R3-008", "R3-009"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A", "EPIC-L-POLICY2-B11B", "EPIC-L-POLICY2-B11C", "EPIC-L-POLICY2-B11S", "EPIC-L-POLICY2-B11S2", "EPIC-L-POLICY2-B11S3", "EPIC-L-POLICY2-B11S4"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A", "EPIC-L-POLICY2-B11B", "EPIC-L-POLICY2-B11C", "EPIC-L-POLICY2-B11S", "EPIC-L-POLICY2-B11S2", "EPIC-L-POLICY2-B11S3", "EPIC-L-POLICY2-B11S4", "EPIC-L-POLICY2-B11D1"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -158,6 +158,11 @@
             "itemId": { "const": "R3-009" }, "batchId": { "const": "EPIC-L-POLICY2-B11S4" },
             "engineeringStatus": { "const": "LOCAL_INDEPENDENT_KEY_RECOVERY_AND_WITNESSED_CATALOG_VALIDATED" },
             "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11s4-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-009" }, "batchId": { "const": "EPIC-L-POLICY2-B11D1" },
+            "engineeringStatus": { "const": "LOCAL_ATTACHMENT_PROCESSOR_AND_SCANNER_PROTOCOL_VALIDATED" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11d1-progress.json" }
           } }
         ]
       }

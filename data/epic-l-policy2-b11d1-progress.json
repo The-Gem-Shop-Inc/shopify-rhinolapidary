@@ -1,0 +1,89 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D1",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_ATTACHMENT_PROCESSOR_AND_SCANNER_PROTOCOL_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "41a84e5bfcd8442ac092dffb28051467285174eb",
+  "environment": "LOCAL_SYNTHETIC_EVIDENCE_PROCESSOR",
+  "policy": "data/epic-l-policy2-b11d1-processor-policy.json",
+  "scope": {
+    "jpegPreview": true,
+    "pngPreview": true,
+    "metadataFreeDerivative": true,
+    "originalBytesUnchanged": true,
+    "loopbackScannerProtocol": true,
+    "actualClamavEngine": false,
+    "pdfParser": false,
+    "heicDecoder": false,
+    "childProcessDeadline": true,
+    "osSandbox": false,
+    "durableBatchReservation": false,
+    "applicationAdmissionChanged": false,
+    "customerUploadEnabled": false,
+    "productionInspectionApproved": false
+  },
+  "fixtureInventory": {
+    "persistentStores": [],
+    "volatileCustody": [
+      "generated original image buffers and SHA-256 digests",
+      "loopback scanner frames and synthetic response",
+      "child stdin and bounded PNG stdout",
+      "independently validated preview candidate buffer"
+    ],
+    "productionData": false,
+    "archiveInclusion": false
+  },
+  "validation": "npm run validate:epic-l-policy2-b11d1",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d1.md",
+  "limitations": [
+    "Existing B11B D1 constraints, R2 custody, original admission and browser workflow are unchanged. B11D2 needs additive migration and authoritative reservation and aggregate limits; this standalone processor cannot grant access or admission.",
+    "Docker Desktop Linux engine unavailable and no clamd/clamscan on PATH; protocol fixture only, no real signature or malware engine exercise.",
+    "Sharp prebuilt runtime reports AVIF only under HEIF and no PDF input. PDF header identifies quarantine candidates only, never validates structure.",
+    "Local child is not a hardened OS sandbox; native memory, CPU, filesystem and network access need production isolation, and global concurrency must be enforced by the future durable processor.",
+    "Scanner source label is deliberately synthetic. No customer data or hosted configuration was accessed."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "npm run validate:epic-l-policy2-b11d1",
+      "exit": 0
+    },
+    {
+      "command": "npm run validate:epic-l-policy2-b11b",
+      "exit": 0
+    },
+    {
+      "command": "npm run validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "npm run validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "npm run theme:check",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/validate-epic-l-policy2-b11c.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/validate-epic-l-policy2-b11s4.mjs",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 645,
+  "finalProcessorExercise": {
+    "tests": 6,
+    "jpegBytes": 8740,
+    "jpegPreviewBytes": 4312,
+    "previewWidth": 512,
+    "previewHeight": 1024,
+    "nearLimitOriginalBytes": 9917060,
+    "nearLimitPreviewBytes": 1111482,
+    "nearLimitElapsedMs": 808,
+    "admission": false
+  }
+}
