@@ -22,7 +22,7 @@ async function index(bucket){
  if(page.truncated||page.objects.length>100)fail('ARCHIVE_OBJECT_LIMIT');
  return Object.fromEntries(page.objects.map(o=>[o.key,{size:o.size,etag:o.etag,version:o.version}]));
 }
-function preservationRestrictions(rows){return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions};}
+export function preservationRestrictions(rows){return {...restrictionState(rows),previewGrants:rows.b11d2_preview_grants,reviewDecisions:rows.b11d2_review_decisions};}
 function unresolvedState(rows,members,restrictions){return {missing:members.filter(m=>m.state==='MISSING').length,unconfirmed:members.filter(m=>m.state==='UNCONFIRMED_PRESERVED').length,pendingClaims:rows.b11d2_inspection_claims.filter(q=>!rows.b11d2_inspection_results.some(s=>s.claim_ref===q.reference)).length,pendingDispositions:restrictions.pending.length,inFlight:rows.intake_receipts.filter(r=>['RECEIVED','PROCESSING','RETRY_REQUIRED'].includes(r.state)).length+rows.notification_ledger.filter(r=>r.state==='DELIVERY_ATTEMPTED').length};}
 function dependencies(rows){
  const result=[];
@@ -124,11 +124,19 @@ export async function verifySuccessorBundle(source,{directory,id,actor,expectedD
  guard();if(directory!==join(source.dir,'successor-preservation'))fail('ARCHIVE_INACTIVE');if(!idPattern.test(id)||!hexDigest(expectedDigest))fail('ARCHIVE_REFERENCE');
  const q=()=>source.db.prepare(`SELECT b.version binding_version,g.version grant_version,w.source_ref FROM b11c_grants g JOIN staff_bindings b USING(staff_ref) CROSS JOIN b11c_workspace w CROSS JOIN b11d2_workspace x CROSS JOIN staff_workspace_guard s WHERE g.staff_ref=? AND g.operation='CUSTODY' AND g.scope_ref='disaster_recovery_backup' AND g.active=1 AND g.expires_at>? AND b.state='ACTIVE' AND b.verification='VERIFIED' AND b.principal_type='human' AND w.purpose='LOCAL_SYNTHETIC_ARCHIVE' AND x.purpose=? AND s.purpose='LOCAL_SYNTHETIC'`).bind(actor,now(),mode).first();
  const initial=await q();if(!initial)fail('ARCHIVE_ACCESS_DENIED');
+ const {document:d,bytes}=await readVerifiedSuccessorBundle({directory,id,expectedDigest,keys:source.keys,sourceIdentity:initial.source_ref,validateResources:source.validateResources});
+ if(!equal(initial,await q()))fail('ARCHIVE_ACCESS_DENIED');
+ return {id,members:d.members.length,bytes,unresolved:d.manifest.unresolved,restoreEnabled:false};
+}
+
+// Private recovery process only. The caller must verify a signed recovery order first.
+export async function readVerifiedSuccessorBundle({directory,id,expectedDigest,keys,sourceIdentity,validateResources,onMember}){
+ guard();if(!idPattern.test(id)||!hexDigest(expectedDigest))fail('ARCHIVE_REFERENCE');
  const target=join(directory,id),cipher=await readBounded(join(target,'manifest.rha'),wireLimit);
  if(digest(cipher)!==expectedDigest)fail('ARCHIVE_CUSTODY_INTEGRITY');
- const {document:d}=openArchive(cipher,source.keys.open),m=d.manifest;
- if(!exact(d,['manifest','sets','resources','restrictions','members'])||!exact(m,manifestFields)||m.schemaRevision!==schemaRevision||m.policyDigest!==successorBackupPolicyDigest||!hexDigest(m.sourceDigest)||!Number.isFinite(Date.parse(m.createdAt))||m.format!==format||m.archiveRef!==id||m.purpose!=='backup'||m.source!==initial.source_ref||m.restoreEnabled!==false||m.requester===m.approvedBy||m.recordsDigest!==hashDocument(d.sets)||m.restrictionsDigest!==hashDocument(d.restrictions)||m.resourcesDigest!==hashDocument(d.resources)||m.membersDigest!==hashDocument(d.members))fail('ARCHIVE_MANIFEST');
- source.validateResources(d.resources);
+ const {document:d}=openArchive(cipher,keys.open),m=d.manifest;
+ if(!exact(d,['manifest','sets','resources','restrictions','members'])||!exact(m,manifestFields)||m.schemaRevision!==schemaRevision||m.policyDigest!==successorBackupPolicyDigest||!hexDigest(m.sourceDigest)||!Number.isFinite(Date.parse(m.createdAt))||m.format!==format||m.archiveRef!==id||m.purpose!=='backup'||m.source!==sourceIdentity||m.restoreEnabled!==false||m.requester===m.approvedBy||m.recordsDigest!==hashDocument(d.sets)||m.restrictionsDigest!==hashDocument(d.restrictions)||m.resourcesDigest!==hashDocument(d.resources)||m.membersDigest!==hashDocument(d.members))fail('ARCHIVE_MANIFEST');
+ validateResources(d.resources);
  if(!Array.isArray(d.sets)||!Array.isArray(d.members)||d.members.length>100)fail('ARCHIVE_MANIFEST');
  const rows=Object.fromEntries(d.sets.map(s=>[s.name,s.records]));
  if(!equal(projectSuccessorBackup(rows),d.sets))fail('ARCHIVE_RECORD_SETS');
@@ -149,12 +157,12 @@ export async function verifySuccessorBundle(source,{directory,id,actor,expectedD
   bytes+=member.size;if(bytes>totalLimit)fail('ARCHIVE_OBJECT_LIMIT');
   const encrypted=await readBounded(join(target,member.part+'.rha'),wireLimit);
   if(digest(encrypted)!==member.cipherDigest)fail('ARCHIVE_CUSTODY_INTEGRITY');
-  const item=openArchive(encrypted,source.keys.open).document;
+  const item=openArchive(encrypted,keys.open).document;
   if(!exact(item,['manifest','bundle','key','digest','size','bytes'])||item.manifest.archiveRef!==member.part||item.bundle!==id||item.key!==member.key||item.digest!==member.digest||item.size!==member.size)fail('ARCHIVE_OBJECT_DEPENDENCIES');
   const raw=decodeBase64(item.bytes,member.size,member.size);
-  try{if(digest(raw)!==member.digest)fail('ARCHIVE_OBJECT_INTEGRITY');if(member.preview)await inspectPng(raw);}finally{raw.fill(0);}
+  try{if(digest(raw)!==member.digest)fail('ARCHIVE_OBJECT_INTEGRITY');if(member.preview)await inspectPng(raw);await onMember?.(member,raw);}finally{raw.fill(0);}
  }
  if(!equal((await readdir(target)).sort(),[...files].sort()))fail('ARCHIVE_OBJECT_COMPLETENESS');
- if(!equal(initial,await q()))fail('ARCHIVE_ACCESS_DENIED');
- return {id,members:d.members.length,bytes,unresolved:m.unresolved,restoreEnabled:false};
+
+ return {document:d,bytes};
 }

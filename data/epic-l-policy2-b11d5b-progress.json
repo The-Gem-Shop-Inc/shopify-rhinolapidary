@@ -1,0 +1,93 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D5B",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_SUCCESSOR_DETACHED_RECOVERY_AND_INDEPENDENT_VALIDATION_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "54fd5320fda694cab85fb1914bf27f6395c97224",
+  "scope": {
+    "detachedRestore": true,
+    "oneUseSignedOrder": true,
+    "independentApproval": true,
+    "independentValidation": true,
+    "witnessedLatestRestrictions": true,
+    "laterHoldReplay": true,
+    "laterRevocationReplay": true,
+    "exactTargetSchemaAndBytes": true,
+    "incompleteArchiveDenied": true,
+    "postBackupDispositionFailClosed": true,
+    "successorDisposition": false,
+    "postBackupDispositionReplay": false,
+    "customerUpload": false,
+    "productionAdmission": false,
+    "staffUiChanged": false
+  },
+  "fixtureInventory": {
+    "newStores": [
+      "successor-restrictions: signed checkpoint sequence containing captured preservation restrictions and full synthetic staff/archive authority versions",
+      "successor-witness: independent local checkpoint hashes and witnessed mutation intents/settlements",
+      "successor-recovery-orders: signed capture basis, proposal, approved order, durable one-use consumption, signed candidate and independent validation record",
+      "isolated recovery target: trusted schema and inert historical data, b11d5_recovery_state target_ref/checkpoint/restrictions_json/state; restored R2 originals and derivatives and B07 registry"
+    ],
+    "productionData": false,
+    "activation": false
+  },
+  "proof": {
+    "tables": 84,
+    "objects": 4,
+    "bytes": 11028680,
+    "resources": 9,
+    "laterHolds": 1,
+    "revocations": 1,
+    "detached": true,
+    "validated": true,
+    "activation": false,
+    "elapsedMs": 61205
+  },
+  "limitations": [
+    "Synthetic private recovery process only. All recovered preview and archive grants are disabled; historical approval is not live authorization. No customer intake, transport or staff session activation.",
+    "The independent witness is a local fixture, not independently hosted custody. The explicit change wrapper is required for witnessed restriction mutations; existing application mutations are not globally wired to it. Detached recovery cannot detect changes made outside the witnessed protocol after source shutdown.",
+    "Archive and register keys are local synthetic authorities, not production key recovery. Existing B11S4 recovery proof is separate.",
+    "Post-capture completed dispositions or pseudonymizations and pending dispositions fail closed. Successor physical deletion, replacement revisions and replay of subsequent disposition remain unfinished; no operational restore or disclosure enabled.",
+    "Recovery materialization and validation use trusted fixture DDL and private runtime adapter; no automatic adoption or target publication. Preserve failed candidates for restricted review.",
+    "Archive test injects deterministic scan evidence; actual ClamAV proof is unchanged."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d5b.md",
+  "validation": "npm run validate:epic-l-policy2-b11d5b",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d5b",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d5a",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/validate-epic-l-policy2-b11c.mjs",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 650
+}

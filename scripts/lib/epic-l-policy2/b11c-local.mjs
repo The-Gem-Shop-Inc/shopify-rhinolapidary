@@ -25,9 +25,10 @@ const migration='0015_synthetic_archives_and_disposition.sql';
 const farFuture='2035-01-01T00:00:00.000Z';
 const fixedClock=()=> '2026-12-10T16:00:00.000Z';
 
-function trustedDdl() {
+export function trustedDdl({successorMigrations=[]}={}) {
   const db=migratedSQLite({includeArchives:true});
   try {
+    for(const migration of successorMigrations) db.exec(migration);
     const rows=db.prepare("SELECT type,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY rowid").all();
     return {tables:rows.filter(({type})=>type==='table').map(({sql})=>sql),
       post:rows.filter(({type})=>type!=='table').map(({sql})=>sql)};

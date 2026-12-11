@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {trustedDdl} from './lib/epic-l-policy2/b11c-local.mjs';
+import d2 from '../data/epic-l-policy2-b11d2-progress.json' with {type:'json'};
+import d4 from '../data/epic-l-policy2-b11d4-progress.json' with {type:'json'};
+import p from '../data/epic-l-policy2-b11d5b-progress.json' with {type:'json'};
+import register from '../data/epic-l-policy2-r3-engineering-progress.json' with {type:'json'};
+const legacy=trustedDdl(),next=trustedDdl({successorMigrations:[d2.migration,d4.migration].map(p=>readFileSync(p,'utf8'))});
+assert.equal(next.tables.length,p.proof.tables);
+assert.equal(next.tables.length-legacy.tables.length,7);
+assert.ok(legacy.tables.every(sql=>next.tables.includes(sql)));
+assert.ok(legacy.post.every(sql=>next.post.includes(sql)));
+for(const k of ['successorDisposition','postBackupDispositionReplay','customerUpload','productionAdmission','staffUiChanged'])assert.equal(p.scope[k],false);
+assert.equal(p.proof.activation,false);assert.equal(p.operationalStatus,'BLOCKED');
+assert.equal(p.externalMutations,0);assert.equal(p.productionActivations,0);assert.equal(p.fixtureInventory.productionData,false);
+assert.ok(existsSync(p.implementation));assert.equal(register.m1OperationallyReady,false);
+assert.deepEqual(register.continuations.find(r=>r.batchId===p.batchId),{itemId:p.itemId,batchId:p.batchId,engineeringStatus:p.engineeringStatus,operationalStatus:'BLOCKED',evidence:'data/epic-l-policy2-b11d5b-progress.json'});
+console.log('B11D5B trusted successor DDL and isolated recovery boundary verified.');
