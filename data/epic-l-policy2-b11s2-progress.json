@@ -1,0 +1,69 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11S2",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_WORKERD_PRIVATE_RPC_AND_DURABLE_CUSTODY_COORDINATION_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "d4e8d12bec248f03f44156be6882f2350be523aa",
+  "environment": "LOCAL_SYNTHETIC_ARCHIVE",
+  "runtime": "workerd 1.20261208.1 via Miniflare 5.20261208.1",
+  "scope": {
+    "privateRpc": true,
+    "defaultHttp404": true,
+    "sqliteDurableObject": true,
+    "sharedSqlCoordinator": true,
+    "fixtureSignedHumanEvidence": true,
+    "fixtureControlSignerSeparate": true,
+    "rotatedCatalogAcrossRestart": true,
+    "asynchronousLookupRevocationFence": true,
+    "openReturnsDigestOnly": true,
+    "actualRestoration": false,
+    "hostedSecretsStoreVerified": false,
+    "productionIdentityVerified": false,
+    "independentKeyDeploymentVerified": false
+  },
+  "fixtureStorage": {
+    "location": "Temporary local workerd Durable Object SQLite directory; destroyed after test",
+    "class": "privacy_audit",
+    "tableInventory": "data/epic-l-policy2-b11s-custody-contract.json#syntheticFixtureInventory",
+    "schemaChanges": false,
+    "keys": "Generated in test memory; local bindings only; no production key material"
+  },
+  "validation": "npm run validate:epic-l-policy2-b11s2",
+  "limitations": [
+    "No deployment configuration, remote bindings or actual hosted credentials.",
+    "Catalog supplied by trusted local fixture; no independently witnessed production rotation or rollback protection.",
+    "Same private Worker and Durable Object process have wrapping and signing capabilities; independent administrative control is not proven.",
+    "Synthetic signed identity assertions are not B09 verified human identities.",
+    "Only decryption integrity and target reference binding proven; actual B11C restoration is B11S3.",
+    "No common TGS/Sunder repository or runtime dependency created."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11s",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11s2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11c",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 641
+}

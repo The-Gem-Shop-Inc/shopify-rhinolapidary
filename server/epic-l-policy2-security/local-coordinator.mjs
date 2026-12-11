@@ -41,6 +41,12 @@ export function createLocalCoordinator(db,{environment,verifyPrincipal,now=Date.
     try {const result=work();db.exec('COMMIT');return result;}
     catch(error){db.exec('ROLLBACK');throw error;}
   };
+  return createSqlCoordinator(db,{environment,verifyPrincipal,now,transaction});
+}
+
+// Shared synchronous transaction contract; adapters own schema initialization and isolation.
+export function createSqlCoordinator(db,{environment,verifyPrincipal,now=Date.now,transaction}){
+  if(environment!==ENVIRONMENT||process.env.NODE_ENV==='production'||typeof transaction!=='function')fail('CUSTODY_INACTIVE');
   const get=(id)=>db.prepare('SELECT * FROM custody_permits WHERE permit_ref=?').get(id);
   function currentGrant(principal,scope,authority) {
     const row=db.prepare('SELECT * FROM custody_grants WHERE principal_ref=? AND archive_ref=? AND action=? AND authority=?')

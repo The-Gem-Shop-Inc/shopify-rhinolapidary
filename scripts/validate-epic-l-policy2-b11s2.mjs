@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import progress from '../data/epic-l-policy2-b11s2-progress.json' with {type:'json'};
+import register from '../data/epic-l-policy2-r3-engineering-progress.json' with {type:'json'};
+import contract from '../data/epic-l-policy2-b11s-custody-contract.json' with {type:'json'};
+assert.equal(progress.operationalStatus,'BLOCKED');
+assert.equal(progress.externalMutations,0);
+assert.equal(progress.productionActivations,0);
+assert.equal(progress.environment,contract.environment);
+for(const key of ['actualRestoration','hostedSecretsStoreVerified','productionIdentityVerified','independentKeyDeploymentVerified'])assert.equal(progress.scope[key],false);
+assert.equal(progress.fixtureStorage.schemaChanges,false);
+assert.ok(existsSync(progress.fixtureStorage.tableInventory.split('#')[0]));
+assert.equal(register.m1OperationallyReady,false);
+assert.deepEqual(register.continuations.find(r=>r.batchId===progress.batchId),{itemId:progress.itemId,batchId:progress.batchId,engineeringStatus:progress.engineeringStatus,operationalStatus:'BLOCKED',evidence:'data/epic-l-policy2-b11s2-progress.json'});
+console.log('B11S2 fixture custody, historical schema and production restrictions verified.');
