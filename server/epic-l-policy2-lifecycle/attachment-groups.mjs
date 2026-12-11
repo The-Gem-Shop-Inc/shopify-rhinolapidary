@@ -104,7 +104,7 @@ export function createAttachmentGroups(db,bucket,{environment,processor,now=()=>
     await put(bucket,key(group,slot,'preview'),p.bytes,p.digest);await event(c,'PREVIEW_STORED',meta);
     return {state:'SYNTHETIC_PREVIEW_READY',admission:false};
   }
-  async function preview(actor,group,slot){
+  async function preview(actor,group,slot,{candidate=false}={}){
     const c=await find(actor,group,slot,'download');
     const grant=()=>one(`SELECT p.version,b.version binding_version,g.version grant_version FROM b11d2_preview_grants p
       JOIN staff_bindings b USING(staff_ref) JOIN b11_evidence_grants g ON g.staff_ref=b.staff_ref AND g.case_ref=p.case_ref AND g.operation='download'
@@ -112,11 +112,22 @@ export function createAttachmentGroups(db,bucket,{environment,processor,now=()=>
       WHERE p.staff_ref=? AND p.case_ref=? AND p.active=1 AND b.state='ACTIVE' AND b.verification='VERIFIED'
       AND b.principal_type='human' AND g.active=1 AND w.purpose='LOCAL_SYNTHETIC_ATTACHMENT_GROUPS' AND s.purpose='LOCAL_SYNTHETIC'`,actor,c.r.case_ref);
     const initial=await grant();if(!initial||initial.binding_version!==c.a.binding_version||initial.grant_version!==c.a.grant_version)fail('EVIDENCE_ACCESS_DENIED');
+    const successor=await one("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='b11d2_review_decisions'");
+    async function checkReview(){
+      if(!successor){if(candidate)fail('EVIDENCE_REVIEW_DENIED');return;}
+      const d=await one('SELECT decision FROM b11d2_review_decisions WHERE group_ref=? AND slot=?',group,slot);
+      if(candidate){
+        if(actor===c.r.uploader||d?.decision==='REJECTED')fail('EVIDENCE_REVIEW_DENIED');
+        await auth(actor,c.r.case_ref,'inspect');
+      }else if(d?.decision!=='APPROVED_SYNTHETIC')fail('EVIDENCE_QUARANTINED');
+    }
+    await checkReview();
     const p=await getEvent(c,'PREVIEW_STORED');
     if(!p||!await getEvent(c,'ORIGINAL_STORED')||await getEvent(c,'INSPECTION_REJECTED'))fail('EVIDENCE_QUARANTINED');
     await verified(bucket,key(group,slot,'original'),c.file.size,c.file.digest,limits.bytesPerFile);
     const bytes=await verified(bucket,key(group,slot,'preview'),p.preview_size,p.preview_digest,limits.previewBytes);
     await inspectPng(bytes);
+    await checkReview();
     const currentGrant=await grant();
     if(!currentGrant||canonical(currentGrant)!==canonical(initial)||await getEvent(c,'INSPECTION_REJECTED'))fail('EVIDENCE_ACCESS_DENIED');
     return new Response(bytes,{headers:{'Content-Type':'image/png','Content-Disposition':'attachment; filename="synthetic-preview.png"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"sandbox; default-src 'none'"}});

@@ -5,7 +5,7 @@ import {scannerName,parseScannerVersion,pdfImage} from '../server/epic-l-policy2
 const image='clamav/clamav@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56';
 const volume='rhino-b11d3-signatures-20261211';
 const args=process.argv.slice(2);
-if(process.env.NODE_ENV==='production'||args.some(a=>a!=='--prepare'))throw Error('Local synthetic proof only');
+if(process.env.NODE_ENV==='production'||args.some(a=>!['--prepare','--review-test','--workspace'].includes(a))||args.includes('--review-test')&&args.includes('--workspace'))throw Error('Local synthetic proof only');
 const docker=(argv,{input,timeout=30000,stdio}={})=>spawnSync('docker',argv,{input,timeout,stdio,encoding:'utf8',maxBuffer:1024*1024,windowsHide:true});
 function checked(argv,options){const r=docker(argv,options);if(r.status!==0)throw Error('Docker proof step failed: '+argv[0]);return r.stdout;}
 checked(['info','--format','{{.ServerVersion}}']);
@@ -49,7 +49,8 @@ try{
   checked(['exec',scannerName,'clamdscan','--config-file=/tmp/rhino-clamd.conf','--ping=45:1'],{timeout:60000});
   const version=checked(['exec',scannerName,'clamdscan','--config-file=/tmp/rhino-clamd.conf','--version']);
   if(!parseScannerVersion(version))throw Error('Signature freshness gate failed');
-  const result=spawnSync(process.execPath,['--test','scripts/test-epic-l-policy2-b11d3-proof.mjs'],{stdio:'inherit',timeout:180000});
+  const command=args.includes('--workspace')?['scripts/start-epic-l-policy2-b11d4.mjs']:['--test',args.includes('--review-test')?'scripts/test-epic-l-policy2-b11d4-review.mjs':'scripts/test-epic-l-policy2-b11d3-proof.mjs'];
+  const result=spawnSync(process.execPath,command,{stdio:'inherit',...(args.includes('--workspace')?{}:{timeout:240000})});
   if(result.status!==0)throw Error('Synthetic inspection proof failed');
 }finally{
   if(owned)checked(['rm','-f',scannerName]);

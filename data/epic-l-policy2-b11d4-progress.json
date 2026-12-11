@@ -1,0 +1,121 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11D4",
+  "itemId": "R3-009",
+  "engineeringStatus": "LOCAL_INSPECTION_AND_INDEPENDENT_ATTACHMENT_REVIEW_VALIDATED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "516bb18af0919567c078ce80ef231221225a8d96",
+  "environment": "LOCAL_SYNTHETIC_ATTACHMENT_GROUPS",
+  "scope": {
+    "actualScannerIntegrated": true,
+    "durableClaims": true,
+    "durableInspectionResults": true,
+    "independentUploaderReview": true,
+    "approvedPreviewRetrieval": true,
+    "syntheticIdentityWorkspace": true,
+    "pdfFirstPage": true,
+    "productionAdmission": false,
+    "customerUpload": false,
+    "successorArchiveRestore": false,
+    "successorDisposition": false
+  },
+  "inventory": {
+    "b11d2_inspection_claims": {
+      "reference": "privacy_audit",
+      "group_ref": "attachment",
+      "slot": "attachment",
+      "actor_ref": "staff_identity",
+      "binding_version": "staff_audit",
+      "grant_version": "staff_audit",
+      "original_digest": "attachment",
+      "started_at": "privacy_audit"
+    },
+    "b11d2_inspection_results": {
+      "claim_ref": "privacy_audit",
+      "status": "privacy_audit",
+      "engine": "configuration",
+      "database_revision": "configuration",
+      "database_date": "configuration",
+      "engine_attempt": "privacy_audit",
+      "preview_digest": "attachment",
+      "preview_size": "attachment",
+      "preview_page": "attachment",
+      "completed_at": "privacy_audit"
+    },
+    "b11d2_review_decisions": {
+      "group_ref": "attachment",
+      "slot": "attachment",
+      "claim_ref": "privacy_audit",
+      "actor_ref": "staff_identity",
+      "binding_version": "staff_audit",
+      "grant_version": "staff_audit",
+      "decision": "privacy_audit",
+      "preview_digest": "attachment",
+      "decided_at": "privacy_audit"
+    }
+  },
+  "migration": "migrations/epic-l-policy2-evidence-next/0017_synthetic_attachment_review.sql",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11d4.md",
+  "validation": "npm run validate:epic-l-policy2-b11d4",
+  "dockerProof": "npm run proof:epic-l-policy2-b11d4",
+  "demo": "npm run demo:epic-l-policy2-b11d4",
+  "proof": {
+    "claims": 3,
+    "results": 3,
+    "approvals": 3,
+    "accessibilityWidths": [
+      1140,
+      768,
+      390
+    ],
+    "restart": true,
+    "legacyPreviewBypassDenied": true,
+    "finalDurationMs": 42134,
+    "daemonRemoved": true
+  },
+  "limitations": [
+    "Synthetic identity switch and generated samples only; no actual employee authority or customer upload.",
+    "Inspection and approval are separate recorded actions by the same authorized inspector, distinct from the uploader.",
+    "First-page PDF derivative only. No original admission or download; no multi-page document custody.",
+    "The new schema remains excluded from historical archives and exports. Full successor lifecycle coverage, preservation/revision integration and restoration required.",
+    "Unsettled claim remains blocked, and a candidate whose preview write never completed requires custody review. No unattended reattempt of an ambiguous claim.",
+    "Actual engine proof is local and trusted by the fixture process, not independently signed production attestation. Production processor isolation, dependency provenance and operational identity qualification remain.",
+    "Demo requires Docker and current signatures; cache retained. Synthetic data remains in a dedicated local workspace."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11d4",
+      "exit": 0
+    },
+    {
+      "command": "proof:epic-l-policy2-b11d4",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b11d3",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 648
+}

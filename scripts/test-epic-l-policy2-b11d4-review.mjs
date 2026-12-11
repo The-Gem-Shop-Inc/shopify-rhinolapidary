@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {chromium} from '@playwright/test';
+import Axe from '@axe-core/playwright';
+import {startAttachmentReview} from './start-epic-l-policy2-b11d4.mjs';
+import {readSnapshotRows} from '../server/epic-l-policy2-lifecycle/archive-snapshot.mjs';
+import {planCounts} from '../server/epic-l-policy2-lifecycle/exports.mjs';
+import {createAttachmentGroups,groupMode} from '../server/epic-l-policy2-lifecycle/attachment-groups.mjs';
+const AxeBuilder=Axe.default??Axe;
+test('actual inspection evidence, independent review, private preview and restart', {timeout:180000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'rhino-b11d4-'));
+ let app,browser;
+ t.after(async()=>{await browser?.close();await app?.close();await rm(dir,{recursive:true,force:true});});
+ app=await startAttachmentReview({directory:join(dir,'workspace')});
+ const {reviewer,approver,visitor}=app.actors;
+ const q=(s,...a)=>app.db.prepare(s).bind(...a);
+ const c=(await app.repo.queue(reviewer)).find(x=>x.state==='SAFETY_HOLD');
+ assert.ok(c);assert.deepEqual(await app.repo.queue(visitor),[]);
+ await assert.rejects(readSnapshotRows(app.db),{code:'ARCHIVE_SCHEMA_CHANGED'});
+ await assert.rejects(planCounts(app.db,'backup',{}),{code:'EXPORT_EVIDENCE_SCHEMA_CHANGED'});
+ browser=await chromium.launch();
+ const context=await browser.newContext({viewport:{width:1140,height:900}}); const page=await context.newPage();
+ await page.goto(app.url);
+ async function identity(role){await page.getByLabel('Review as').selectOption(role);await page.getByRole('button',{name:'Switch identity'}).click();await page.getByRole('status').filter({hasText:'Synthetic identity switched'}).waitFor();}
+ const safety=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Serious safety case'})});
+ await identity('reviewer');
+ await safety.getByRole('button',{name:'Generate sample attachments'}).click();
+ await safety.getByText('Original in quarantine').first().waitFor();
+ const g=(await app.repo.queue(reviewer)).find(x=>x.reference===c.reference).groups[0];
+ assert.equal(g.files.length,3);
+ await assert.rejects(app.repo.process(reviewer,g.reference,0),{code:'EVIDENCE_ACCESS_DENIED'});
+ await assert.rejects(app.repo.preview(reviewer,g.reference,0),{code:'EVIDENCE_QUARANTINED'});
+ await identity('approver');
+ for(const type of ['JPEG photo','PNG image','PDF document']){
+  const tile=safety.locator('.file').filter({hasText:type});
+  await tile.getByRole('button',{name:'Inspect attachment'}).click();
+  await tile.getByText('Awaiting independent review').waitFor({timeout:45000});
+  const legacy=createAttachmentGroups(app.db,app.bucket,{environment:groupMode,processor:{process:()=>{throw Error('not needed');}}});
+  const slot=['JPEG photo','PNG image','PDF document'].indexOf(type);
+  await assert.rejects(legacy.preview(reviewer,g.reference,slot),{code:'EVIDENCE_QUARANTINED'});
+  await assert.rejects(legacy.preview(reviewer,g.reference,slot,{candidate:true}),{code:'EVIDENCE_REVIEW_DENIED'});
+  await tile.getByRole('button',{name:'View candidate'}).click();
+  await page.getByRole('heading',{name:'Sanitized preview'}).waitFor();
+  await page.getByRole('button',{name:'Close preview'}).click();
+  await tile.getByRole('button',{name:'Approve synthetic preview'}).click();
+  await tile.getByText('Synthetic preview approved').waitFor();
+ }
+ assert.equal(await q('SELECT count(*) n FROM b11d2_inspection_claims').first('n'),3);
+ assert.equal(await q("SELECT count(*) n FROM b11d2_inspection_results WHERE status='CANDIDATE' AND database_revision>0").first('n'),3);
+ assert.equal(await q("SELECT count(*) n FROM b11d2_review_decisions WHERE decision='APPROVED_SYNTHETIC'").first('n'),3);
+ assert.equal(await q('SELECT preview_page FROM b11d2_inspection_results WHERE preview_page IS NOT NULL').first('preview_page'),1);
+ await identity('reviewer');
+ await safety.getByRole('button',{name:'View approved preview'}).first().click();
+ await page.getByRole('heading',{name:'Sanitized preview'}).waitFor();
+ await identity('visitor');
+ assert.equal(await page.locator('#preview-panel').isVisible(),false);
+ assert.equal(await page.locator('article').count(),0);
+ const blocked=await page.request.get(app.url+'/api/preview?group='+g.reference+'&slot=0');
+ assert.equal(blocked.status(),403);
+ await identity('reviewer');
+ for(const width of [1140,768,390]){
+  await page.setViewportSize({width,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  const results=await new AxeBuilder({page}).analyze();
+  assert.deepEqual(results.violations.map(v=>v.id),[]);
+ }
+ await q('UPDATE b11d2_preview_grants SET active=0,version=version+1 WHERE staff_ref=? AND case_ref=?',reviewer,c.reference).run();
+ assert.equal((await page.request.get(app.url+'/api/preview?group='+g.reference+'&slot=0')).status(),403);
+ await browser.close();browser=null;
+ await app.close();app=null;
+ app=await startAttachmentReview({directory:join(dir,'workspace')});
+ assert.equal((await app.repo.queue(reviewer)).find(x=>x.reference===c.reference).groups[0].files.filter(f=>f.state==='APPROVED_SYNTHETIC').length,3);
+ await assert.rejects(app.repo.preview(reviewer,g.reference,0),{code:'EVIDENCE_ACCESS_DENIED'});
+ console.log('Three real scans and independent synthetic decisions persisted; three axe viewports passed; revoked preview remains denied after restart.');
+});
