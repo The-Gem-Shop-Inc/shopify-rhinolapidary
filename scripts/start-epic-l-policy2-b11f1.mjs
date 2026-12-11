@@ -1,0 +1,99 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {Liquid} from 'liquidjs';
+import {startB09B} from './lib/epic-l-policy2/b09b-local.mjs';
+import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json'};
+const root=new URL('../',import.meta.url);
+const read=p=>readFile(new URL(p,root),'utf8');
+const copy=JSON.parse(readFileSync(new URL('locales/en.default.json',root),'utf8'));
+const engine=new Liquid({jsTruthy:false});
+engine.registerFilter('t',key=>String(key).split('.').reduce((o,k)=>o?.[k],copy)??key);
+engine.registerFilter('asset_url',v=>'/assets/'+v);
+engine.registerFilter('stylesheet_tag',v=>'<link rel="stylesheet" href="'+v+'">');
+const section=(await read('sections/rhino-customer-service.liquid')).replace(/{% schema %}[\s\S]*?{% endschema %}/g,'');
+const previous=await read('server/epic-l-policy2-intake/public/index.html');
+const formMarkup=previous.slice(previous.indexOf('<main class="policy2-intake"'),previous.indexOf('</main>')+7);
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export async function renderJourney(route,{host=journey.fixtureHost}={}){
+ return engine.parseAndRender(section,{request:{host},page:{handle:route.handle},section:{id:'customer-service'}});
+}
+function forms(route){
+ if(!['registration','support','warranty'].includes(route.kind))return '';
+ // Existing accepted proof, restricted to generated fixture data. F2/F3 replace the form presentation.
+ let html=formMarkup.replace('<main ','<div ').replace('</main>','</div>')
+  .replace('__POLICY2_DEMO__','true').replace('__POLICY2_TURNSTILE_SITEKEY__','').replace('__POLICY2_MAX_MACHINES__','5')
+  .replace(/<header class="intake-hero">[\s\S]*?<\/header>/,'')
+  .replace('<div class="intake-tabs"','<div hidden class="intake-tabs"')
+  .replaceAll('<form data-intake-form=','<form method="post" data-intake-form=')
+  .replaceAll('type="email" autocomplete="off"','type="email" autocomplete="off" readonly')
+  .replace('type="email" autocomplete="off" readonly required','type="email" autocomplete="off" readonly value="synthetic@example.invalid" required')
+  .replace('required>SYNTHETIC: </textarea>','required readonly>SYNTHETIC: Example machine question</textarea>')
+  .replace('name="physicalSerial" maxlength="120"','name="physicalSerial" maxlength="120" disabled');
+ if(route.kind!=='registration'){
+  html=html.replace('id="registration-panel" role="tabpanel"','id="registration-panel" hidden role="tabpanel"')
+   .replace('aria-labelledby="support-tab" hidden','aria-labelledby="support-tab"')
+   .replace('aria-selected="true">Register','aria-selected="false" tabindex="-1">Register')
+   .replace('aria-selected="false" tabindex="-1">Ask','aria-selected="true">Ask');
+  if(route.kind==='warranty')html=html.replace(/<select name="category" required>[\s\S]*?<\/select>/,'<select name="category" required><option value="WARRANTY_DECISION" selected>Warranty question</option></select>');
+  else html=html.replace('<option value="WARRANTY_DECISION">Warranty question</option>','');
+ }
+ return html+'<script src="/assets/rhino-policy2-private-intake.js" defer></script>';
+}
+const styles={
+ '/assets/rhino-custom.css':'assets/rhino-custom.css',
+ '/assets/rhino-customer-service.css':'assets/rhino-customer-service.css',
+ '/assets/rhino-policy2-private-intake.js':'assets/rhino-policy2-private-intake.js',
+ '/assets/customer-fixture.css':'scripts/lib/epic-l-policy2/b11f1-fixture.css'
+};
+export async function startCustomerJourney({directory,port=0}={}){
+ if(process.env.NODE_ENV==='production')throw Error('Synthetic customer fixture only');
+ const app=await startB09B({directory, responsibilities:true, scopedProof:true});
+ let origin;
+ const server=createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
+  const send=(code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});res.end(body);};
+  const error=(code,message)=>send(code,JSON.stringify({error:{code:'CUSTOMER_FIXTURE_RESTRICTED',message}}));
+  try{
+   if(!origin||req.headers.host!==new URL(origin).host||req.socket.remoteAddress!=='127.0.0.1')return error(403,'Local preview only');
+   const url=new URL(req.url,origin);
+   if(url.origin!==origin||url.search)return error(404,'Route unavailable');
+   if(req.method==='GET'&&Object.hasOwn(styles,url.pathname))return send(200,await read(styles[url.pathname]),url.pathname.endsWith('.js')?'application/javascript':'text/css');
+   if(req.method==='GET'&&url.pathname==='/v1/catalog'){
+    const response=await fetch(app.url+url.pathname,{redirect:'error'});
+    return send(response.status,await response.text());
+   }
+   if(req.method==='POST'&&['/v1/intake/registration','/v1/intake/support'].includes(url.pathname)){
+    if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return error(403,'Local fixture origin required');
+    const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>16384)return error(413,'Request too large');chunks.push(b);}
+    const body=JSON.parse(Buffer.concat(chunks));
+    if(body.contact?.email!=='synthetic@example.invalid'||body.contact?.phone||body.kind==='SUPPORT'&&body.summary!=='SYNTHETIC: Example machine question'||body.kind==='REGISTRATION'&&body.machines?.some(m=>m.physicalSerial))return error(422,'Use generated example information only');
+    const response=await fetch(app.url+url.pathname,{method:'POST',redirect:'error',headers:{Origin:app.url,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const result=await response.json();
+    // Receipt bearer capabilities are deliberately not returned by this F1 proxy.
+    return send(response.status,JSON.stringify(response.ok?{receipt:result.receipt}:result));
+   }
+   if(req.method!=='GET')return error(404,'Route unavailable');
+   if(url.pathname==='/'){res.writeHead(302,{Location:'/pages/support'});return res.end();}
+   const route=journey.routes.find(r=>url.pathname==='/pages/'+r.handle);
+   if(!route&&url.pathname!=='/pages/contact')return error(404,'Route unavailable');
+   const main=route?await renderJourney(route):'<p>The existing Contact page remains the general inquiry destination. This local preview does not submit contact forms.</p><a href="/pages/support">Return to machine support</a>';
+   return send(200,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(route?.title??'Contact')+' | Rhino Lapidary</title><link rel="stylesheet" href="/assets/rhino-custom.css"><link rel="stylesheet" href="/assets/customer-fixture.css"></head><body><header class="fixture-brand"><a href="/pages/support">Rhino Lapidary</a><span>Customer experience preview</span></header><main><h1 class="fixture-title">'+escape(route?.title??'Contact')+'</h1>'+main+(route?forms(route):'')+'</main><footer class="fixture-footer">Local synthetic demonstration. No live customer service.</footer></body></html>','text/html');
+  }catch{if(!res.headersSent)error(422,'The local request could not be completed.');else res.destroy();}
+ });
+ try{
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});origin='http://127.0.0.1:'+server.address().port;
+  return {...app,url:origin,async close(){await new Promise(resolve=>server.close(resolve));await app.close();}};
+ }catch(e){await app.close();throw e;}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const app=await startCustomerJourney({directory:join(process.env.LOCALAPPDATA||tmpdir(),'RhinoLapidary','Policy2B11F1'),port:4215});
+ console.log('Rhino customer journey preview: '+app.url+'/pages/support');
+ process.once('SIGINT',()=>void app.close());
+}

@@ -1,0 +1,91 @@
+{
+  "batchId": "EPIC-L-POLICY2-B11F1",
+  "itemId": "R3-006",
+  "engineeringStatus": "LOCAL_CUSTOMER_JOURNEY_AND_STOREFRONT_CANDIDATE_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "e90c195590a89df04fe7a957cb98d2f4e2509a2f",
+  "journey": "data/epic-l-policy2-b11f1-journey.json",
+  "scope": {
+    "nativeLiquidCandidate": true,
+    "customerTaskNavigation": true,
+    "actualLocalIntake": true,
+    "registrationRecord": true,
+    "safetyReview": true,
+    "safetyHold": true,
+    "warrantyInquiry": true,
+    "productionCustomerIntake": false,
+    "shopifyPublication": false,
+    "globalNavigationMutation": false,
+    "customerAttachments": false,
+    "receiptRecovery": false,
+    "staffUiChanged": false
+  },
+  "proof": {
+    "candidateRoutes": 5,
+    "contactFallback": true,
+    "registrations": 1,
+    "supportCases": 3,
+    "receipts": 4,
+    "accessibilityWidths": [
+      1140,
+      768,
+      390
+    ],
+    "accessibilityExercises": 6,
+    "externalBrowserRequests": 0,
+    "normalHostActivation": false
+  },
+  "limitations": [
+    "Proposed page handles and unassigned native JSON template; no Shopify page existence, publication, menu or deployed theme verification. Existing Contact navigation unchanged.",
+    "The local chrome is a repository rendering harness, not a full Shopify theme render. Actual section uses native Liquid and locale text; normal host renders only inactive notice and Contact fallback.",
+    "Reuses B08 proof forms and script with generated fixture inputs. F2/F3 implement the final registration/support presentation, validation, safety messaging, idempotency and form recovery. F1 does not claim production copy approval.",
+    "Status route explains unavailability; F5 implements receipt recovery. Proxy does not return receipt bearer token; no private records, staff or attachment routes exposed by customer harness.",
+    "Local synthetic fixture backend only. No real customer data, hosted transport, coverage promise, resource publication, or operational authority. Existing isolated engineering previews remain intact."
+  ],
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f1.md",
+  "validation": "npm run validate:epic-l-policy2-b11f1",
+  "demo": "npm run demo:epic-l-policy2-b11f1",
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "verifiedGates": [
+    {
+      "command": "validate:epic-l-policy2-b11f1",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-b08b2",
+      "exit": 0
+    },
+    {
+      "command": "validate:epic-l-policy2-r3",
+      "exit": 0
+    },
+    {
+      "command": "validate:registers",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-architecture",
+      "exit": 0
+    },
+    {
+      "command": "validate:theme-repository",
+      "exit": 0
+    },
+    {
+      "command": "theme:check",
+      "exit": 0
+    }
+  ],
+  "themeFilesInspected": 655,
+  "baselineFindings": {
+    "sectionPatternValidator": {
+      "exit": 1,
+      "unchangedMissingMarkers": [
+        "sections/rhino-g-catalog-directory.liquid",
+        "sections/rhino-g-catalog-navigation.liquid",
+        "sections/rhino-policy2-private-intake.liquid"
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "revision": "B11F1-CANDIDATE-1",
+  "template": "page.rhino-service",
+  "fixtureHost": "customer.local",
+  "customerReleaseAuthorized": false,
+  "routes": [
+    {
+      "handle": "support",
+      "title": "Machine support",
+      "kind": "hub",
+      "service": null
+    },
+    {
+      "handle": "machine-registration",
+      "title": "Register a machine",
+      "kind": "registration",
+      "service": "/v1/intake/registration"
+    },
+    {
+      "handle": "support-request",
+      "title": "Get machine support",
+      "kind": "support",
+      "service": "/v1/intake/support"
+    },
+    {
+      "handle": "warranty-inquiry",
+      "title": "Warranty inquiry",
+      "kind": "warranty",
+      "service": "/v1/intake/support",
+      "category": "WARRANTY_DECISION"
+    },
+    {
+      "handle": "request-status",
+      "title": "Check a request",
+      "kind": "status",
+      "service": null
+    }
+  ],
+  "fallback": {
+    "path": "/pages/contact",
+    "existingRoute": true
+  },
+  "dependencies": {
+    "catalog": "/v1/catalog",
+    "registrationContract": "2.2.0",
+    "supportContract": "2.2.0",
+    "warrantyContract": "1.1.0",
+    "attachments": "F4",
+    "receiptRecovery": "F5"
+  },
+  "activation": {
+    "shopifyPages": false,
+    "navigation": false,
+    "customerData": false,
+    "customerAttachments": false,
+    "notifications": false,
+    "coveragePromises": false,
+    "resourcePublication": false,
+    "staffUi": false
+  }
+}

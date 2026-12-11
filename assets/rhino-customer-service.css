@@ -1,0 +1,71 @@
+.rhino-customer-service {
+  color: var(--rhino-color-text);
+}
+.rhino-customer-service__inner {
+  max-width: 104rem;
+  margin-inline: auto;
+  padding-inline: var(--rhino-page-gutter);
+}
+.rhino-customer-service__notice {
+  border-inline-start: var(--rhino-border-width-accent) solid var(--rhino-color-warning);
+  background: var(--rhino-color-warning-surface);
+  color: var(--rhino-color-text);
+  padding: var(--rhino-space-3) var(--rhino-space-4);
+  margin-block: 0 var(--rhino-space-5);
+}
+.rhino-customer-service__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--rhino-space-4);
+  margin-block: var(--rhino-space-5);
+}
+.rhino-customer-service__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--rhino-space-5);
+  background: var(--rhino-color-surface-editorial);
+  border: var(--rhino-border-standard);
+  border-radius: var(--rhino-radius-panel);
+  min-width: 0;
+}
+.rhino-customer-service__card h3 {
+  margin-block: 0 var(--rhino-space-2);
+  font-size: var(--rhino-font-size-2xl);
+}
+.rhino-customer-service__card p {
+  margin-block: 0 var(--rhino-space-4);
+  color: var(--rhino-color-text-muted);
+}
+.rhino-customer-service__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  min-height: 4.4rem;
+  padding: var(--rhino-space-2) var(--rhino-space-4);
+  border-radius: var(--rhino-radius-control);
+  background: var(--rhino-color-action);
+  color: var(--rhino-color-white);
+  font-weight: var(--rhino-font-weight-semibold);
+  text-decoration: none;
+}
+.rhino-customer-service__action:hover {
+  background: var(--rhino-color-action-hover);
+}
+.rhino-customer-service__inner a:focus-visible {
+  outline: .2rem solid var(--rhino-color-focus);
+  outline-offset: .3rem;
+}
+.rhino-customer-service__contact {
+  border-top: var(--rhino-border-standard);
+  padding-top: var(--rhino-space-4);
+  margin-top: var(--rhino-space-5);
+}
+.rhino-customer-service__contact a,
+.rhino-customer-service__inner nav a {
+  color: var(--rhino-color-link);
+  display: inline-flex;
+  align-items: center;
+  min-height: 4.4rem;
+}

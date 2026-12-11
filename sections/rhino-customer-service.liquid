@@ -1,0 +1,54 @@
+{% comment %}
+  Rhino section pattern: customer-service
+  B11F1 candidate. Customer journeys are restricted to the local Liquid fixture.
+  No merchant setting or endpoint can activate customer intake.
+{% endcomment %}
+{{ 'rhino-customer-service.css' | asset_url | stylesheet_tag }}
+<section class="rhino-section rhino-customer-service" aria-labelledby="CustomerService-{{ section.id }}">
+  <div class="rhino-customer-service__inner">
+    {% if request.host == 'customer.local' %}
+      <p class="rhino-customer-service__notice">{{ 'rhino.customer_service.preview' | t }}</p>
+      {% if page.handle == 'support' %}
+        <h2 id="CustomerService-{{ section.id }}">{{ 'rhino.customer_service.choose' | t }}</h2>
+        <p>{{ 'rhino.customer_service.intro' | t }}</p>
+        <div class="rhino-customer-service__grid">
+          {% assign tasks = 'machine-registration,support-request,warranty-inquiry,request-status' | split: ',' %}
+          {% for task in tasks %}
+            {% assign title_key = 'rhino.customer_service.' | append: task | append: '.title' %}
+            {% assign desc_key = 'rhino.customer_service.' | append: task | append: '.description' %}
+            <article class="rhino-customer-service__card">
+              <h3>{{ title_key | t }}</h3>
+              <p>{{ desc_key | t }}</p>
+              <a class="rhino-customer-service__action" href="/pages/{{ task | escape }}">{{ title_key | t }}</a>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <nav aria-label="{{ 'rhino.customer_service.navigation' | t }}">
+          <a href="/pages/support">{{ 'rhino.customer_service.back' | t }}</a>
+        </nav>
+        <h2 id="CustomerService-{{ section.id }}">{{ 'rhino.customer_service.next' | t }}</h2>
+        {% assign desc_key = 'rhino.customer_service.' | append: page.handle | append: '.description' %}
+        <p>{{ desc_key | t }}</p>
+        {% if page.handle == 'request-status' %}
+          <p>{{ 'rhino.customer_service.status_pending' | t }}</p>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      <h2 id="CustomerService-{{ section.id }}">{{ 'rhino.customer_service.contact_title' | t }}</h2>
+      <p>{{ 'rhino.customer_service.unavailable' | t }}</p>
+    {% endif %}
+    <div class="rhino-customer-service__contact">
+      <a href="/pages/contact">{{ 'rhino.customer_service.contact' | t }}</a>
+    </div>
+  </div>
+</section>
+{% schema %}
+{
+  "name": "t:sections.rhino_customer_service.name",
+  "tag": "section",
+  "class": "section",
+  "settings": [],
+  "presets": [{ "name": "t:sections.rhino_customer_service.name" }]
+}
+{% endschema %}

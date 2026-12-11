@@ -40,7 +40,7 @@
     "continuations": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 28,
+      "maxItems": 29,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -48,7 +48,7 @@
         "additionalProperties": false,
         "properties": {
           "itemId": { "enum": ["R3-006", "R3-007", "R3-008", "R3-009"] },
-          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A", "EPIC-L-POLICY2-B11B", "EPIC-L-POLICY2-B11C", "EPIC-L-POLICY2-B11S", "EPIC-L-POLICY2-B11S2", "EPIC-L-POLICY2-B11S3", "EPIC-L-POLICY2-B11S4", "EPIC-L-POLICY2-B11D1", "EPIC-L-POLICY2-B11D2", "EPIC-L-POLICY2-B11D3", "EPIC-L-POLICY2-B11D4", "EPIC-L-POLICY2-B11D5A", "EPIC-L-POLICY2-B11D5B", "EPIC-L-POLICY2-B11D5C"] },
+          "batchId": { "enum": ["EPIC-L-POLICY2-B09A", "EPIC-L-POLICY2-B09B", "EPIC-L-POLICY2-B09C-1", "EPIC-L-POLICY2-B09C-2", "EPIC-L-POLICY2-B09-HOSTED-CLOSURE", "EPIC-L-POLICY2-B10A", "EPIC-L-POLICY2-B10B", "EPIC-L-POLICY2-B10C", "EPIC-L-POLICY2-B10D", "EPIC-L-POLICY2-B10E", "EPIC-L-POLICY2-B11A", "EPIC-L-POLICY2-B11B", "EPIC-L-POLICY2-B11C", "EPIC-L-POLICY2-B11S", "EPIC-L-POLICY2-B11S2", "EPIC-L-POLICY2-B11S3", "EPIC-L-POLICY2-B11S4", "EPIC-L-POLICY2-B11D1", "EPIC-L-POLICY2-B11D2", "EPIC-L-POLICY2-B11D3", "EPIC-L-POLICY2-B11D4", "EPIC-L-POLICY2-B11D5A", "EPIC-L-POLICY2-B11D5B", "EPIC-L-POLICY2-B11D5C", "EPIC-L-POLICY2-B11F1"] },
           "engineeringStatus": { "type": "string" },
           "operationalStatus": { "enum": ["BLOCKED", "BLOCKED_EXTERNAL"] },
           "evidence": { "type": "string" }
@@ -192,6 +192,11 @@
           { "properties": {
             "itemId": { "const": "R3-009" }, "batchId": { "const": "EPIC-L-POLICY2-B11D5C" },
             "engineeringStatus": { "const": "LOCAL_SUCCESSOR_DISPOSITION_RECONCILIATION_AND_REPLACEMENT_HISTORY_QUALIFIED" }, "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11d5c-progress.json" }
+          } },
+          { "properties": {
+            "itemId": { "const": "R3-006" }, "batchId": { "const": "EPIC-L-POLICY2-B11F1" },
+            "engineeringStatus": { "const": "LOCAL_CUSTOMER_JOURNEY_AND_STOREFRONT_CANDIDATE_QUALIFIED" },
+            "operationalStatus": { "const": "BLOCKED" }, "evidence": { "const": "data/epic-l-policy2-b11f1-progress.json" }
           } }
         ]
       }

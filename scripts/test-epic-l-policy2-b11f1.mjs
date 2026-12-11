@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {chromium} from '@playwright/test';
+import Axe from '@axe-core/playwright';
+import {startCustomerJourney,renderJourney} from './start-epic-l-policy2-b11f1.mjs';
+import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json'};
+const AxeBuilder=Axe.default??Axe;
+test('native customer service navigation is inactive on normal storefront hosts',async()=>{
+ for(const route of journey.routes){
+  const html=await renderJourney(route,{host:'rhinolapidary.com'});
+  assert.match(html,/Private machine registration and support requests are not available/);
+  assert.match(html,/href="\/pages\/contact"/);
+  assert.doesNotMatch(html,/<form|<script|href="\/pages\/(?:support|machine-registration|support-request|warranty-inquiry|request-status)"/);
+ }
+ const fixture=await renderJourney(journey.routes[0]);
+ assert.equal((fixture.match(/class="rhino-customer-service__card"/g)||[]).length,4);
+});
+test('coherent local journey submits generated registration, safety support and warranty to actual D1', {timeout:120000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'rhino-b11f1-'));let app,browser;
+ t.after(async()=>{await browser?.close();await app?.close();await rm(dir,{recursive:true,force:true});});
+ app=await startCustomerJourney({directory:join(dir,'workspace')});
+ browser=await chromium.launch();
+ const context=await browser.newContext({viewport:{width:1140,height:900}});
+ const page=await context.newPage(),external=[];
+ page.on('request',r=>{if(!r.url().startsWith(app.url+'/'))external.push(r.url());});
+ await page.goto(app.url);
+ await page.getByRole('heading',{name:'Machine support',exact:true}).waitFor();
+ assert.equal(await page.getByRole('heading',{level:1}).count(),1);
+ for(const width of [1140,768,390]){
+  await page.setViewportSize({width,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual((await new AxeBuilder({page}).analyze()).violations.map(v=>v.id),[]);
+ }
+ await page.getByRole('link',{name:'Register a machine',exact:true}).click();
+ assert.equal(new URL(page.url()).pathname,'/pages/machine-registration');
+ await page.locator('[data-intake-form="REGISTRATION"] select[name="machineKey"] option:nth-child(2)').waitFor({state:'attached'});
+ await page.getByLabel('Machine model').selectOption({index:1});
+ await page.getByRole('button',{name:'Send registration'}).click();
+ await page.locator('[data-intake-form="REGISTRATION"] [data-form-status]').filter({hasText:'Receipt '}).waitFor();
+ assert.equal(await app.db.prepare('SELECT count(*) n FROM private_registrations').first('n'),1);
+ await page.getByRole('link',{name:'All support options'}).click();
+ await page.getByRole('link',{name:'Get machine support',exact:true}).click();
+ await page.getByLabel('Topic').selectOption('TECHNICAL_GUIDANCE');
+ await page.locator('[data-intake-form="SUPPORT"] select[name="machineKey"] option:nth-child(2)').waitFor({state:'attached'});
+ await page.getByRole('radio',{name:'Not sure'}).check();
+ await page.getByRole('button',{name:'Send support request'}).click();
+ await page.locator('[data-intake-form="SUPPORT"] [data-form-status]').filter({hasText:'Receipt '}).waitFor();
+ assert.equal(await app.db.prepare("SELECT count(*) n FROM private_support_cases WHERE safety_disposition='PRIVATE_SAFETY_REVIEW_REQUIRED'").first('n'),1);
+ await page.getByRole('link',{name:'All support options'}).click();
+ await page.getByRole('link',{name:'Get machine support',exact:true}).click();
+ await page.locator('[data-intake-form="SUPPORT"] select[name="machineKey"] option:nth-child(2)').waitFor({state:'attached'});
+ await page.getByLabel('Topic').selectOption('TECHNICAL_GUIDANCE');
+ await page.getByRole('radio',{name:'Yes',exact:true}).check();
+ await page.getByRole('button',{name:'Send support request'}).click();
+ await page.locator('[data-intake-form="SUPPORT"] [data-form-status]').filter({hasText:'Receipt '}).waitFor();
+ assert.equal(await app.db.prepare("SELECT count(*) n FROM private_support_cases WHERE state='SAFETY_HOLD'").first('n'),1);
+ await page.getByRole('link',{name:'All support options'}).click();
+ await page.getByRole('link',{name:'Warranty inquiry',exact:true}).click();
+ await page.locator('[data-intake-form="SUPPORT"] select[name="machineKey"] option:nth-child(2)').waitFor({state:'attached'});
+ assert.equal(await page.getByLabel('Topic').inputValue(),'WARRANTY_DECISION');
+ assert.equal(await page.getByLabel('Topic').locator('option').count(),1);
+ await page.getByRole('radio',{name:'No',exact:true}).check();
+ await page.getByRole('button',{name:'Send support request'}).click();
+ await page.locator('[data-intake-form="SUPPORT"] [data-form-status]').filter({hasText:'Receipt '}).waitFor();
+ assert.equal(await app.db.prepare('SELECT count(*) n FROM private_support_cases').first('n'),3);
+ assert.equal(await app.db.prepare('SELECT count(*) n FROM intake_receipts').first('n'),4);
+ assert.ok((await app.db.prepare('SELECT record_json FROM private_support_cases').all()).results.some(r=>r.record_json.includes('WARRANTY_DECISION')));
+ for(const width of [1140,768,390]){
+  await page.setViewportSize({width,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual((await new AxeBuilder({page}).analyze()).violations.map(v=>v.id),[]);
+ }
+ await page.getByRole('link',{name:'All support options'}).click();
+ await page.getByRole('link',{name:'Check a request',exact:true}).click();
+ assert.match(await page.locator('main').innerText(),/Receipt recovery is not available/);
+ assert.equal(await page.locator('form,input').count(),0);
+ await page.getByRole('link',{name:'Contact Rhino Lapidary'}).click();
+ assert.equal(new URL(page.url()).pathname,'/pages/contact');
+ assert.equal(await page.locator('form').count(),0);
+ assert.equal((await page.request.get(app.url+'/api/session')).status(),404);
+ assert.equal((await page.request.get(app.url+'/v1/receipts/anything')).status(),404);
+ assert.equal((await page.request.post(app.url+'/v1/intake/support',{data:{contact:{email:'synthetic@example.invalid'}}})).status(),403);
+ assert.equal((await page.request.post(app.url+'/v1/intake/support',{headers:{Origin:app.url},data:{kind:'SUPPORT',contact:{email:'other@example.invalid'},summary:'SYNTHETIC: Example machine question'}})).status(),422);
+ assert.equal((await page.request.post(app.url+'/v1/attachments',{headers:{Origin:app.url},data:{}})).status(),404);
+ assert.deepEqual(external,[]);
+ console.log('Four generated submissions committed to local D1; safety review, safety hold and warranty category verified; six axe viewport exercises; no external requests or staff/receipt/attachment access.');
+});

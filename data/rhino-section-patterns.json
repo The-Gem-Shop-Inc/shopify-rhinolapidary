@@ -155,6 +155,22 @@
       "requiresProductContext": false,
       "javascriptPolicy": "none",
       "notes": "Homepage-only lightweight link-group pattern. Approved because the equivalent Trade multicolumn and rich-text composition adds three stylesheet requests against the governed homepage request budget. Does not imply compatibility or technical capability."
+    },
+    {
+      "id": "customer-service",
+      "name": "Customer service",
+      "status": "approved",
+      "launchPriority": "important",
+      "preferredImplementation": "rhino_section",
+      "contentSources": [
+        "epic_l_policy2_customer_journey",
+        "locale_copy"
+      ],
+      "emptyBehavior": "neutral_contact_only",
+      "merchantAddable": true,
+      "requiresProductContext": false,
+      "javascriptPolicy": "none",
+      "notes": "Repository candidate only. Fixture host permits synthetic journey; real storefront renders neutral Contact fallback. Operational route publication and intake require separate release authority."
     }
   ]
 }
