@@ -1,0 +1,126 @@
+{
+  "itemId": "R3-006",
+  "batchId": "EPIC-L-POLICY2-B11F6",
+  "engineeringStatus": "LOCAL_INTEGRATED_CUSTOMER_JOURNEY_ACCEPTANCE_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "evidence": "data/epic-l-policy2-b11f6-progress.json",
+  "baseline": "a762029",
+  "scope": {
+    "syntheticOnly": true,
+    "localFixture": true,
+    "customerBatchesQualified": [
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6"
+    ],
+    "staffConsolidation": false,
+    "hostedQualification": false,
+    "customerReleaseAuthorized": false,
+    "realCustomerDataAuthorized": false,
+    "externalDelivery": false
+  },
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "durationMs": 41391,
+    "routes": 6,
+    "normalHostDenials": 5,
+    "receipts": 4,
+    "registrations": 2,
+    "supportCases": 3,
+    "safetyHolds": 1,
+    "safetyReviews": 1,
+    "warrantyInquiries": 1,
+    "objectGroups": 2,
+    "objects": 3,
+    "committedRetryRecoveries": 2,
+    "verificationDeliveries": 1,
+    "accessibilityStates": 15,
+    "accessibilityChecks": 45,
+    "viewportWidths": [
+      1140,
+      768,
+      390
+    ],
+    "axeViolations": 0,
+    "horizontalOverflow": 0,
+    "externalBrowserRequests": 0,
+    "productionActivations": 0,
+    "restoredEvidenceAuthority": 0,
+    "repeatDurationMs": 41999,
+    "repeatPassed": true
+  },
+  "readinessBlockersRemaining": 8,
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11f6.md",
+  "limitations": [
+    "Local Liquid representative chrome, Chromium and synthetic D1/R2 only; not full Shopify storefront or production processor qualification.",
+    "Generated PDF, JPEG and PNG examples verified by exact digest; no real attachments or fresh antivirus scan in F6. Separate F4D2 detached recovery evidence retained.",
+    "Synthetic challenge delivery only; no real identity verification, provider, email, actual customer data or external release.",
+    "No real warranty, ownership, safety disposition closure, resource publication or customer promise authorized."
+  ],
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "next": "Unified staff workspace planning and integration; subsequent hosted security/operational qualification remain separate.",
+  "regression": {
+    "passed": 10,
+    "failed": 0,
+    "totalDurationMs": 213863,
+    "gates": [
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f1",
+        "durationMs": 34832
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f2",
+        "durationMs": 24256
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f3",
+        "durationMs": 25053
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f4",
+        "durationMs": 30628
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f5",
+        "durationMs": 13501
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f6",
+        "durationMs": 45536
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-r3",
+        "durationMs": 929
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:registers",
+        "durationMs": 1946
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:theme-repository",
+        "durationMs": 816
+      },
+      {
+        "exitCode": 0,
+        "command": "theme:check",
+        "durationMs": 36366,
+        "filesInspected": 665,
+        "offenses": 0
+      }
+    ]
+  }
+}
