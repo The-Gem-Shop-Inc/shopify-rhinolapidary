@@ -1,5 +1,12 @@
 {% if request.host == 'customer.local' %}
-<section class="rhino-registration" data-customer-status aria-labelledby="RequestStatusHeading">
+<section class="rhino-registration" data-customer-status aria-labelledby="RequestStatusHeading"
+  data-received="{{ 'rhino.customer_service.status.received' | t | escape }}"
+  data-rejected="{{ 'rhino.customer_service.status.rejected' | t | escape }}"
+  data-processing="{{ 'rhino.customer_service.status.processing' | t | escape }}"
+  data-success="{{ 'rhino.customer_service.status.success' | t | escape }}"
+  data-failure="{{ 'rhino.customer_service.status.failure' | t | escape }}"
+  data-checking="{{ 'rhino.customer_service.status.checking' | t | escape }}"
+>
  <h2 id="RequestStatusHeading">{{ 'rhino.customer_service.status.heading' | t | escape }}</h2>
  <p>{{ 'rhino.customer_service.status.hint' | t | escape }}</p>
  <form method="post" hidden data-status-form>

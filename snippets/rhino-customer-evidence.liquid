@@ -1,5 +1,23 @@
 {% if request.host == 'customer.local' %}
-<section class="rhino-evidence" data-customer-evidence data-kind="{{ kind | escape }}" aria-labelledby="EvidenceHeading">
+<section class="rhino-evidence" data-customer-evidence data-kind="{{ kind | escape }}" aria-labelledby="EvidenceHeading"
+  data-loading="{{ 'rhino.customer_service.evidence.loading' | t | escape }}"
+  data-ready="{{ 'rhino.customer_service.evidence.ready' | t | escape }}"
+  data-unavailable="{{ 'rhino.customer_service.evidence.unavailable' | t | escape }}"
+  data-empty="{{ 'rhino.customer_service.evidence.empty' | t | escape }}"
+  data-reserving="{{ 'rhino.customer_service.evidence.reserving' | t | escape }}"
+  data-success="{{ 'rhino.customer_service.evidence.success' | t | escape }}"
+  data-failure="{{ 'rhino.customer_service.evidence.failure' | t | escape }}"
+  data-retry="{{ 'rhino.customer_service.evidence.retry' | t | escape }}"
+  data-received="{{ 'rhino.customer_service.evidence.received' | t | escape }}"
+  data-upload="{{ 'rhino.customer_service.evidence.upload' | t | escape }}"
+  data-purchase="{{ 'rhino.customer_service.evidence.purchase' | t | escape }}"
+  data-photo="{{ 'rhino.customer_service.evidence.photo' | t | escape }}"
+  data-correspondence="{{ 'rhino.customer_service.evidence.correspondence' | t | escape }}"
+  data-carrier="{{ 'rhino.customer_service.evidence.carrier' | t | escape }}"
+  data-warranty="{{ 'rhino.customer_service.evidence.warranty' | t | escape }}"
+  data-safety="{{ 'rhino.customer_service.evidence.safety' | t | escape }}"
+  data-support="{{ 'rhino.customer_service.evidence.support' | t | escape }}"
+>
  <h3 id="EvidenceHeading">{{ 'rhino.customer_service.evidence.heading' | t | escape }}</h3>
  <p>{{ 'rhino.customer_service.evidence.hint' | t | escape }}</p>
  <label for="EvidenceTarget">{{ 'rhino.customer_service.evidence.target' | t | escape }}</label><select id="EvidenceTarget" data-evidence-target></select>
@@ -12,4 +30,5 @@
  <button type="button" class="rhino-registration__primary" data-evidence-send disabled>{{ 'rhino.customer_service.evidence.upload' | t | escape }}</button>
  <p role="status" data-evidence-status></p>
  <p>{{ 'rhino.customer_service.evidence.optional' | t | escape }}</p>
-</section>{% endif %}
+</section>
+{% endif %}

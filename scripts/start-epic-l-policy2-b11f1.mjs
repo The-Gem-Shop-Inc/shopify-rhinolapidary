@@ -12,7 +12,7 @@ import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json
 const root=new URL('../',import.meta.url);
 const read=p=>readFile(new URL(p,root),'utf8');
 const copy=JSON.parse(readFileSync(new URL('locales/en.default.json',root),'utf8'));
-const engine=new Liquid({jsTruthy:false,root:fileURLToPath(new URL('snippets/',root)),extname:'.liquid'});
+const engine=new Liquid({jsTruthy:false,globals:{request:{host:journey.fixtureHost}},root:fileURLToPath(new URL('snippets/',root)),extname:'.liquid'});
 engine.registerFilter('t',key=>String(key).split('.').reduce((o,k)=>o?.[k],copy)??key);
 engine.registerFilter('asset_url',v=>'/assets/'+v);
 engine.registerFilter('stylesheet_tag',v=>'<link rel="stylesheet" href="'+v+'">');

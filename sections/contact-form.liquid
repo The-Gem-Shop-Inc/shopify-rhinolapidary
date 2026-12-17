@@ -16,12 +16,16 @@
 
 <div class="color-{{ section.settings.color_scheme }} gradient">
   <div class="contact page-width page-width--narrow section-{{ section.id }}-padding">
+    {%- assign heading_tag = 'h2' -%}
+    {%- if section.settings.page_heading and template.name == 'page' and template.suffix == 'contact' -%}
+      {%- assign heading_tag = 'h1' -%}
+    {%- endif -%}
     {%- if section.settings.heading != blank -%}
-      <h2 class="title title-wrapper--no-top-margin inline-richtext {{ section.settings.heading_size }}{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
+      <{{ heading_tag }} class="title title-wrapper--no-top-margin inline-richtext {{ section.settings.heading_size }}{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
         {{ section.settings.heading }}
-      </h2>
+      </{{ heading_tag }}>
     {%- else -%}
-      <h2 class="visually-hidden">{{ 'templates.contact.form.title' | t }}</h2>
+      <{{ heading_tag }} class="visually-hidden">{{ 'templates.contact.form.title' | t }}</{{ heading_tag }}>
     {%- endif -%}
     {%- liquid
       assign contact_form_class = 'isolate'
@@ -144,6 +148,12 @@
     "groups": ["header", "footer"]
   },
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "page_heading",
+      "label": "t:sections.contact-form.settings.page_heading",
+      "default": false
+    },
     {
       "type": "inline_richtext",
       "id": "heading",
