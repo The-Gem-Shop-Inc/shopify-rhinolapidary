@@ -1,0 +1,38 @@
+{
+  "status": "PROPOSED_ONLY",
+  "dependency": "dep-support-route",
+  "active": false,
+  "retain": "/pages/contact",
+  "routes": [
+    {
+      "path": "/pages/support",
+      "template": "page.rhino-service",
+      "kind": "hub",
+      "placement": "mega-support-center / footer-model-support-center"
+    },
+    {
+      "path": "/pages/machine-registration",
+      "template": "page.rhino-machine-registration",
+      "kind": "registration",
+      "placement": "hub-only"
+    },
+    {
+      "path": "/pages/support-request",
+      "template": "page.rhino-support-request",
+      "kind": "support",
+      "placement": "hub-only"
+    },
+    {
+      "path": "/pages/warranty-inquiry",
+      "template": "page.rhino-warranty-inquiry",
+      "kind": "warranty",
+      "placement": "hub-only"
+    },
+    {
+      "path": "/pages/request-status",
+      "template": "page.rhino-request-status",
+      "kind": "status",
+      "placement": "hub-only"
+    }
+  ]
+}

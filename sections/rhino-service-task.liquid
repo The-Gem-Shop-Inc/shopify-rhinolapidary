@@ -1,0 +1,50 @@
+{% comment %}
+  Rhino section pattern: customer-service
+  Dedicated page templates only. No theme editor or deployed host enables intake.
+{% endcomment %}
+{{ 'rhino-customer-service.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign expected_suffix = 'rhino-' | append: page.handle
+  assign task = ''
+  if request.host == 'customer.local' and template.name == 'page' and template.suffix == expected_suffix
+    case page.handle
+      when 'machine-registration'
+        assign task = 'registration'
+      when 'support-request'
+        assign task = 'support'
+      when 'warranty-inquiry'
+        assign task = 'warranty'
+      when 'request-status'
+        assign task = 'status'
+    endcase
+  endif
+-%}
+<section class="rhino-section rhino-customer-service" aria-labelledby="ServiceTask-{{ section.id }}">
+  <div class="rhino-customer-service__inner">
+    {% if task != blank %}
+      <nav aria-label="{{ 'rhino.customer_service.navigation' | t | escape }}">
+        <a href="/pages/support">{{ 'rhino.customer_service.back' | t | escape }}</a>
+      </nav>
+      <p class="rhino-customer-service__notice">{{ 'rhino.customer_service.preview' | t | escape }}</p>
+      <h2 id="ServiceTask-{{ section.id }}">{{ 'rhino.customer_service.next' | t | escape }}</h2>
+      {% assign description = 'rhino.customer_service.' | append: page.handle | append: '.description' %}
+      <p>{{ description | t | escape }}</p>
+    {% else %}
+      <h2 id="ServiceTask-{{ section.id }}">{{ 'rhino.customer_service.contact_title' | t | escape }}</h2>
+      <p>{{ 'rhino.customer_service.unavailable' | t | escape }}</p>
+    {% endif %}
+    <div class="rhino-customer-service__contact">
+      <a href="/pages/contact">{{ 'rhino.customer_service.contact' | t | escape }}</a>
+    </div>
+  </div>
+</section>
+{% schema %}
+{
+  "name": "t:sections.rhino_service_task.name",
+  "tag": "section",
+  "class": "section",
+  "enabled_on": { "templates": ["page"] },
+  "limit": 1,
+  "settings": []
+}
+{% endschema %}
