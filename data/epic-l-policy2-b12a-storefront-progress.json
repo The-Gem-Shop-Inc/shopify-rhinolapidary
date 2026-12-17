@@ -1,0 +1,111 @@
+{
+  "batch": "EPIC-L-POLICY2-B12A-STOREFRONT",
+  "date": "2026-12-17",
+  "engineeringStatus": "LOCAL_SYNTHETIC_ADAPTER_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "baseline": "f7cea5b351e753a3fdfa6fca97e0489c2122a7e8",
+  "inactiveCandidate": "d0232a998bf7c028c78ef29d26d8fb7e2f6f8bab",
+  "employeeBaseline": "c97f4a99c87fa49f5fc815cf39923ac6416ca968",
+  "gatewayFixture": "535d9a6c85d321e698228a418abac243a3ce3106",
+  "proposal": "data/epic-l-policy2-b12a-gateway.json",
+  "version": "1.0.0",
+  "report": "docs/project/implementation-records/epic-l-policy2-b12a-storefront.md",
+  "command": "npm run validate:epic-l-policy2-b12a",
+  "scope": {
+    "loopback": true,
+    "generatedOnly": true,
+    "privateProcessor": "Miniflare D1/R2",
+    "hosted": false,
+    "connectedTheme": false,
+    "staffGrants": 0,
+    "shopifyWrites": 0,
+    "externalDeliveries": 0,
+    "productionActivations": 0,
+    "b12bAuthorized": false
+  },
+  "proof": {
+    "durationMs": 43743,
+    "clientChecks": 81,
+    "expectedErrorResponses": 53,
+    "syntheticDeliveries": 2,
+    "receipts": 2,
+    "registrations": 2,
+    "safetyHoldCases": 1,
+    "storedObjects": 1,
+    "renewals": 1,
+    "restoredUploadGrants": 0,
+    "interruptedIntakeRecovered": true,
+    "interruptedUploadRecovered": true,
+    "credentialedCorsBrowser": true,
+    "hostOnlyCookie": true,
+    "revocationDuringReadDenied": true,
+    "unexpectedStaffProjectionDenied": true
+  },
+  "regression": {
+    "unchangedCandidateBlobs": 20,
+    "storefront": {
+      "passed": 2,
+      "failed": 0,
+      "routes": 6,
+      "states": 15,
+      "widths": [
+        1140,
+        768,
+        390,
+        320
+      ],
+      "axeChecks": 60,
+      "violations": 0,
+      "overflow": 0,
+      "externalBrowserRequests": 0,
+      "durationMs": 264214
+    },
+    "b11f1Through6": {
+      "passed": [
+        2,
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "failed": 0,
+      "f6AxeChecks": 45,
+      "f6Violations": 0
+    },
+    "g1": {
+      "passed": 1,
+      "axeChecks": 3,
+      "violations": 0
+    },
+    "r3Passed": 23,
+    "otherPassed": [
+      "registers",
+      "theme-architecture",
+      "global-navigation-ia",
+      "homepage-performance"
+    ]
+  },
+  "openChecks": {
+    "themeCheck": {
+      "files": 679,
+      "warnings": 1,
+      "errors": 0
+    },
+    "missingPatternMarkers": 3,
+    "aggregateRhinoJsGzipBytes": 17241,
+    "limitBytes": 10240,
+    "withoutCustomerScriptsGzipBytes": 12473
+  },
+  "readinessBlockers": [
+    "DECISION_PROVENANCE_UNRESOLVED",
+    "POLICY_CUSTOMER_COPY_NOT_APPROVED",
+    "COVERAGE_APPROVAL_PENDING",
+    "RESOURCE_APPROVAL_PENDING",
+    "SUPPORT_OPERATIONS_UNRESOLVED",
+    "MANUFACTURER_HANDOFF_UNRESOLVED",
+    "PRIVACY_RETENTION_UNRESOLVED",
+    "M1_ACTIVATION_BLOCKED"
+  ],
+  "next": "Backend review of the contract and B12B plan. Separate authorization required before hosted work."
+}
