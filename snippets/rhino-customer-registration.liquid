@@ -1,0 +1,83 @@
+{% if request.host == 'customer.local' %}
+<div class="rhino-registration" data-registration-preview>
+  <form method="post" data-registration-form>
+    <div data-registration-error role="alert" tabindex="-1" hidden></div>
+    <fieldset>
+      <legend>{{ 'rhino.customer_service.registration.contact' | t | escape }}</legend>
+      <label for="RegistrationEmail">{{ 'rhino.customer_service.registration.email' | t | escape }}</label>
+      <input id="RegistrationEmail" name="email" type="email" value="synthetic@example.invalid" readonly required autocomplete="off">
+      <p class="rhino-registration__hint">{{ 'rhino.customer_service.registration.example' | t | escape }}</p>
+    </fieldset>
+    <fieldset>
+      <legend>{{ 'rhino.customer_service.registration.machines' | t | escape }}</legend>
+      <p>{{ 'rhino.customer_service.registration.instructions' | t | escape }}</p>
+      <p data-catalog-status role="status">{{ 'rhino.customer_service.registration.loading' | t | escape }}</p>
+      <button type="button" data-catalog-retry hidden>{{ 'rhino.customer_service.registration.retry' | t | escape }}</button>
+      <div data-machine-list></div>
+      <button type="button" data-add-machine disabled>{{ 'rhino.customer_service.registration.add' | t | escape }}</button>
+      <p data-machine-count aria-live="polite"></p>
+    </fieldset>
+    <p>{{ 'rhino.customer_service.registration.eligibility' | t | escape }}</p>
+    <button class="rhino-registration__primary" type="submit" data-review disabled>{{ 'rhino.customer_service.registration.review' | t | escape }}</button>
+  </form>
+  <template data-machine-template>
+    <fieldset class="rhino-registration__machine">
+      <legend>{{ 'rhino.customer_service.registration.machine' | t | escape }} <span data-number></span></legend>
+      <label>{{ 'rhino.customer_service.registration.model' | t | escape }}<select name="machineKey" required><option value="">{{ 'rhino.customer_service.registration.choose' | t | escape }}</option></select></label>
+      <label>{{ 'rhino.customer_service.registration.path' | t | escape }}
+        <select name="registrationPath" required>
+          <option value="NEW_REGISTRATION">{{ 'rhino.customer_service.registration.new_purchase' | t | escape }}</option>
+          <option value="PRIOR_PURCHASE_EXCEPTION">{{ 'rhino.customer_service.registration.earlier_purchase' | t | escape }}</option>
+          <option value="PRIOR_REGISTRATION_EXCEPTION">{{ 'rhino.customer_service.registration.previous_registration' | t | escape }}</option>
+        </select>
+      </label>
+      <label>{{ 'rhino.customer_service.registration.purchase' | t | escape }}
+        <select name="purchaseEvidenceChoice" required>
+          <option value="UNAVAILABLE">{{ 'rhino.customer_service.registration.unavailable' | t | escape }}</option>
+          <option value="AVAILABLE_SAMPLE">{{ 'rhino.customer_service.registration.sample' | t | escape }}</option>
+        </select>
+      </label>
+      <div data-prior-field hidden>
+        <label>{{ 'rhino.customer_service.registration.prior' | t | escape }}
+          <select name="priorRegistrationChoice" disabled>
+            <option value="UNAVAILABLE">{{ 'rhino.customer_service.registration.unavailable' | t | escape }}</option>
+            <option value="AVAILABLE_SAMPLE">{{ 'rhino.customer_service.registration.prior_sample' | t | escape }}</option>
+          </select>
+        </label>
+        <p class="rhino-registration__hint">{{ 'rhino.customer_service.registration.prior_hint' | t | escape }}</p>
+      </div>
+      <label>{{ 'rhino.customer_service.registration.used' | t | escape }}
+        <select name="firstUseState" required>
+          <option value="UNKNOWN">{{ 'rhino.customer_service.registration.unknown' | t | escape }}</option>
+          <option value="NOT_STARTED">{{ 'rhino.customer_service.registration.unused' | t | escape }}</option>
+          <option value="DECLARED_DATE">{{ 'rhino.customer_service.registration.known_date' | t | escape }}</option>
+        </select>
+      </label>
+      <label data-date-field hidden>{{ 'rhino.customer_service.registration.first_date' | t | escape }}<input name="firstUseDate" type="date" disabled></label>
+      <button type="button" data-remove-machine>{{ 'rhino.customer_service.registration.remove' | t | escape }}</button>
+    </fieldset>
+  </template>
+  <section data-confirmation hidden aria-labelledby="RegistrationReview">
+    <h2 id="RegistrationReview" tabindex="-1">{{ 'rhino.customer_service.registration.review_heading' | t | escape }}</h2>
+    <p>{{ 'rhino.customer_service.registration.review_hint' | t | escape }}</p>
+    <ol data-review-list></ol>
+    <p data-submission-status role="status"></p>
+    <div data-submission-error role="alert" tabindex="-1" hidden></div>
+    <div class="rhino-registration__actions">
+      <button type="button" data-edit>{{ 'rhino.customer_service.registration.edit' | t | escape }}</button>
+      <button type="button" class="rhino-registration__primary" data-send>{{ 'rhino.customer_service.registration.send' | t | escape }}</button>
+    </div>
+  </section>
+  <section data-receipt hidden aria-labelledby="RegistrationReceipt">
+    <h2 id="RegistrationReceipt" tabindex="-1">{{ 'rhino.customer_service.registration.received' | t | escape }}</h2>
+    <p data-receipt-message></p>
+    <p class="rhino-registration__reference">{{ 'rhino.customer_service.registration.reference' | t | escape }} <strong data-receipt-id></strong></p>
+    <p>{{ 'rhino.customer_service.registration.disclaimer' | t | escape }}</p>
+    <div class="rhino-registration__actions">
+      <button type="button" data-new>{{ 'rhino.customer_service.registration.more' | t | escape }}</button>
+      <a href="/pages/support">{{ 'rhino.customer_service.registration.back' | t | escape }}</a>
+    </div>
+  </section>
+  <noscript><p>{{ 'rhino.customer_service.registration.requires_js' | t | escape }} <a href="/pages/support">{{ 'rhino.customer_service.registration.options' | t | escape }}</a>.</p></noscript>
+</div>
+{% endif %}

@@ -29,6 +29,7 @@
       <h2 id="ServiceTask-{{ section.id }}">{{ 'rhino.customer_service.next' | t | escape }}</h2>
       {% assign description = 'rhino.customer_service.' | append: page.handle | append: '.description' %}
       <p>{{ description | t | escape }}</p>
+      {% render 'rhino-service-panel', task: task %}
     {% else %}
       <h2 id="ServiceTask-{{ section.id }}">{{ 'rhino.customer_service.contact_title' | t | escape }}</h2>
       <p>{{ 'rhino.customer_service.unavailable' | t | escape }}</p>

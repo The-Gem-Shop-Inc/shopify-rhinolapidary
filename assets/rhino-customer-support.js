@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if(location.hostname!=='127.0.0.1')return;
   const root=document.querySelector('[data-support-preview]');
   if(!root)return;
   const $=s=>root.querySelector(s),form=$('[data-support-form]'),review=$('[data-confirmation]'),receipt=$('[data-receipt]'),machine=form.elements.machineKey,category=form.elements.category;

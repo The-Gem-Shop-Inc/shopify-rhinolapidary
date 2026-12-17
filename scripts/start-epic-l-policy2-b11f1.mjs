@@ -17,8 +17,8 @@ engine.registerFilter('t',key=>String(key).split('.').reduce((o,k)=>o?.[k],copy)
 engine.registerFilter('asset_url',v=>'/assets/'+v);
 engine.registerFilter('stylesheet_tag',v=>'<link rel="stylesheet" href="'+v+'">');
 const section=(await read('sections/rhino-customer-service.liquid')).replace(/{% schema %}[\s\S]*?{% endschema %}/g,'');
-const registrationMarkup=await read('scripts/lib/epic-l-policy2/b11f2-registration.liquid');
-const supportMarkup=await read('scripts/lib/epic-l-policy2/b11f3-support.liquid');
+const registrationMarkup=await read('snippets/rhino-customer-registration.liquid');
+const supportMarkup=await read('snippets/rhino-customer-support.liquid');
 const evidenceMarkup=await read('scripts/lib/epic-l-policy2/b11f4-evidence.liquid');
 const statusMarkup=await read('scripts/lib/epic-l-policy2/b11f5-status.liquid');
 const previous=await read('server/epic-l-policy2-intake/public/index.html');

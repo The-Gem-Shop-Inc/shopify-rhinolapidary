@@ -29,7 +29,7 @@ test('extended format requires explicit local authority and exact conservative d
  ])assert.throws(()=>validate({...base,machines:[{...base.machines[0],...patch}]}));
  assert.throws(()=>validate({...base,contact:{email:'other@example.invalid'}}),{code:'SYNTHETIC_DATA_REQUIRED'});
  assert.throws(()=>validate({...base,machines:Array(6).fill(base.machines[0])}),{code:'MACHINE_COUNT_INVALID'});
- const snippet=await readFile('scripts/lib/epic-l-policy2/b11f2-registration.liquid','utf8');
+ const snippet=await readFile('snippets/rhino-customer-registration.liquid','utf8');
  assert.equal((await new Liquid().parseAndRender(snippet,{request:{host:'rhinolapidary.com'}})).trim(),'');
 });
 test('customer registration review, lost receipt response and exact retry through actual D1',{timeout:120000},async t=>{

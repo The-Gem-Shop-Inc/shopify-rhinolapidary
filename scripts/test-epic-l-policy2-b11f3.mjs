@@ -10,7 +10,7 @@ import {startCustomerJourney,renderJourney} from './start-epic-l-policy2-b11f1.m
 import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json'};
 const AxeBuilder=Axe.default??Axe;
 test('support and warranty candidates cannot mount on normal storefront hosts',async()=>{
- const snippet=await readFile('scripts/lib/epic-l-policy2/b11f3-support.liquid','utf8'),liquid=new Liquid();
+ const snippet=await readFile('snippets/rhino-customer-support.liquid','utf8'),liquid=new Liquid();
  for(const kind of ['support','warranty'])assert.equal((await liquid.parseAndRender(snippet,{request:{host:'rhinolapidary.com'},kind})).trim(),'');
  assert.equal(journey.routes.find(r=>r.kind==='warranty').title,'Warranty assistance');
  const hub=await renderJourney(journey.routes[0]);

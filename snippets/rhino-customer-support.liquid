@@ -1,0 +1,71 @@
+{% if request.host == 'customer.local' %}
+<div class="rhino-registration rhino-support" data-support-preview data-kind="{{ kind | escape }}">
+  <form method="post" data-support-form>
+    <div role="alert" tabindex="-1" data-form-error hidden></div>
+    <fieldset>
+      <legend>{{ 'rhino.customer_service.support.contact' | t | escape }}</legend>
+      <label for="SupportEmail">{{ 'rhino.customer_service.support.email' | t | escape }}</label>
+      <input id="SupportEmail" name="email" type="email" value="synthetic@example.invalid" readonly required autocomplete="off">
+      <p class="rhino-registration__hint">{{ 'rhino.customer_service.support.example' | t | escape }}</p>
+    </fieldset>
+    <fieldset>
+      <legend>{{ 'rhino.customer_service.support.issue' | t | escape }}</legend>
+      {% if kind == 'warranty' %}
+      <p>{{ 'rhino.customer_service.support.warranty_hint' | t | escape }}</p>
+      <input type="hidden" name="category" value="WARRANTY_DECISION">
+      {% else %}
+      <label for="SupportTopic">{{ 'rhino.customer_service.support.topic' | t | escape }}</label><select id="SupportTopic" name="category" required>
+        <option value="">{{ 'rhino.customer_service.support.choose' | t | escape }}</option>
+        <option value="TECHNICAL_GUIDANCE">{{ 'rhino.customer_service.support.technical' | t | escape }}</option>
+        <option value="PARTS_QUESTION">{{ 'rhino.customer_service.support.parts' | t | escape }}</option>
+        <option value="SHIPPING_CLAIM">{{ 'rhino.customer_service.support.shipping' | t | escape }}</option>
+        <option value="MANUFACTURER_REFERRAL">{{ 'rhino.customer_service.support.manufacturer' | t | escape }}</option>
+      </select>
+      <p class="rhino-registration__hint">{{ 'rhino.customer_service.support.warranty_link' | t | escape }} <a href="/pages/warranty-inquiry">{{ 'rhino.customer_service.support.warranty' | t | escape }}</a>.</p>
+      {% endif %}
+      <label for="SupportMachine">{{ 'rhino.customer_service.support.model' | t | escape }}</label><select id="SupportMachine" name="machineKey" disabled><option value="">{{ 'rhino.customer_service.support.optional' | t | escape }}</option></select>
+      <p role="status" data-catalog-status>{{ 'rhino.customer_service.support.loading' | t | escape }}</p>
+      <button type="button" data-catalog-retry hidden>{{ 'rhino.customer_service.support.retry' | t | escape }}</button>
+      <label>{{ 'rhino.customer_service.support.summary' | t | escape }}<textarea name="summary" rows="4" maxlength="4000" readonly required>SYNTHETIC: Example machine question</textarea></label>
+      <p class="rhino-registration__hint">{{ 'rhino.customer_service.support.sample' | t | escape }}</p>
+    </fieldset>
+    <fieldset>
+      <legend>{{ 'rhino.customer_service.support.safety' | t | escape }}</legend>
+      <p>{{ 'rhino.customer_service.support.safety_hint' | t | escape }}</p>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="YES" required> {{ 'rhino.customer_service.support.yes' | t | escape }}</label>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="NO"> {{ 'rhino.customer_service.support.no' | t | escape }}</label>
+      <label class="rhino-support__choice"><input type="radio" name="safetyConcern" value="UNSURE"> {{ 'rhino.customer_service.support.unsure' | t | escape }}</label>
+      <div class="rhino-support__warning" data-safety-warning role="status" hidden>
+        <strong>{{ 'rhino.customer_service.support.precaution' | t | escape }}</strong>
+        <p>{{ 'rhino.customer_service.support.stop' | t | escape }}</p>
+      </div>
+    </fieldset>
+    <p>{{ 'rhino.customer_service.support.disclaimer' | t | escape }}</p>
+    <button type="submit" class="rhino-registration__primary" data-review disabled>{{ 'rhino.customer_service.support.review' | t | escape }}</button>
+  </form>
+  <section data-confirmation hidden aria-labelledby="SupportReview">
+    <h2 id="SupportReview" tabindex="-1">{{ 'rhino.customer_service.support.review_heading' | t | escape }}</h2>
+    <dl data-review-list></dl>
+    <div class="rhino-support__warning" data-review-warning hidden>
+      <strong>{{ 'rhino.customer_service.support.precaution' | t | escape }}</strong><p>{{ 'rhino.customer_service.support.review_stop' | t | escape }}</p>
+    </div>
+    <p data-submission-status role="status"></p>
+    <div role="alert" tabindex="-1" data-submission-error hidden></div>
+    <div class="rhino-registration__actions">
+      <button type="button" data-edit>{{ 'rhino.customer_service.support.edit' | t | escape }}</button>
+      <button type="button" class="rhino-registration__primary" data-send>{{ 'rhino.customer_service.support.send' | t | escape }}</button>
+    </div>
+  </section>
+  <section data-receipt hidden aria-labelledby="SupportReceipt">
+    <h2 id="SupportReceipt" tabindex="-1">{{ 'rhino.customer_service.support.received' | t | escape }}</h2>
+    <p data-receipt-message></p>
+    <div class="rhino-support__warning" data-receipt-warning hidden>
+      <strong>{{ 'rhino.customer_service.support.precaution' | t | escape }}</strong><p>{{ 'rhino.customer_service.support.receipt_stop' | t | escape }}</p>
+    </div>
+    <p class="rhino-registration__reference">{{ 'rhino.customer_service.support.reference' | t | escape }} <strong data-receipt-id></strong></p>
+    <p>{{ 'rhino.customer_service.support.receipt_hint' | t | escape }}</p>
+    <a href="/pages/support">{{ 'rhino.customer_service.support.back' | t | escape }}</a>
+  </section>
+  <noscript><p>{{ 'rhino.customer_service.support.requires_js' | t | escape }} <a href="/pages/support">{{ 'rhino.customer_service.support.options' | t | escape }}</a>.</p></noscript>
+</div>
+{% endif %}

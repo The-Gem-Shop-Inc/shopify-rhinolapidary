@@ -64,3 +64,24 @@
 .rhino-registration__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rhino-space-3); }
 .rhino-registration__reference { overflow-wrap: anywhere; }
 .rhino-registration [data-review-list] li { margin-block: var(--rhino-space-2); }
+
+.rhino-registration,
+.rhino-registration label,
+.rhino-registration [data-machine-list],
+.rhino-registration [data-review-list] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rhino-registration form,
+.rhino-registration fieldset,
+.rhino-registration [data-machine-list] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rhino-registration a { color: var(--rhino-color-link); }
+.rhino-registration button { max-width: 100%; overflow-wrap: anywhere; }
+@media screen and (max-width: 749px) {
+  .rhino-customer-service .rhino-registration { padding-inline: 0; }
+  .rhino-registration fieldset,
+  .rhino-registration [data-confirmation],
+  .rhino-registration [data-receipt] { padding: var(--rhino-space-3); }
+}
