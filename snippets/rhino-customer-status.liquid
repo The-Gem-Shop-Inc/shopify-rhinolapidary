@@ -1,0 +1,25 @@
+{% if request.host == 'customer.local' %}
+<section class="rhino-registration" data-customer-status aria-labelledby="RequestStatusHeading">
+ <h2 id="RequestStatusHeading">{{ 'rhino.customer_service.status.heading' | t | escape }}</h2>
+ <p>{{ 'rhino.customer_service.status.hint' | t | escape }}</p>
+ <form method="post" hidden data-status-form>
+  <label for="StatusReceipt">{{ 'rhino.customer_service.status.reference' | t | escape }}</label>
+  <input id="StatusReceipt" name="receipt" autocomplete="off" required maxlength="37" pattern="rcpt_[a-f0-9]{32}">
+  <button class="rhino-registration__primary" type="submit">{{ 'rhino.customer_service.status.check' | t | escape }}</button>
+  <button type="button" data-status-begin>{{ 'rhino.customer_service.status.recover' | t | escape }}</button>
+ </form>
+ <form method="post" hidden data-status-verify-form>
+  <label for="StatusCode">{{ 'rhino.customer_service.status.code' | t | escape }}</label>
+  <input id="StatusCode" name="code" type="password" autocomplete="off" required maxlength="64" pattern="[a-f0-9]{64}">
+  <button class="rhino-registration__primary" type="submit">{{ 'rhino.customer_service.status.verify' | t | escape }}</button>
+ </form>
+ <p class="form-status" role="status" data-status-message></p>
+ <section data-status-result hidden aria-labelledby="StatusResultHeading">
+  <h3 id="StatusResultHeading" tabindex="-1">{{ 'rhino.customer_service.status.result' | t | escape }}</h3>
+  <p data-status-summary></p>
+  <p data-status-reference></p>
+  <p>{{ 'rhino.customer_service.status.disclaimer' | t | escape }}</p>
+ </section>
+ <p><a href="/pages/contact">{{ 'rhino.customer_service.status.contact' | t | escape }}</a> {{ 'rhino.customer_service.status.help' | t | escape }}</p>
+</section>
+{% endif %}

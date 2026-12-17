@@ -1,0 +1,15 @@
+{% if request.host == 'customer.local' %}
+<section class="rhino-evidence" data-customer-evidence data-kind="{{ kind | escape }}" aria-labelledby="EvidenceHeading">
+ <h3 id="EvidenceHeading">{{ 'rhino.customer_service.evidence.heading' | t | escape }}</h3>
+ <p>{{ 'rhino.customer_service.evidence.hint' | t | escape }}</p>
+ <label for="EvidenceTarget">{{ 'rhino.customer_service.evidence.target' | t | escape }}</label><select id="EvidenceTarget" data-evidence-target></select>
+ <label for="EvidencePurpose">{{ 'rhino.customer_service.evidence.purpose' | t | escape }}</label><select id="EvidencePurpose" data-evidence-purpose></select>
+ <fieldset><legend>{{ 'rhino.customer_service.evidence.examples' | t | escape }}</legend>
+ <label class="rhino-support__choice"><input type="checkbox" value="machine-photo"> {{ 'rhino.customer_service.evidence.jpeg' | t | escape }}</label>
+ <label class="rhino-support__choice"><input type="checkbox" value="detail-photo"> {{ 'rhino.customer_service.evidence.png' | t | escape }}</label>
+ <label class="rhino-support__choice"><input type="checkbox" value="purchase-document"> {{ 'rhino.customer_service.evidence.pdf' | t | escape }}</label>
+ </fieldset>
+ <button type="button" class="rhino-registration__primary" data-evidence-send disabled>{{ 'rhino.customer_service.evidence.upload' | t | escape }}</button>
+ <p role="status" data-evidence-status></p>
+ <p>{{ 'rhino.customer_service.evidence.optional' | t | escape }}</p>
+</section>{% endif %}

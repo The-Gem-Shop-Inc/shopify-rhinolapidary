@@ -3,11 +3,18 @@
   {{ 'rhino-customer-registration.css' | asset_url | stylesheet_tag }}
   {% case task %}
     {% when 'registration' %}
-      {% render 'rhino-customer-registration' %}
+      {% render 'rhino-customer-registration', evidence: true, recovery: true %}
       <script src="{{ 'rhino-customer-registration.js' | asset_url }}" defer></script>
     {% when 'support', 'warranty' %}
       {{ 'rhino-customer-support.css' | asset_url | stylesheet_tag }}
-      {% render 'rhino-customer-support', kind: task %}
+      {% render 'rhino-customer-support', kind: task, evidence: true, recovery: true %}
       <script src="{{ 'rhino-customer-support.js' | asset_url }}" defer></script>
+    {% when 'status' %}
+      {% render 'rhino-customer-status' %}
+      <script src="{{ 'rhino-customer-status.js' | asset_url }}" defer></script>
   {% endcase %}
+  {% if task != 'status' %}
+    {{ 'rhino-customer-evidence.css' | asset_url | stylesheet_tag }}
+    <script src="{{ 'rhino-customer-evidence.js' | asset_url }}" defer></script>
+  {% endif %}
 {% endif %}

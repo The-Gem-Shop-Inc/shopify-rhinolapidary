@@ -1,5 +1,6 @@
 (() => {
  'use strict';
+ if(location.hostname!=='127.0.0.1')return;
  const root=document.querySelector('[data-customer-evidence]');if(!root)return;
  const receipt=root.closest('[data-receipt]'),$=s=>root.querySelector(s),target=$('[data-evidence-target]'),purpose=$('[data-evidence-purpose]'),button=$('[data-evidence-send]'),status=$('[data-evidence-status]');
  let id=null,busy=false,submitted=null,options=[];
@@ -9,7 +10,7 @@
   id=receipt.querySelector('[data-receipt-id]').textContent;
   submitted=null;button.disabled=false;button.textContent='Upload selected examples';
   for(const c of root.querySelectorAll('input[type=checkbox]')){c.checked=false;c.disabled=false;}
-  target.disabled=false;purpose.disabled=false;target.replaceChildren();
+  target.disabled=false;purpose.disabled=false;target.replaceChildren();purpose.replaceChildren();
   button.disabled=true;target.disabled=true;purpose.disabled=true;options=[];
   const requested=id;
   setStatus('Loading evidence options.');

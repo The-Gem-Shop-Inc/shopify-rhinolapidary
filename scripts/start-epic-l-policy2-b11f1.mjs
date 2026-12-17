@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Liquid} from 'liquidjs';
 import {createCustomerQuarantine} from '../server/epic-l-policy2-lifecycle/customer-quarantine.mjs';
 import {createCustomerReceiptRecovery} from '../server/epic-l-policy2-lifecycle/customer-receipt-recovery.mjs';
@@ -12,15 +12,14 @@ import journey from '../data/epic-l-policy2-b11f1-journey.json' with {type:'json
 const root=new URL('../',import.meta.url);
 const read=p=>readFile(new URL(p,root),'utf8');
 const copy=JSON.parse(readFileSync(new URL('locales/en.default.json',root),'utf8'));
-const engine=new Liquid({jsTruthy:false});
+const engine=new Liquid({jsTruthy:false,root:fileURLToPath(new URL('snippets/',root)),extname:'.liquid'});
 engine.registerFilter('t',key=>String(key).split('.').reduce((o,k)=>o?.[k],copy)??key);
 engine.registerFilter('asset_url',v=>'/assets/'+v);
 engine.registerFilter('stylesheet_tag',v=>'<link rel="stylesheet" href="'+v+'">');
 const section=(await read('sections/rhino-customer-service.liquid')).replace(/{% schema %}[\s\S]*?{% endschema %}/g,'');
 const registrationMarkup=await read('snippets/rhino-customer-registration.liquid');
 const supportMarkup=await read('snippets/rhino-customer-support.liquid');
-const evidenceMarkup=await read('scripts/lib/epic-l-policy2/b11f4-evidence.liquid');
-const statusMarkup=await read('scripts/lib/epic-l-policy2/b11f5-status.liquid');
+const statusMarkup=await read('snippets/rhino-customer-status.liquid');
 const previous=await read('server/epic-l-policy2-intake/public/index.html');
 const formMarkup=previous.slice(previous.indexOf('<main class="policy2-intake"'),previous.indexOf('</main>')+7);
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -29,10 +28,10 @@ export async function renderJourney(route,{host=journey.fixtureHost,receiptRecov
  return engine.parseAndRender(markup,{request:{host},page:{handle:route.handle},section:{id:'customer-service'}});
 }
 async function forms(route,extendedRegistration,extendedSupport,customerEvidence,customerRecovery){
- if(customerRecovery&&route.kind==='status')return statusMarkup+'<script src="/assets/rhino-customer-status.js" defer></script>';
- const addEvidence=async html=>customerEvidence?html.replace('<p class="rhino-registration__reference">',await engine.parseAndRender(evidenceMarkup,{kind:route.kind})+'<p class="rhino-registration__reference">')+'<link rel="stylesheet" href="/assets/rhino-customer-evidence.css"><script src="/assets/rhino-customer-evidence.js" defer></script>':html;
- if(extendedSupport&&['support','warranty'].includes(route.kind))return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css"><link rel="stylesheet" href="/assets/rhino-customer-support.css">'+await engine.parseAndRender(supportMarkup,{request:{host:journey.fixtureHost},kind:route.kind})+'<script src="/assets/rhino-customer-support.js" defer></script>');
- if(extendedRegistration&&route.kind==='registration')return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css">'+await engine.parseAndRender(registrationMarkup,{request:{host:journey.fixtureHost}})+'<script src="/assets/rhino-customer-registration.js" defer></script>');
+ if(customerRecovery&&route.kind==='status')return await engine.parseAndRender(statusMarkup,{request:{host:journey.fixtureHost}})+'<script src="/assets/rhino-customer-status.js" defer></script>';
+ const addEvidence=html=>customerEvidence?html+'<link rel="stylesheet" href="/assets/rhino-customer-evidence.css"><script src="/assets/rhino-customer-evidence.js" defer></script>':html;
+ if(extendedSupport&&['support','warranty'].includes(route.kind))return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css"><link rel="stylesheet" href="/assets/rhino-customer-support.css">'+await engine.parseAndRender(supportMarkup,{request:{host:journey.fixtureHost},kind:route.kind,evidence:customerEvidence,recovery:customerRecovery})+'<script src="/assets/rhino-customer-support.js" defer></script>');
+ if(extendedRegistration&&route.kind==='registration')return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css">'+await engine.parseAndRender(registrationMarkup,{request:{host:journey.fixtureHost},evidence:customerEvidence,recovery:customerRecovery})+'<script src="/assets/rhino-customer-registration.js" defer></script>');
  if(!['registration','support','warranty'].includes(route.kind))return '';
  // Existing accepted proof, restricted to generated fixture data. F2/F3 replace the form presentation.
  let html=formMarkup.replace('<main ','<div ').replace('</main>','</div>')

@@ -72,6 +72,12 @@
     <h2 id="RegistrationReceipt" tabindex="-1">{{ 'rhino.customer_service.registration.received' | t | escape }}</h2>
     <p data-receipt-message></p>
     <p class="rhino-registration__reference">{{ 'rhino.customer_service.registration.reference' | t | escape }} <strong data-receipt-id></strong></p>
+    {% if recovery %}
+      <a href="/pages/request-status">{{ 'rhino.customer_service.request-status.title' | t | escape }}</a>
+    {% endif %}
+    {% if evidence %}
+      {% render 'rhino-customer-evidence', kind: 'registration' %}
+    {% endif %}
     <p>{{ 'rhino.customer_service.registration.disclaimer' | t | escape }}</p>
     <div class="rhino-registration__actions">
       <button type="button" data-new>{{ 'rhino.customer_service.registration.more' | t | escape }}</button>

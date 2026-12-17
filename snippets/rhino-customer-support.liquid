@@ -63,6 +63,12 @@
       <strong>{{ 'rhino.customer_service.support.precaution' | t | escape }}</strong><p>{{ 'rhino.customer_service.support.receipt_stop' | t | escape }}</p>
     </div>
     <p class="rhino-registration__reference">{{ 'rhino.customer_service.support.reference' | t | escape }} <strong data-receipt-id></strong></p>
+    {% if recovery %}
+      <a href="/pages/request-status">{{ 'rhino.customer_service.request-status.title' | t | escape }}</a>
+    {% endif %}
+    {% if evidence %}
+      {% render 'rhino-customer-evidence', kind: kind %}
+    {% endif %}
     <p>{{ 'rhino.customer_service.support.receipt_hint' | t | escape }}</p>
     <a href="/pages/support">{{ 'rhino.customer_service.support.back' | t | escape }}</a>
   </section>
