@@ -112,7 +112,7 @@ export async function startCustomerJourney({directory,port=0,extendedRegistratio
  });
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});origin='http://127.0.0.1:'+server.address().port;
-  return {...app,url:origin,async close(){await new Promise(resolve=>server.close(resolve));await app.close();}};
+  return {...app,staffOrigin:app.url,url:origin,async close(){await new Promise(resolve=>server.close(resolve));await app.close();}};
  }catch(e){await app.close();throw e;}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

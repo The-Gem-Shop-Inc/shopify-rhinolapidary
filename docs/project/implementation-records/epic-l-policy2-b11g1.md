@@ -1,0 +1,15 @@
+# B11G1: Unified local customer and staff workspace foundation
+
+Baseline 663f83a; R3-006 operationally BLOCKED. Proposed successor to F6, authorized synthetic engineering only.
+
+One dedicated directory with B11G1 marker contains the existing F5 isolated D1/R2 fixture. The customer gateway remains at 127.0.0.1; a separate localhost staff gateway exposes only established B09C2 staff routes. Both share one database. Only exact local Host and Origin are accepted; browser staff cookies are host-only and HttpOnly, customer cookies are not forwarded, arbitrary inbound assertions are refused, POST bodies are bounded, and the existing staff worker enforces authorization and scopes. The raw worker stays bound to loopback as an internal service; this is trusted local development confinement, not a production network boundary. No staff credentials or upstream URL are published in customer content. No staff grants, role policy, database DDL, notification configuration, external transport or production authority is added.
+
+Run npm run demo:epic-l-policy2-b11g1. Customer http://127.0.0.1:4215/pages/support; staff http://localhost:4216/. Use generated customer examples and existing synthetic individual identity chooser. New workspace under local application data/ RhinoLapidary/Policy2B11G1. Existing demo directories are not reused. Staff registration and receipt reads are denied under accepted scoped roles until explicit role review; the staff UI hides unsupported navigation. Direct use of internal loopback tools is permissible only to the trusted local operator, not a security basis for production.
+
+npm run validate:epic-l-policy2-b11g1 proves 3 customer receipts and 3 private targets, 2 visible support cases, exact Kevin safety and Avery warranty routing, six role registration denials, null staff receipt projection, pending identity denial, role-isolated case reads, Stephanie recovery access, host-separated cookies within one browser context, staff origin and assertion injection denial, no customer API proxy, independently recovered receipt still status only, sign-out denial, 3 viewport/axe dimensions with no violations or overflow, zero external browser requests and activation. Initial integration passed in 28618 ms. No real staff credentials, notifications, actual receipt delivery, real attachments or production data. Customer evidence/notification/privacy/resource interfaces require later G3-G5 work.
+
+The registration permission gap is not a regression or a reason to revive broad generic fixtures. Preserve current denials. The production roadmap specifies next decision and G2-G6 work.
+
+## Final verification
+
+Seven of seven gates passed: G1, F6, B09C2 (including staff browser regression), R3, register validation, repository hygiene and Theme Check (666 files, zero offenses). The repeated G1 proof reproduced all initial metrics in 9616 ms. All 39 progress continuations pass the existing AJV schema with explicit date validation. All eight original blockers remain active. No push, provision, deployment, provider call, production activation, or unrelated workspace modification.

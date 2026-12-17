@@ -1,0 +1,83 @@
+{
+  "itemId": "R3-006",
+  "batchId": "EPIC-L-POLICY2-B11G1",
+  "engineeringStatus": "LOCAL_SHARED_CUSTOMER_STAFF_WORKSPACE_FOUNDATION_QUALIFIED",
+  "operationalStatus": "BLOCKED",
+  "evidence": "data/epic-l-policy2-b11g1-progress.json",
+  "baseline": "663f83a",
+  "roadmap": "docs/project/epic-l-policy2-production-roadmap.md",
+  "implementation": "docs/project/implementation-records/epic-l-policy2-b11g1.md",
+  "proof": {
+    "tests": 1,
+    "failed": 0,
+    "customerReceipts": 3,
+    "privateRecords": 3,
+    "staffVisibleCases": 2,
+    "exactRoutings": 2,
+    "individualRoleRegistrationDenials": 6,
+    "unapprovedIdentityDenied": true,
+    "receiptProjectionDenied": true,
+    "staffCookieIsolated": true,
+    "customerRecoveryStaffAccessDenied": true,
+    "accessibilityChecks": 3,
+    "axeViolations": 0,
+    "externalRequests": 0,
+    "productionActivations": 0,
+    "durationMs": 28618,
+    "repeatDurationMs": 9616,
+    "repeatPassed": true
+  },
+  "authorityGap": {
+    "activeRegistrationOrReceiptGrants": 0,
+    "requireOwnerRoleReview": true,
+    "roleChanges": 0
+  },
+  "readinessBlockersRemaining": 8,
+  "externalMutations": 0,
+  "productionActivations": 0,
+  "next": "B11G2 case and registration workspace; proceed only within approved role scope.",
+  "regression": {
+    "passed": 7,
+    "failed": 0,
+    "totalDurationMs": 108462,
+    "gates": [
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11g1",
+        "durationMs": 14472
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b11f6",
+        "durationMs": 39534
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-b09c2",
+        "durationMs": 29983
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:epic-l-policy2-r3",
+        "durationMs": 1100
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:registers",
+        "durationMs": 2381
+      },
+      {
+        "exitCode": 0,
+        "command": "validate:theme-repository",
+        "durationMs": 1032
+      },
+      {
+        "exitCode": 0,
+        "command": "theme:check",
+        "durationMs": 19960,
+        "filesInspected": 666,
+        "offenses": 0
+      }
+    ]
+  }
+}
