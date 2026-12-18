@@ -129,7 +129,7 @@ test('native Trade panels through the local synthetic gateway only',{timeout:360
         nonces.add(nonce);
         const auth={cookie:h.cookie,csrf:h['x-rhino-csrf']};
         if(req.url===verify)beforeRotation=auth;
-        if(req.url===read && rotated)afterRotation=auth;
+        if(req.url===read && rotated && !afterRotation)afterRotation=auth;
         if(req.url===revoke)revoked=auth;
       }
       const finish=res.end.bind(res);
@@ -274,11 +274,13 @@ test('native Trade panels through the local synthetic gateway only',{timeout:360
 
   const stale=await harness.tab(p.context());
   await visit(stale,'request-status');
+  await check(stale,ref);
+  await stale.locator('#StatusResultHeading').waitFor();
   await p.locator('[data-guest-end]').click();
   await p.locator(notice).filter({hasText:'Session ended'}).waitFor();
   assert.equal(await obsolete(harness,revoked),403);
-  await check(stale,ref);
   await stale.locator(notice).filter({hasText:'Session unavailable'}).waitFor();
+  assert.equal(await stale.locator('#StatusReceipt, [data-status-result]').count(),0);
   await audit(p,'revoked');
   await p.goto('https://sibling.rhino.test:4443/pages/request-status');
   assert.equal(await p.locator('[data-guest-session],main form').count(),0);

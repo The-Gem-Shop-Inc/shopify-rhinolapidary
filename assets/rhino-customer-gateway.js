@@ -29,7 +29,13 @@ const rhinoCustomerGateway = (() => {
   const notice = root.querySelector('[data-guest-notice]');
   const copy = root.dataset;
   const lifetime = new AbortController();
+  // Send only an invalidation hint. The gateway remains authoritative even if
+  // a suspended tab or a browser without BroadcastChannel misses the event.
+  const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('rhino-guest-v1') : null;
   let session, timer, rotating = false;
+  tabs?.addEventListener('message', event => {
+    if (session && event.data === 'invalidate') clear(copy.expired);
+  });
   const requireValid = condition => {
     if (!condition) throw new Error('Unavailable');
   };
@@ -81,7 +87,10 @@ const rhinoCustomerGateway = (() => {
     requireValid(exact(next, ['csrf', 'expiresAt']) && typeof next.csrf === 'string'
       && /^[a-f0-9]{64}$/.test(next.csrf) && Number.isSafeInteger(next.expiresAt)
       && next.expiresAt > Date.now() && next.expiresAt <= Date.now() + 1800000);
-    if (previous) requireValid(next.expiresAt === previous.expiresAt && next.csrf !== previous.csrf);
+    if (previous) {
+      requireValid(next.expiresAt === previous.expiresAt && next.csrf !== previous.csrf);
+      tabs?.postMessage('invalidate');
+    }
     requireValid(!lifetime.signal.aborted);
     session = next;
     clearTimeout(timer);
@@ -106,7 +115,7 @@ const rhinoCustomerGateway = (() => {
       const r = data.receipt;
       requireValid(exact(data, ['receipt']) && exact(r, ['receiptId','kind','state','status','targetCount',
         'receivedAt','updatedAt','customerActivationPermitted','productionAuthority']));
-      requireValid(/^rcpt_[a-f0-9]{32}$/.test(r.receiptId) && (!body.receipt || body.receipt === r.receiptId)
+      requireValid(typeof r.receiptId === 'string' && /^rcpt_[a-f0-9]{32}$/.test(r.receiptId) && (!body.receipt || body.receipt === r.receiptId)
         && r.customerActivationPermitted === false && r.productionAuthority === false
         && ['REGISTRATION','SUPPORT'].includes(r.kind) && (!body.kind || r.kind === body.kind));
       const accepted = r.state === 'COMPLETED' && r.status === 'RECEIVED_FOR_PRIVATE_REVIEW';
@@ -135,7 +144,8 @@ const rhinoCustomerGateway = (() => {
       if (response.status === 422 || (rotation && response.status === 404)) {
         return {ok:false, status:response.status, json:async () => ({})};
       }
-      requireValid(response.status === 200 || (response.status === 202 && (path.endsWith('/begin') || path.includes('/intake/'))));
+      const expected = path.endsWith('/begin') ? 202 : 200;
+      requireValid(response.status === expected || (response.status === 202 && path.includes('/intake/')));
       if (sample.test(path)) {
         requireValid(response.headers.get('Content-Type') === 'application/octet-stream');
         const bytes = await response.arrayBuffer();
@@ -161,6 +171,7 @@ const rhinoCustomerGateway = (() => {
     if (!session || rotating) return;
     const previous = session;
     clear('');
+    tabs?.postMessage('invalidate');
     try {
       const response = await wire(revoke, 'POST', '{}', previous);
       requireValid(response.status === 204);
@@ -170,7 +181,10 @@ const rhinoCustomerGateway = (() => {
     }
     notice.focus();
   });
-  window.addEventListener('pagehide', () => clear(copy.expired), {once:true});
+  window.addEventListener('pagehide', () => {
+    tabs?.close();
+    clear(copy.expired);
+  }, {once:true});
   consent.checked = false;
   consent.addEventListener('change', () => { open.disabled = !consent.checked; });
   return new Promise(resolve => {
