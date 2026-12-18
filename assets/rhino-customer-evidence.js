@@ -1,6 +1,10 @@
-(() => {
+(async () => {
  'use strict';
- if(location.hostname!=='127.0.0.1')return;
+  // SF05 uses the original loopback-only fixture. All other origins require the gated client.
+  const sendRequest = location.hostname === '127.0.0.1'
+    ? window.fetch.bind(window)
+    : typeof rhinoCustomerGateway !== 'undefined' && await rhinoCustomerGateway;
+  if (!sendRequest) return;
  const root=document.querySelector('[data-customer-evidence]');if(!root)return;
  const copy=root.dataset;
  const receipt=root.closest('[data-receipt]'),$=s=>root.querySelector(s),target=$('[data-evidence-target]'),purpose=$('[data-evidence-purpose]'),button=$('[data-evidence-send]'),status=$('[data-evidence-status]');
@@ -35,7 +39,7 @@
  target.addEventListener('change',updatePurpose);
  new MutationObserver(()=>{if(!receipt.hidden&&receipt.querySelector('[data-receipt-id]').textContent!==id)reset();}).observe(receipt,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});
  async function request(path,options){
-  const r=await fetch(path,{...options,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const r=await sendRequest(path,{...options,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('unavailable');return r;
  }
  button.addEventListener('click',async()=>{

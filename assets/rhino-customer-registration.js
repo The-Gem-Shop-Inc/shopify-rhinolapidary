@@ -1,6 +1,10 @@
-(() => {
+(async () => {
   'use strict';
-  if(location.hostname!=='127.0.0.1')return;
+  // SF05 uses the original loopback-only fixture. All other origins require the gated client.
+  const sendRequest = location.hostname === '127.0.0.1'
+    ? window.fetch.bind(window)
+    : typeof rhinoCustomerGateway !== 'undefined' && await rhinoCustomerGateway;
+  if (!sendRequest) return;
   const root=document.querySelector('[data-registration-preview]');
   if(!root)return;
   const $=s=>root.querySelector(s),form=$('[data-registration-form]'),list=$('[data-machine-list]'),review=$('[data-confirmation]'),receipt=$('[data-receipt]');
@@ -32,7 +36,7 @@
   async function loadCatalog(){
     const retry=$('[data-catalog-retry]');retry.hidden=true;add.disabled=true;reviewButton.disabled=true;$('[data-catalog-status]').textContent='Loading machine choices.';
     try{
-      const response=await fetch('/v1/catalog',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+      const response=await sendRequest('/v1/catalog',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.machines)||!data.machines.length||!Number.isInteger(data.maxMachinesPerSubmission)||data.maxMachinesPerSubmission<1||data.maxMachinesPerSubmission>25||data.machines.some(m=>typeof m.title!=='string'||typeof m.machineKey!=='string')||new Set(data.machines.map(m=>m.machineKey)).size!==data.machines.length)throw Error();
@@ -65,7 +69,7 @@
     if(inFlight||finished||!snapshot||!key)return;
     inFlight=true;uncertain=true;send.disabled=true;edit.disabled=true;text(submitError,'');$('[data-submission-status]').textContent='Sending your request.';
     try{
-      const response=await fetch('/v1/intake/registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...snapshot,idempotencyKey:key,turnstileToken:'b08b2-test-pass:private_registration:'+location.hostname+':'+crypto.randomUUID()}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+      const response=await sendRequest('/v1/intake/registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...snapshot,idempotencyKey:key,turnstileToken:'b08b2-test-pass:private_registration:127.0.0.1:'+crypto.randomUUID()}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
       const result=await response.json();
       if(!response.ok){
         // Unknown transport outcomes never unlock the submitted snapshot.

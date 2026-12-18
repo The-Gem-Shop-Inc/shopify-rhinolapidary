@@ -1,4 +1,4 @@
-{% if request.host == 'customer.local' %}
+{% if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443' %}
 <div class="rhino-registration rhino-support" data-support-preview data-kind="{{ kind | escape }}">
   <form method="post" data-support-form>
     <div role="alert" tabindex="-1" data-form-error hidden></div>

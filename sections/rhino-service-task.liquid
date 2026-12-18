@@ -6,7 +6,11 @@
 {%- liquid
   assign expected_suffix = 'rhino-' | append: page.handle
   assign task = ''
-  if request.host == 'customer.local' and template.name == 'page' and template.suffix == expected_suffix
+  assign synthetic_host = false
+  if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443'
+    assign synthetic_host = true
+  endif
+  if synthetic_host and template.name == 'page' and template.suffix == expected_suffix
     case page.handle
       when 'machine-registration'
         assign task = 'registration'

@@ -1,4 +1,4 @@
-{% if request.host == 'customer.local' %}
+{% if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443' %}
 <section class="rhino-evidence" data-customer-evidence data-kind="{{ kind | escape }}" aria-labelledby="EvidenceHeading"
   data-loading="{{ 'rhino.customer_service.evidence.loading' | t | escape }}"
   data-ready="{{ 'rhino.customer_service.evidence.ready' | t | escape }}"

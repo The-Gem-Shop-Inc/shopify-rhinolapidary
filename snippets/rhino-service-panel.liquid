@@ -1,6 +1,28 @@
 {% comment %}Synthetic preview only. The customer gateway runs exclusively on loopback.{% endcomment %}
-{% if request.host == 'customer.local' %}
+{% if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443' %}
   {{ 'rhino-customer-registration.css' | asset_url | stylesheet_tag }}
+  {% if request.origin == 'https://shop.rhino.test:4443' %}
+    <div class="rhino-registration" data-guest-session
+      data-expired="{{ 'rhino.customer_service.guest.expired' | t | escape }}"
+      data-error="{{ 'rhino.customer_service.guest.error' | t | escape }}"
+      data-ended="{{ 'rhino.customer_service.guest.ended' | t | escape }}"
+      data-uncertain="{{ 'rhino.customer_service.guest.uncertain' | t | escape }}">
+      <div data-guest-start>
+        <p id="GuestInfo">{{ 'rhino.customer_service.guest.info' | t | escape }}</p>
+        <label class="rhino-registration__consent">
+          <input type="checkbox" autocomplete="off" aria-describedby="GuestInfo">
+          {{ 'rhino.customer_service.guest.consent' | t | escape }}
+        </label>
+        <button type="button" class="rhino-registration__primary" data-guest-open disabled>
+          {{ 'rhino.customer_service.guest.start' | t | escape }}
+        </button>
+      </div>
+      <button type="button" data-guest-end hidden>{{ 'rhino.customer_service.guest.end' | t | escape }}</button>
+      <p role="status" tabindex="-1" data-guest-notice></p>
+    </div>
+    <script src="{{ 'rhino-customer-gateway.js' | asset_url }}" defer></script>
+  {% endif %}
+  <div data-service-content{% if request.origin == 'https://shop.rhino.test:4443' %} hidden tabindex="-1"{% endif %}>
   {% case task %}
     {% when 'registration' %}
       {% render 'rhino-customer-registration', evidence: true, recovery: true %}
@@ -17,4 +39,5 @@
     {{ 'rhino-customer-evidence.css' | asset_url | stylesheet_tag }}
     <script src="{{ 'rhino-customer-evidence.js' | asset_url }}" defer></script>
   {% endif %}
+  </div>
 {% endif %}

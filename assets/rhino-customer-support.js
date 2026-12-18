@@ -1,6 +1,10 @@
-(() => {
+(async () => {
   'use strict';
-  if(location.hostname!=='127.0.0.1')return;
+  // SF05 uses the original loopback-only fixture. All other origins require the gated client.
+  const sendRequest = location.hostname === '127.0.0.1'
+    ? window.fetch.bind(window)
+    : typeof rhinoCustomerGateway !== 'undefined' && await rhinoCustomerGateway;
+  if (!sendRequest) return;
   const root=document.querySelector('[data-support-preview]');
   if(!root)return;
   const $=s=>root.querySelector(s),form=$('[data-support-form]'),review=$('[data-confirmation]'),receipt=$('[data-receipt]'),machine=form.elements.machineKey,category=form.elements.category;
@@ -14,7 +18,7 @@
   async function catalog(){
     const retry=$('[data-catalog-retry]');retry.hidden=true;machine.disabled=true;reviewButton.disabled=true;$('[data-catalog-status]').textContent='Loading machine choices.';
     try{
-      const response=await fetch('/v1/catalog',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+      const response=await sendRequest('/v1/catalog',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.machines)||!data.machines.length||data.machines.some(m=>typeof m.title!=='string'||typeof m.machineKey!=='string')||new Set(data.machines.map(m=>m.machineKey)).size!==data.machines.length)throw Error();
@@ -40,7 +44,7 @@
     if(busy||done||!snapshot||!key)return;
     const previouslyUncertain=uncertain;busy=true;uncertain=true;send.disabled=true;edit.disabled=true;text(error,'');status.textContent='Sending your request.';
     try{
-      const response=await fetch('/v1/intake/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...snapshot,idempotencyKey:key,turnstileToken:'b08b2-test-pass:private_support:'+location.hostname+':'+crypto.randomUUID()}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+      const response=await sendRequest('/v1/intake/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...snapshot,idempotencyKey:key,turnstileToken:'b08b2-test-pass:private_support:127.0.0.1:'+crypto.randomUUID()}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
       const result=await response.json();
       if(!response.ok){
         if([400,422].includes(response.status)&&!previouslyUncertain){uncertain=false;edit.disabled=false;status.textContent='';fail(error,'Review your information before trying again.');return;}

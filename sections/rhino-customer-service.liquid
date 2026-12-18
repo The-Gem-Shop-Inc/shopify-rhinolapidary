@@ -6,7 +6,7 @@
 {{ 'rhino-customer-service.css' | asset_url | stylesheet_tag }}
 <section class="rhino-section rhino-customer-service" aria-labelledby="CustomerService-{{ section.id }}">
   <div class="rhino-customer-service__inner">
-    {% if request.host == 'customer.local' %}
+    {% if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443' %}
       <p class="rhino-customer-service__notice">{{ 'rhino.customer_service.preview' | t }}</p>
       {% if page.handle == 'support' %}
         <h2 id="CustomerService-{{ section.id }}">{{ 'rhino.customer_service.choose' | t }}</h2>

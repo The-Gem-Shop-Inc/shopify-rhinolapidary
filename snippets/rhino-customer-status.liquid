@@ -1,10 +1,11 @@
-{% if request.host == 'customer.local' %}
+{% if request.host == 'customer.local' or request.origin == 'https://shop.rhino.test:4443' %}
 <section class="rhino-registration" data-customer-status aria-labelledby="RequestStatusHeading"
   data-received="{{ 'rhino.customer_service.status.received' | t | escape }}"
   data-rejected="{{ 'rhino.customer_service.status.rejected' | t | escape }}"
   data-processing="{{ 'rhino.customer_service.status.processing' | t | escape }}"
   data-success="{{ 'rhino.customer_service.status.success' | t | escape }}"
   data-failure="{{ 'rhino.customer_service.status.failure' | t | escape }}"
+  data-challenge="{{ 'rhino.customer_service.status.challenge' | t | escape }}"
   data-checking="{{ 'rhino.customer_service.status.checking' | t | escape }}"
 >
  <h2 id="RequestStatusHeading">{{ 'rhino.customer_service.status.heading' | t | escape }}</h2>
