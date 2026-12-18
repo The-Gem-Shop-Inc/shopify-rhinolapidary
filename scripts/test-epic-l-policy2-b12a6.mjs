@@ -31,7 +31,7 @@ async function submitCode(page,code){
 test('standalone client rejects extended rotation, stale results and untrusted disclosures',{timeout:120000},async t=>{
   const paths=[];
   const ref='rcpt_'+random(16),proof=random(32);
-  let deadline=Date.now()+120000,stale=false,failRevoke=false;
+  let deadline=Date.now()+120000,stale=false,failRevoke=false,extraField=false;
   const {tab}=await tradeHarness(t,async(req,res)=>{
     res.setHeader('Access-Control-Allow-Origin',shop);
     res.setHeader('Access-Control-Allow-Credentials','true');
@@ -45,10 +45,10 @@ test('standalone client rejects extended rotation, stale results and untrusted d
     const reply=(status,data)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(data));
     if(req.url===boot)return reply(200,{csrf:random(32),expiresAt:deadline});
     if(req.url===begin)return reply(202,{challenge:'f5c_'+random(16),message:'synthetic-staff-canary'});
-    if(req.url===verify){
-      deadline+=60000; // A successor must never extend the original window.
+    if(req.url===verify || (req.url===read && extraField)){
+      if(req.url===verify)deadline+=60000; // A successor must never extend the original window.
       return reply(200,{receipt:{receiptId:ref,kind:'SUPPORT',state:'COMPLETED',status:'RECEIVED_FOR_PRIVATE_REVIEW',
-        targetCount:1,receivedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+        ...(extraField?{staffNote:'synthetic-staff-canary'}:{}),targetCount:1,receivedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
         productionAuthority:false,customerActivationPermitted:false}});
     }
     if(req.url===revoke && !failRevoke)return res.writeHead(204).end();
@@ -70,6 +70,13 @@ test('standalone client rejects extended rotation, stale results and untrusted d
   await page.locator('#StatusReceipt').press('Enter');
   await page.locator('[data-status-message]').filter({hasText:'could not be verified'}).waitFor();
   await confidential(page);
+  extraField=true;
+  await page.locator('#StatusReceipt').press('Enter');
+  await page.waitForFunction(()=>!document.querySelector('#StatusReceipt').disabled);
+  assert.equal(paths.filter(path=>path===read).length,2);
+  assert.ok(await page.locator('[data-status-result]').isHidden());
+  await confidential(page);
+  extraField=false;
   stale=true;
   await page.locator('#StatusReceipt').press('Enter');
   await page.locator(notice).filter({hasText:'Session unavailable'}).waitFor();
@@ -251,7 +258,11 @@ test('native Trade panels through the local synthetic gateway only',{timeout:360
   await submitCode(second,random(32));
   await denied(second);
   assert.equal(await second.locator('#StatusCode').inputValue(),'');
+  const preRotationTab=await harness.tab(second.context());
+  await visit(preRotationTab,'request-status');
   await submitCode(second,deliveries[0].code);
+  await preRotationTab.locator(notice).filter({hasText:'Session unavailable'}).waitFor();
+  assert.equal(await preRotationTab.locator('#StatusReceipt').count(),0);
   await second.locator('#StatusResultHeading').waitFor();
   assert.equal(deadlines.at(-1),originalDeadline);
   assert.ok(await second.locator('#StatusResultHeading:focus').count());
