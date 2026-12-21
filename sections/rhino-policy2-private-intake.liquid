@@ -1,9 +1,13 @@
-{{ 'rhino-policy2-private-intake.css' | asset_url | stylesheet_tag }}
+{% assign intake_active = false %}
+{% if section.settings.enable_private_intake and section.settings.service_url != blank and section.settings.turnstile_site_key != blank %}
+  {% assign intake_active = true %}
+  {{ 'rhino-policy2-private-intake.css' | asset_url | stylesheet_tag }}
+{% endif %}
 
 <section
   class="policy2-intake"
   data-policy2-intake
-  data-enabled="{{ section.settings.enable_private_intake }}"
+  data-enabled="{{ intake_active }}"
   data-endpoint="{{ section.settings.service_url | escape }}"
   data-turnstile-site-key="{{ section.settings.turnstile_site_key | escape }}"
   {{ section.shopify_attributes }}
@@ -14,7 +18,7 @@
     <p>Your information is received for private review. Sending a request does not create a warranty decision or authorize continued operation.</p>
   </header>
 
-  {% unless section.settings.enable_private_intake and section.settings.service_url != blank and section.settings.turnstile_site_key != blank %}
+  {% unless intake_active %}
     <p role="status" class="form-error">Private registration and support intake are not active.</p>
   {% else %}
     <div class="intake-tabs" role="tablist" aria-label="Choose a request">
@@ -80,7 +84,9 @@
   {% endunless %}
 </section>
 
-<script src="{{ 'rhino-policy2-private-intake.js' | asset_url }}" defer></script>
+{% if intake_active %}
+  <script src="{{ 'rhino-policy2-private-intake.js' | asset_url }}" defer></script>
+{% endif %}
 
 {% schema %}
 {
