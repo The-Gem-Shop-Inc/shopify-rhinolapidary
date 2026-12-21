@@ -100,7 +100,7 @@ if (!customElements.get('rhino-quote-mode')) {
         this.draftSubmit?.addEventListener('click', () => this.submitDraftOrder());
         if (this.automationEnabled) {
           const active = this.readActiveRequest();
-          if (active && ['submitting', 'uncertain'].includes(active.state)) {
+          if (this.draftClient?.isLocked(active)) {
             this.reference = active.reference || '';
             this.updateReferenceDisplay(this.reference);
             this.submissionState = 'uncertain';
@@ -122,7 +122,7 @@ if (!customElements.get('rhino-quote-mode')) {
       handleSubmit(event) {
         if (!this.form.checkValidity()) return;
         const active = this.automationEnabled ? this.readActiveRequest() : null;
-        if (active && ['submitting', 'uncertain'].includes(active.state)) {
+        if (this.draftClient?.isLocked(active)) {
           event.preventDefault();
           this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
           this.setStatus(this.strings.uncertain, true);
@@ -170,9 +170,7 @@ if (!customElements.get('rhino-quote-mode')) {
           const cart = await this.fetchCart();
           this.cartBaseline = this.draftClient.canonicalJson(this.draftClient.cartMaterial(cart));
           const active = this.readActiveRequest();
-          if (active?.state === 'confirmed' && active.cartMaterial === this.cartBaseline && active.staffIdentifier) {
-            this.showConfirmed(active.reference, active.staffIdentifier, true);
-          }
+          if (active?.cartMaterial === this.cartBaseline) this.restoreConfirmed(active);
           return true;
         } catch (_error) {
           this.cartBaseline = null;
@@ -228,12 +226,16 @@ if (!customElements.get('rhino-quote-mode')) {
         if (display) display.textContent = this.strings.referenceTemplate.replace('{reference}', reference);
       }
 
+      // Reload is bound to canonical cart material. Submit reuse is bound to
+      // the stronger cart-and-form fingerprint checked by decideIdentity.
+      restoreConfirmed(active, reference = active?.reference) {
+        if (active?.state !== 'confirmed' || !active.staffIdentifier) return false;
+        this.showConfirmed(reference, active.staffIdentifier, true);
+        return true;
+      }
+
       readActiveRequest() {
-        try {
-          return JSON.parse(localStorage.getItem(this.draftClient.ACTIVE_REQUEST_KEY));
-        } catch (_error) {
-          return null;
-        }
+        return this.draftClient && this.readStorage(this.draftClient.ACTIVE_REQUEST_KEY, true);
       }
 
       writeActiveRequest(value) {
@@ -326,20 +328,11 @@ if (!customElements.get('rhino-quote-mode')) {
           this.reference = identity.reference;
           this.updateReferenceDisplay(this.reference);
           this.syncFallbackFields(this.reference);
-          const active = this.readActiveRequest();
-          if (identity.reuse && active?.state === 'confirmed' && active.staffIdentifier) {
-            this.showConfirmed(identity.reference, active.staffIdentifier, true);
-            return;
-          }
+          if (identity.reuse && this.restoreConfirmed(this.readActiveRequest(), identity.reference)) return;
           const cartToken = await this.draftClient.safeCartToken(cart.token);
           const payload = attempt.serialize(this.reference, cartToken);
-          if (!this.writeActiveRequest({
-            fingerprint: nextFingerprint,
-            cartMaterial: currentCart,
-            reference: this.reference,
-            state: 'submitting',
-            startedAt: Date.now(),
-          })) {
+          const request = { fingerprint: nextFingerprint, cartMaterial: currentCart, reference: this.reference };
+          if (!this.writeActiveRequest({ ...request, state: 'submitting', startedAt: Date.now() })) {
             throw new Error('STORAGE_UNAVAILABLE');
           }
           this.submissionState = 'submitting';
@@ -355,9 +348,7 @@ if (!customElements.get('rhino-quote-mode')) {
           const result = this.draftClient.classifyResponse(response.status, body);
           if (result.kind === 'confirmed' && result.reference === this.reference) {
             this.writeActiveRequest({
-              fingerprint: nextFingerprint,
-              cartMaterial: currentCart,
-              reference: this.reference,
+              ...request,
               state: 'confirmed',
               staffIdentifier: result.staffIdentifier,
               confirmedAt: Date.now(),
@@ -367,9 +358,7 @@ if (!customElements.get('rhino-quote-mode')) {
           }
           if (result.kind === 'rejected' || result.kind === 'recoverable') {
             this.writeActiveRequest({
-              fingerprint: nextFingerprint,
-              cartMaterial: currentCart,
-              reference: this.reference,
+              ...request,
               state: result.kind === 'recoverable' ? 'retryable' : 'rejected',
               code: result.code,
             });
@@ -528,9 +517,9 @@ if (!customElements.get('rhino-quote-mode')) {
         }
       }
 
-      readStorage(key) {
+      readStorage(key, persistent = false) {
         try {
-          return JSON.parse(sessionStorage.getItem(key));
+          return JSON.parse((persistent ? localStorage : sessionStorage).getItem(key));
         } catch (_error) {
           return null;
         }

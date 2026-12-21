@@ -181,8 +181,12 @@
     return `KQ-${random}-${suffix}`;
   }
 
+  function isLocked(active) {
+    return active && ['submitting', 'uncertain'].includes(active.state);
+  }
+
   function decideIdentity(active, nextFingerprint, totalQuantity, cryptoApi) {
-    if (active && ['submitting', 'uncertain'].includes(active.state)) {
+    if (isLocked(active)) {
       return { reference: active.reference || null, reuse: false, blocked: true, state: 'uncertain' };
     }
     if (active?.fingerprint === nextFingerprint && REFERENCE_PATTERN.test(active.reference || '')) {
@@ -222,6 +226,7 @@
     discountRepresentation,
     fingerprint,
     formMaterial,
+    isLocked,
     normalizeItems,
     prepareSubmission,
     publicProperties,

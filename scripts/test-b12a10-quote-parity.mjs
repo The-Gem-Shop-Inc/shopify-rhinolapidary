@@ -96,6 +96,8 @@ test('one normalized snapshot binds comparison, eligibility, hash and exact POST
 
 const cases = {
   confirmed: { state: 'confirmed', posts: 1, reload: true },
+  reuse: { state: 'confirmed', posts: 1 },
+  stale: { state: 'idle', posts: 1, reload: true },
   retry: { state: 'confirmed', posts: 2 },
   rejected: { state: 'fallback', posts: 1 },
   lost: { state: 'uncertain', posts: 1, reload: true },
@@ -139,7 +141,9 @@ async function exercise(browser, bundle, name, scenario) {
       events.push(request.method() + ' ' + url.href);
       if (url.origin !== 'http://localhost') return route.abort();
       if (file === 'cart.js') {
-        const patch = reads++ ? scenario.next ?? scenario.initial : scenario.initial;
+        const patch = name === 'stale' && reads === 2 ? { note: 'new cart' }
+          : reads ? scenario.next ?? scenario.initial : scenario.initial;
+        reads++;
         return route.fulfill({ json: { ...cart, ...patch } });
       }
       if (file.startsWith('variants/')) {
@@ -193,6 +197,10 @@ async function exercise(browser, bundle, name, scenario) {
       assert.equal(posts[0], posts[1]);
       await snapshot();
     }
+    if (name === 'reuse') {
+      await mode.evaluate(el => el.submitDraftOrder());
+      await snapshot();
+    }
     if (scenario.reload) {
       await page.reload();
       await mode.evaluate(el => el.baselinePromise);
@@ -203,7 +211,7 @@ async function exercise(browser, bundle, name, scenario) {
     assert.equal(history.at(-1).pickup, name !== 'confirmed');
     assert.equal(events.filter(event => event.includes('/variants/')).length, scenario.pending || scenario.reload ? 4 : 2);
     assert.equal(posts.length, scenario.posts);
-    assert.equal(reads, scenario.pending ? 0 : 2 + Number(Boolean(scenario.reload || name === 'retry')));
+    assert.equal(reads, scenario.pending ? 0 : 2 + Number(Boolean(scenario.reload || name === 'retry' || name === 'reuse')));
     assert.ok(!events.some(event => /contact|checkout/.test(event)));
     assert.doesNotMatch(posts.join(''), /synthetic-token|_internal/);
     return { events: events.sort(), posts, history };
