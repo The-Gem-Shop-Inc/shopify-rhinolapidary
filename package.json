@@ -341,6 +341,9 @@
     "demo:epic-l-policy2-b11f4": "node scripts/start-epic-l-policy2-b11f4.mjs",
     "validate:epic-l-policy2-b11f5": "node --test scripts/test-epic-l-policy2-b11f5.mjs",
     "demo:epic-l-policy2-b11f5": "node scripts/start-epic-l-policy2-b11f5.mjs",
+    "build:epic-l-policy2-trade": "node scripts/build-epic-l-policy2-trade.mjs",
+    "measure:epic-l-policy2-b12a7": "node scripts/measure-epic-l-policy2-b12a7.mjs",
+    "validate:epic-l-policy2-b12a7": "node scripts/build-epic-l-policy2-trade.mjs --check && node --test scripts/test-epic-l-policy2-b12a7.mjs",
     "validate:epic-l-policy2-b12a6": "node --test scripts/test-epic-l-policy2-b12a6.mjs",
     "validate:epic-l-policy2-b12a": "node --test scripts/test-epic-l-policy2-b12a.mjs",
     "validate:epic-l-policy2-storefront": "node --test scripts/test-epic-l-policy2-storefront.mjs",
@@ -383,6 +386,7 @@
     "@playwright/test": "^1.61.1",
     "ajv": "^8.20.0",
     "dotenv": "^17.4.2",
+    "esbuild": "0.28.2",
     "liquidjs": "^10.29.0",
     "sharp": "^0.35.3",
     "wrangler": "4.173.1"
