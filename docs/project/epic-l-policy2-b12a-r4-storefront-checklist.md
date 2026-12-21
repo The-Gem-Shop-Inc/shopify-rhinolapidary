@@ -15,7 +15,9 @@ All boxes below remain open. Record decision owner, exact revision or evidence r
 
 ### Current dependency evidence
 
-Read-only review of employee revision `e870045361a135e93f31e0b4ce6c965f51675732` found an in-process synthetic R2B facade for bootstrap, revoke, catalog, verified intake, initiating status and evidence options. Its revoke can be denied at the request limit. The Trade UI must continue to distinguish local clearance from confirmed revocation. The facade does not provide a reviewed browser transport, recovery or reservation/upload contract. Await R3A and R3B. No backend tests were run from this worktree.
+Read-only review of employee revision `e870045361a135e93f31e0b4ce6c965f51675732` found an in-process synthetic R2B facade for bootstrap, revoke, catalog, verified intake, initiating status and evidence options. Its revoke can be denied at the request limit. The Trade UI must continue to distinguish local clearance from confirmed revocation. The facade does not provide a reviewed browser transport, recovery or reservation/upload contract. This describes the R2B baseline.
+
+B12A9 read-only update. The backend record at `b0c95e5bac6232f85a3141844fdc40f821d49ee3` reports R3A local durable recovery, rotation at the original deadline and a restricted fresh-nonce revoke after ordinary rate exhaustion. These are private in-process results. No gate is closed. Await R3B evidence and a mutually reviewed versioned browser contract. Explicitly review loss of the response after a committed rotation, safe recovery restart, both rotation/revoke orderings and exhausted-rate revocation. Preserve obsolete-credential denial and generic unconfirmed outcomes. Delivery, durable consent and actual transport remain unresolved. No private facade was invoked by B12A9.
 
 ## Offline preflight
 
