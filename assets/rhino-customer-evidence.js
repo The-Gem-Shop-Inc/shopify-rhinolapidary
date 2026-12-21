@@ -1,9 +1,6 @@
 (async () => {
  'use strict';
-  // SF05 uses the original loopback-only fixture. All other origins require the gated client.
-  const sendRequest = location.hostname === '127.0.0.1'
-    ? window.fetch.bind(window)
-    : typeof rhinoCustomerGateway !== 'undefined' && await rhinoCustomerGateway;
+ const sendRequest = await rhinoIntakeRequest;
   if (!sendRequest) return;
  const root=document.querySelector('[data-customer-evidence]');if(!root)return;
  const copy=root.dataset;
@@ -21,7 +18,7 @@
   setStatus(copy.loading);
   void (async()=>{
    try{
-    const result=await (await request('/v1/customer-evidence/options',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt:requested})})).json();
+    const result=await (await request('/v1/customer-evidence/options',{method:'POST',body:JSON.stringify({receipt:requested})})).json();
     if(id!==requested)return;
     if(!Array.isArray(result.targets)||!result.targets.length)throw Error();
     options=result.targets;
@@ -37,9 +34,10 @@
   for(const p of options.find(t=>t.index===Number(target.value))?.purposes??[])purpose.add(new Option(labels[p],p));
  }
  target.addEventListener('change',updatePurpose);
- new MutationObserver(()=>{if(!receipt.hidden&&receipt.querySelector('[data-receipt-id]').textContent!==id)reset();}).observe(receipt,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});
+ receipt.addEventListener('rhino:receipt', reset);
+ if(!receipt.hidden)reset();
  async function request(path,options){
-  const r=await sendRequest(path,{...options,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const r=await sendRequest(path,options);
   if(!r.ok)throw Error('unavailable');return r;
  }
  button.addEventListener('click',async()=>{
@@ -51,12 +49,12 @@
   busy=true;button.disabled=true;target.disabled=true;purpose.disabled=true;for(const c of root.querySelectorAll('input[type=checkbox]'))c.disabled=true;
   try{
    setStatus(copy.reserving);
-   const reservation=await (await request('/v1/customer-evidence/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submitted)})).json();
+   const reservation=await (await request('/v1/customer-evidence/reserve',{method:'POST',body:JSON.stringify(submitted)})).json();
    if(!/^b11f4_[a-f0-9-]{36}$/.test(reservation.group)||reservation.slots!==submitted.samples.length)throw Error('reservation');
    for(const [slot,sample] of submitted.samples.entries()){
     setStatus('Uploading example '+(slot+1)+' of '+reservation.slots+'.');
     const bytes=await (await request('/v1/customer-evidence/sample/'+sample)).arrayBuffer();
-    const result=await (await request('/v1/customer-evidence/upload/'+reservation.group+'/'+slot,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:bytes})).json();
+    const result=await (await request('/v1/customer-evidence/upload/'+reservation.group+'/'+slot,{method:'PUT',body:bytes})).json();
     if(result.state!=='QUARANTINED'||result.admission!==false)throw Error('custody');
    }
    setStatus(copy.success);

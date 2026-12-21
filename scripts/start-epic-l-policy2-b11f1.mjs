@@ -29,7 +29,7 @@ export async function renderJourney(route,{host=journey.fixtureHost,receiptRecov
 }
 async function forms(route,extendedRegistration,extendedSupport,customerEvidence,customerRecovery){
  if(customerRecovery&&route.kind==='status')return await engine.parseAndRender(statusMarkup,{request:{host:journey.fixtureHost}})+'<script src="/assets/rhino-customer-status.js" defer></script>';
- const addEvidence=html=>customerEvidence?html+'<link rel="stylesheet" href="/assets/rhino-customer-evidence.css"><script src="/assets/rhino-customer-evidence.js" defer></script>':html;
+ const addEvidence=html=>'<script src="/assets/rhino-customer-intake.js" defer></script>'+html+(customerEvidence?'<link rel="stylesheet" href="/assets/rhino-customer-evidence.css"><script src="/assets/rhino-customer-evidence.js" defer></script>':'');
  if(extendedSupport&&['support','warranty'].includes(route.kind))return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css"><link rel="stylesheet" href="/assets/rhino-customer-support.css">'+await engine.parseAndRender(supportMarkup,{request:{host:journey.fixtureHost},kind:route.kind,evidence:customerEvidence,recovery:customerRecovery})+'<script src="/assets/rhino-customer-support.js" defer></script>');
  if(extendedRegistration&&route.kind==='registration')return addEvidence('<link rel="stylesheet" href="/assets/rhino-customer-registration.css">'+await engine.parseAndRender(registrationMarkup,{request:{host:journey.fixtureHost},evidence:customerEvidence,recovery:customerRecovery})+'<script src="/assets/rhino-customer-registration.js" defer></script>');
  if(!['registration','support','warranty'].includes(route.kind))return '';
@@ -81,6 +81,7 @@ export async function startCustomerJourney({directory,port=0,extendedRegistratio
    if(recovery&&await recovery.handle(req,res,url,origin))return;
    if(recovery&&req.method==='GET'&&url.pathname==='/assets/rhino-customer-status.js')return send(200,await read(url.pathname.slice(1)),'application/javascript');
    if(custody&&req.method==='GET'&&['/assets/rhino-customer-evidence.css','/assets/rhino-customer-evidence.js'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
+   if((extendedSupport||extendedRegistration)&&req.method==='GET'&&url.pathname==='/assets/rhino-customer-intake.js')return send(200,await read(url.pathname.slice(1)),'application/javascript');
    if(extendedSupport&&req.method==='GET'&&['/assets/rhino-customer-support.css','/assets/rhino-customer-support.js','/assets/rhino-customer-registration.css'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
    if(extendedRegistration&&req.method==='GET'&&['/assets/rhino-customer-registration.css','/assets/rhino-customer-registration.js'].includes(url.pathname))return send(200,await read(url.pathname.slice(1)),url.pathname.endsWith('.js')?'application/javascript':'text/css');
    if(req.method==='GET'&&Object.hasOwn(styles,url.pathname))return send(200,await read(styles[url.pathname]),url.pathname.endsWith('.js')?'application/javascript':'text/css');

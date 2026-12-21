@@ -23,6 +23,9 @@
     <script src="{{ 'rhino-customer-gateway.js' | asset_url }}" defer></script>
   {% endif %}
   <div data-service-content{% if request.origin == 'https://shop.rhino.test:4443' %} hidden tabindex="-1"{% endif %}>
+  {% if task != 'status' %}
+    <script src="{{ 'rhino-customer-intake.js' | asset_url }}" defer></script>
+  {% endif %}
   {% case task %}
     {% when 'registration' %}
       {% render 'rhino-customer-registration', evidence: true, recovery: true %}
@@ -36,8 +39,10 @@
       <script src="{{ 'rhino-customer-status.js' | asset_url }}" defer></script>
   {% endcase %}
   {% if task != 'status' %}
-    {{ 'rhino-customer-evidence.css' | asset_url | stylesheet_tag }}
-    <script src="{{ 'rhino-customer-evidence.js' | asset_url }}" defer></script>
+    <template data-evidence-assets>
+      {{ 'rhino-customer-evidence.css' | asset_url | stylesheet_tag }}
+      <script src="{{ 'rhino-customer-evidence.js' | asset_url }}" defer></script>
+    </template>
   {% endif %}
   </div>
 {% endif %}
