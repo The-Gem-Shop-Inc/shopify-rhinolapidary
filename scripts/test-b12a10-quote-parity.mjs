@@ -101,6 +101,7 @@ const cases = {
   retry: { state: 'confirmed', posts: 2 },
   rejected: { state: 'fallback', posts: 1 },
   lost: { state: 'uncertain', posts: 1, reload: true },
+  cached: { state: 'uncertain', posts: 0, pending: true, cached: true },
   mismatch: { state: 'uncertain', posts: 1 },
   storage: { state: 'failed', posts: 0, storage: true },
   changed: { state: 'failed', posts: 0, next: { note: 'Changed' } },
@@ -117,7 +118,7 @@ async function exercise(browser, bundle, name, scenario) {
   const posts = [];
   const errors = [];
   const history = [];
-  const html = fixtures.documentFor({ mixed: true, automation: !scenario.pending })
+  const html = fixtures.documentFor({ mixed: true, automation: !scenario.pending || scenario.cached })
     .replace('data-posted-successfully="false"', 'data-posted-successfully="' + Boolean(scenario.success) + '"');
   let reads = 0;
   try {
@@ -172,9 +173,15 @@ async function exercise(browser, bundle, name, scenario) {
     };
     await page.goto('http://localhost/cart');
     if (scenario.pending) {
-      await mode.evaluate(el => sessionStorage.setItem(el.pendingKey, JSON.stringify({
-        cartSignature: el.signature, reference: 'KQ-ABCDEF-3', status: 'pending',
-      })));
+      if (scenario.cached) {
+        await mode.evaluate(el => localStorage.setItem(el.draftClient.ACTIVE_REQUEST_KEY, JSON.stringify({
+          reference: 'KQ-ABCDEF-3', state: 'submitting',
+        })));
+      } else {
+        await mode.evaluate(el => sessionStorage.setItem(el.pendingKey, JSON.stringify({
+          cartSignature: el.signature, reference: 'KQ-ABCDEF-3', status: 'pending',
+        })));
+      }
       await page.reload();
     } else {
       await mode.evaluate(async el => {
@@ -211,7 +218,7 @@ async function exercise(browser, bundle, name, scenario) {
     assert.equal(history.at(-1).pickup, name !== 'confirmed');
     assert.equal(events.filter(event => event.includes('/variants/')).length, scenario.pending || scenario.reload ? 4 : 2);
     assert.equal(posts.length, scenario.posts);
-    assert.equal(reads, scenario.pending ? 0 : 2 + Number(Boolean(scenario.reload || name === 'retry' || name === 'reuse')));
+    assert.equal(reads, scenario.cached ? 2 : scenario.pending ? 0 : 2 + Number(Boolean(scenario.reload || name === 'retry' || name === 'reuse')));
     assert.ok(!events.some(event => /contact|checkout/.test(event)));
     assert.doesNotMatch(posts.join(''), /synthetic-token|_internal/);
     return { events: events.sort(), posts, history };
@@ -223,7 +230,8 @@ test('Trade cart parity against B12A9', async t => {
   t.after(() => browser.close());
   for (const [name, scenario] of Object.entries(cases)) {
     await t.test(name, async () => {
-      const [before, after] = await Promise.all([original, current].map(bundle => exercise(browser, bundle, name, scenario)));
+      const candidate = scenario.cached ? { ...current, [files[0]]: original[files[0]] } : current;
+      const [before, after] = await Promise.all([original, candidate].map(bundle => exercise(browser, bundle, name, scenario)));
       assert.deepEqual(after, before);
     });
   }

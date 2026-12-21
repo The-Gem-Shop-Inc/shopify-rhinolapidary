@@ -89,7 +89,7 @@ if (!customElements.get('rhino-quote-mode')) {
         this.draftSubmit?.addEventListener('click', () => this.submitDraftOrder());
         if (this.automationEnabled) {
           const active = this.readActiveRequest();
-          if (this.draftClient?.isLocked(active)) {
+          if (this.isLocked(active)) {
             this.updateReferenceDisplay(active.reference || '');
             this.showUncertain();
           }
@@ -108,7 +108,7 @@ if (!customElements.get('rhino-quote-mode')) {
       handleSubmit(event) {
         if (!this.form.checkValidity()) return;
         const active = this.automationEnabled ? this.readActiveRequest() : null;
-        if (this.draftClient?.isLocked(active)) {
+        if (this.isLocked(active)) {
           event.preventDefault();
           this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
           this.setStatus(this.strings.uncertain, true);
@@ -219,6 +219,11 @@ if (!customElements.get('rhino-quote-mode')) {
         if (active?.state !== 'confirmed' || !active.staffIdentifier) return false;
         this.showConfirmed(reference, active.staffIdentifier, true);
         return true;
+      }
+
+      isLocked(active) {
+        // Also protect native contact when the cached draft client predates this build.
+        return active && ['submitting', 'uncertain'].includes(active.state);
       }
 
       readActiveRequest() {
