@@ -1,6 +1,7 @@
 // Offline review only. Accept bytes from the reviewers, never a URL, adapter or executable schema.
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
+import {impactReport} from './b12a8-impact.mjs';
 import proposal from '../../../data/epic-l-policy2-b12a-gateway.json' with {type:'json'};
 
 const pending = Object.freeze({
@@ -45,6 +46,7 @@ export function prepareSuccessor(input) {
   const changed = Object.keys(proposal).filter(k => k !== 'routes' && !isDeepStrictEqual(proposal[k], spec[k]));
   return {...pending, candidate:true, storefrontRevision, backendRevision, sha256,
     version:spec.version, sameVersion:spec.version === proposal.version, scenarios, changed,
+    impact:impactReport(spec, scenarios),
     extraFields:Object.keys(spec).filter(k => !Object.hasOwn(proposal, k)).length,
     extraRoutes:spec.routes.filter(r => !proposal.routes.some(p => p.id === r.id)).length};
 }
@@ -65,6 +67,7 @@ export function compareObservedRoutes(plan) {
     },
     summary() {
       return {...pending, unknown, observed: Object.fromEntries(observations),
+        review:plan.impact.affected.filter(s => observations.has(s.route)).map(s => s.route),
         affected: plan.scenarios.filter(s => s.comparison !== 'unchanged' && observations.has(s.route))
           .map(s => s.scenario)};
     }
