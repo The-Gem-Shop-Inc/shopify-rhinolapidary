@@ -26,21 +26,15 @@ if (!customElements.get('rhino-quote-mode')) {
         this.submissionState = 'idle';
         this.captchaResourceFailed = false;
         this.submissionTimeoutMs = 30000;
-        this.strings = {
-          duplicate: this.dataset.stringDuplicate || '',
-          invalidCart: this.dataset.stringInvalidCart || '',
-          submitting: this.dataset.stringSubmitting || '',
-          captchaFailed: this.dataset.stringCaptchaFailed || '',
-          submissionFailed: this.dataset.stringSubmissionFailed || '',
-          challengeWaiting: this.dataset.stringChallengeWaiting || '',
-          automationUnavailable: this.dataset.stringAutomationUnavailable || '',
-          cartChanged: this.dataset.stringCartChanged || '',
-          confirmed: this.dataset.stringConfirmed || '',
-          fallbackRequired: this.dataset.stringFallbackRequired || '',
-          uncertain: this.dataset.stringUncertain || '',
-          rejected: this.dataset.stringRejected || '',
-          referenceTemplate: this.dataset.stringReferenceTemplate || 'Quotation reference: {reference}',
-        };
+        this.strings = {};
+        for (const key of [
+          'duplicate', 'invalidCart', 'submitting', 'captchaFailed', 'submissionFailed',
+          'challengeWaiting', 'automationUnavailable', 'cartChanged', 'confirmed',
+          'fallbackRequired', 'uncertain', 'rejected',
+        ]) {
+          this.strings[key] = this.dataset['string' + key[0].toUpperCase() + key.slice(1)] || '';
+        }
+        this.strings.referenceTemplate = this.dataset.stringReferenceTemplate || 'Quotation reference: {reference}';
 
         this.onResourceError = (event) => this.handleResourceError(event);
         this.onPageHide = () => {
@@ -65,7 +59,6 @@ if (!customElements.get('rhino-quote-mode')) {
             status: 'submitted',
           };
           sessionStorage.setItem(this.completedKey, JSON.stringify(completed));
-          this.reference = completed.reference;
           this.updateReferenceDisplay(completed.reference);
           const confirmedReference = this.querySelector('[data-rhino-email-confirmed-reference]');
           if (confirmedReference) confirmedReference.textContent = completed.reference;
@@ -88,11 +81,7 @@ if (!customElements.get('rhino-quote-mode')) {
         const returnedWithErrors = this.formState.dataset.hasErrors === 'true';
         if (pending?.cartSignature === this.signature || returnedWithErrors) {
           this.removeMatchingPending();
-          const shippingChoice = this.querySelector('[data-rhino-fulfillment-choice][value="shipping"]');
-          if (shippingChoice && !shippingChoice.checked) {
-            shippingChoice.checked = true;
-            shippingChoice.dispatchEvent(new Event('change', { bubbles: true }));
-          }
+          this.selectShipping();
           this.setStatus(this.strings.submissionFailed, true);
         }
 
@@ -101,11 +90,8 @@ if (!customElements.get('rhino-quote-mode')) {
         if (this.automationEnabled) {
           const active = this.readActiveRequest();
           if (this.draftClient?.isLocked(active)) {
-            this.reference = active.reference || '';
-            this.updateReferenceDisplay(this.reference);
-            this.submissionState = 'uncertain';
-            this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
-            this.setStatus(this.strings.uncertain, true);
+            this.updateReferenceDisplay(active.reference || '');
+            this.showUncertain();
           }
           this.baselinePromise = this.captureCartBaseline();
         }
@@ -131,8 +117,7 @@ if (!customElements.get('rhino-quote-mode')) {
         if (!this.reference && this.draftClient) {
           this.reference = this.draftClient.createReference(this.dataset.cartQuantity || 1);
         }
-        this.updateReferenceDisplay(this.reference);
-        this.syncFallbackFields();
+        this.updateReferenceDisplay(this.reference, true);
         if (!this.signature || !this.reference) {
           event.preventDefault();
           this.setStatus(this.strings.invalidCart, true);
@@ -220,7 +205,9 @@ if (!customElements.get('rhino-quote-mode')) {
         if (body && reference) body.value = this.emailBodyTemplate.replaceAll('REFERENCE_PENDING', reference);
       }
 
-      updateReferenceDisplay(reference) {
+      updateReferenceDisplay(reference, sync = false) {
+        this.reference = reference;
+        if (sync) this.syncFallbackFields(reference);
         if (!reference) return;
         const display = this.querySelector('[data-rhino-reference-display]');
         if (display) display.textContent = this.strings.referenceTemplate.replace('{reference}', reference);
@@ -247,28 +234,43 @@ if (!customElements.get('rhino-quote-mode')) {
         }
       }
 
-      setSubmissionControls({ draftDisabled, emailDisabled = false, busy = false }) {
-        if (this.draftSubmit) {
-          this.draftSubmit.disabled = draftDisabled;
-          this.draftSubmit.toggleAttribute('aria-disabled', draftDisabled);
-        }
-        if (this.emailSubmit) {
-          this.emailSubmit.disabled = emailDisabled;
-          this.emailSubmit.toggleAttribute('aria-disabled', emailDisabled);
-        }
-        this.form.toggleAttribute('aria-busy', busy);
-      }
-
-      showConfirmed(reference, staffIdentifier, duplicate = false) {
-        this.submissionState = 'confirmed';
-        this.reference = reference;
+      selectShipping() {
         const shippingChoice = this.querySelector('[data-rhino-fulfillment-choice][value="shipping"]');
         if (shippingChoice && !shippingChoice.checked) {
           shippingChoice.checked = true;
           shippingChoice.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        this.updateReferenceDisplay(reference);
-        this.syncFallbackFields(reference);
+      }
+
+      setSubmissionControls({ draftDisabled, emailDisabled = false, busy = false }) {
+        const disable = (control, disabled) => {
+          if (!control) return;
+          control.disabled = disabled;
+          control.toggleAttribute('aria-disabled', disabled);
+        };
+        disable(this.draftSubmit, draftDisabled);
+        disable(this.emailSubmit, emailDisabled);
+        this.form.toggleAttribute('aria-busy', busy);
+      }
+
+      showUncertain() {
+        this.submissionState = 'uncertain';
+        this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
+        this.setStatus(this.strings.uncertain, true);
+      }
+
+      failDraft(message, fallback = false) {
+        if (fallback) this.submissionState = 'fallback';
+        else this.submissionState = 'failed';
+        this.setSubmissionControls({ draftDisabled: fallback });
+        this.setStatus(message, true);
+      }
+
+      showConfirmed(reference, staffIdentifier, duplicate = false) {
+        this.submissionState = 'confirmed';
+        this.reference = reference;
+        this.selectShipping();
+        this.updateReferenceDisplay(reference, true);
         this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
         const template = this.strings.confirmed || 'Quotation {reference} is confirmed as {draft}.';
         this.setStatus(template.replace('{reference}', reference).replace('{draft}', staffIdentifier));
@@ -297,37 +299,24 @@ if (!customElements.get('rhino-quote-mode')) {
           this.setStatus(this.strings.submitting);
           const baselineReady = await this.baselinePromise;
           if (!baselineReady || !this.cartBaseline) {
-            this.submissionState = 'failed';
-            this.setSubmissionControls({ draftDisabled: false });
-            this.setStatus(this.strings.automationUnavailable, true);
-            return;
+            return this.failDraft(this.strings.automationUnavailable);
           }
           const cart = await this.fetchCart();
           const attempt = this.draftClient.prepareSubmission(cart, values);
           const currentCart = attempt.cartJson;
           if (this.cartBaseline && currentCart !== this.cartBaseline) {
-            this.submissionState = 'failed';
-            this.setSubmissionControls({ draftDisabled: false });
-            this.setStatus(this.strings.cartChanged, true);
-            return;
+            return this.failDraft(this.strings.cartChanged);
           }
           if (!attempt.supported) {
-            this.submissionState = 'fallback';
-            this.setSubmissionControls({ draftDisabled: true });
-            this.setStatus(this.strings.fallbackRequired, true);
-            return;
+            return this.failDraft(this.strings.fallbackRequired, true);
           }
           const nextFingerprint = await attempt.fingerprint();
           const identity = this.draftClient.decideIdentity(this.readActiveRequest(), nextFingerprint, attempt.totalQuantity);
           if (identity.blocked) {
-            this.submissionState = 'uncertain';
-            this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
-            this.setStatus(this.strings.uncertain, true);
+            this.showUncertain();
             return;
           }
-          this.reference = identity.reference;
-          this.updateReferenceDisplay(this.reference);
-          this.syncFallbackFields(this.reference);
+          this.updateReferenceDisplay(identity.reference, true);
           if (identity.reuse && this.restoreConfirmed(this.readActiveRequest(), identity.reference)) return;
           const cartToken = await this.draftClient.safeCartToken(cart.token);
           const payload = attempt.serialize(this.reference, cartToken);
@@ -362,24 +351,17 @@ if (!customElements.get('rhino-quote-mode')) {
               state: result.kind === 'recoverable' ? 'retryable' : 'rejected',
               code: result.code,
             });
-            this.submissionState = result.kind === 'recoverable' ? 'failed' : 'fallback';
-            this.setSubmissionControls({ draftDisabled: result.kind === 'rejected' });
-            this.setStatus(result.kind === 'rejected' ? this.strings.rejected : this.strings.submissionFailed, true);
-            return;
+            const rejected = result.kind === 'rejected';
+            return this.failDraft(rejected ? this.strings.rejected : this.strings.submissionFailed, rejected);
           }
           throw new Error('UNCONFIRMED_RESULT');
         } catch (_error) {
           if (!proxyStarted) {
-            this.submissionState = 'failed';
-            this.setSubmissionControls({ draftDisabled: false });
-            this.setStatus(this.strings.automationUnavailable || this.strings.submissionFailed, true);
-            return;
+            return this.failDraft(this.strings.automationUnavailable || this.strings.submissionFailed);
           }
           const active = this.readActiveRequest();
           if (active?.state === 'submitting') this.writeActiveRequest({ ...active, state: 'uncertain', uncertainAt: Date.now() });
-          this.submissionState = 'uncertain';
-          this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
-          this.setStatus(this.strings.uncertain, true);
+          this.showUncertain();
         } finally {
           this.form.removeAttribute('aria-busy');
         }
