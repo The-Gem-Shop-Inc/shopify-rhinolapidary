@@ -21,6 +21,8 @@ B12A9 read-only update. The backend record at `b0c95e5bac6232f85a3141844fdc40f82
 
 B12A10 read-only update. Backend revision `c7d405371d22ec38fc79a4c34301e1f9c454bf69` records R3B local synthetic quarantine, generated sample binding, initiating-only reservations, limited renewal and upload. Its implementation record explicitly defers a joint wire contract. Review the exact manifest, target and purpose binding, family and receipt deadlines, replay after lost object writes, status-only denial and orphan handling with the backend owner. Keep employee review, real admission, external delivery and operational retention out of storefront authority. This observation supplies no R4 pin or authorization. The isolated K/J performance candidate is a separate revision. Choose the actual storefront tree to pin only at joint review.
 
+B12A11 offline update. The [independent v1.1.0 review](epic-l-policy2-b12a11-contract-review.md) at backend entry 0ef5a41abfaca9fe4c3afba72ea9d491307ff152 verifies the exact proposal bytes and mechanical comparison. Source pins remain for review only. Resolve mode-specific headers, resume and confirmation, generic failure handling, tab and cookie races, reachable restrictive revoke after rate exhaustion, reservation version timing, and consent scope. Require fresh joint execution pins and reviewed local scope before connection. No box is closed by digest agreement.
+
 ## Offline preflight
 
 1. Run `npm run validate:epic-l-policy2-b12a8` and `node scripts/review-epic-l-policy2-b12a8.mjs`. The no-input command reports no candidate, pending mutual review, unresolved consent recording and disabled connection and hosting.
