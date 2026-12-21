@@ -19,6 +19,8 @@ Read-only review of employee revision `e870045361a135e93f31e0b4ce6c965f51675732`
 
 B12A9 read-only update. The backend record at `b0c95e5bac6232f85a3141844fdc40f821d49ee3` reports R3A local durable recovery, rotation at the original deadline and a restricted fresh-nonce revoke after ordinary rate exhaustion. These are private in-process results. No gate is closed. Await R3B evidence and a mutually reviewed versioned browser contract. Explicitly review loss of the response after a committed rotation, safe recovery restart, both rotation/revoke orderings and exhausted-rate revocation. Preserve obsolete-credential denial and generic unconfirmed outcomes. Delivery, durable consent and actual transport remain unresolved. No private facade was invoked by B12A9.
 
+B12A10 read-only update. Backend revision `c7d405371d22ec38fc79a4c34301e1f9c454bf69` records R3B local synthetic quarantine, generated sample binding, initiating-only reservations, limited renewal and upload. Its implementation record explicitly defers a joint wire contract. Review the exact manifest, target and purpose binding, family and receipt deadlines, replay after lost object writes, status-only denial and orphan handling with the backend owner. Keep employee review, real admission, external delivery and operational retention out of storefront authority. This observation supplies no R4 pin or authorization. The isolated K/J performance candidate is a separate revision. Choose the actual storefront tree to pin only at joint review.
+
 ## Offline preflight
 
 1. Run `npm run validate:epic-l-policy2-b12a8` and `node scripts/review-epic-l-policy2-b12a8.mjs`. The no-input command reports no candidate, pending mutual review, unresolved consent recording and disabled connection and hosting.
