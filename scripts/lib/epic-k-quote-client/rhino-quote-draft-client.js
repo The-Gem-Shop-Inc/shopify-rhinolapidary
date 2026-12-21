@@ -73,34 +73,39 @@
   }
 
   function cartMaterial(cart) {
+    return materialFor(cart, discountCodes(cart));
+  }
+
+  function materialFor(cart, codes) {
     return {
       items: normalizeItems(cart),
-      discountCodes: discountCodes(cart),
+      discountCodes: codes,
       note: String(cart?.note || ''),
     };
   }
 
   function formMaterial(values) {
+    const text = value => String(value || '').trim();
     return {
       customer: {
-        firstName: String(values.firstName || '').trim(),
-        lastName: String(values.lastName || '').trim(),
-        email: String(values.email || '').trim().toLowerCase(),
-        phone: String(values.phone || '').trim(),
-        company: String(values.company || '').trim(),
+        firstName: text(values.firstName),
+        lastName: text(values.lastName),
+        email: text(values.email).toLowerCase(),
+        phone: text(values.phone),
+        company: text(values.company),
       },
       shippingAddress: {
-        address1: String(values.address1 || '').trim(),
-        address2: String(values.address2 || '').trim(),
-        city: String(values.city || '').trim(),
-        provinceCode: String(values.provinceCode || '').trim().toUpperCase(),
-        zip: String(values.zip || '').trim(),
+        address1: text(values.address1),
+        address2: text(values.address2),
+        city: text(values.city),
+        provinceCode: text(values.provinceCode).toUpperCase(),
+        zip: text(values.zip),
         countryCode: 'US',
       },
       delivery: {
-        addressType: String(values.addressType || '').trim().toLowerCase(),
+        addressType: text(values.addressType).toLowerCase(),
         liftgateRequired: values.liftgateRequired === true,
-        accessInformation: String(values.accessInformation || '').trim(),
+        accessInformation: text(values.accessInformation),
         insuranceRequested: values.insuranceRequested === true,
       },
     };
@@ -109,15 +114,38 @@
   function buildPayload({ cart, values, quoteReference, cartToken }) {
     const discounts = discountRepresentation(cart);
     if (!discounts.supported) throw new Error(discounts.reason);
+    return payloadFor(materialFor(cart, discounts.codes), formMaterial(values), quoteReference, cartToken);
+  }
+
+  function payloadFor(material, form, quoteReference, cartToken) {
     return {
       fulfillment: 'shipping',
       quoteReference,
       cartToken,
-      items: normalizeItems(cart),
-      discountCodes: discounts.codes,
-      ...formMaterial(values),
-      cartNote: String(cart?.note || ''),
+      items: material.items,
+      discountCodes: material.discountCodes,
+      ...form,
+      cartNote: material.note,
     };
+  }
+
+  // One isolated snapshot per fresh Ajax read. Never retain it across attempts.
+  function prepareSubmission(cart, values) {
+    const discount = discountRepresentation(cart);
+    const material = materialFor(cart, discount.codes);
+    const form = formMaterial(values);
+    const cartJson = canonicalJson(material);
+    const supported = discount.supported && !material.items.some(item => item.sellingPlanId);
+    return Object.freeze({
+      cartJson,
+      supported,
+      totalQuantity: material.items.reduce((total, item) => total + item.quantity, 0),
+      fingerprint: () => hashMaterial(cartJson, form),
+      serialize(reference, token) {
+        if (!supported) throw new Error(discount.reason || 'SELLING_PLAN');
+        return JSON.stringify(payloadFor(material, form, reference, token));
+      },
+    });
   }
 
   function bytesToHex(bytes) {
@@ -131,7 +159,12 @@
   }
 
   async function fingerprint(cart, values, cryptoApi) {
-    return sha256(canonicalJson({ cart: cartMaterial(cart), form: formMaterial(values) }), cryptoApi);
+    return hashMaterial(canonicalJson(cartMaterial(cart)), formMaterial(values), cryptoApi);
+  }
+
+  function hashMaterial(cartJson, form, cryptoApi) {
+    // Canonical key order is cart then form. Both values are already JSON encoded.
+    return sha256('{"cart":' + cartJson + ',"form":' + canonicalJson(form) + '}', cryptoApi);
   }
 
   async function safeCartToken(rawToken, cryptoApi) {
@@ -190,6 +223,7 @@
     fingerprint,
     formMaterial,
     normalizeItems,
+    prepareSubmission,
     publicProperties,
     safeCartToken,
   };

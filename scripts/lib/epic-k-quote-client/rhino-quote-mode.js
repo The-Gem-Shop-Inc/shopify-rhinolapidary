@@ -192,21 +192,21 @@ if (!customElements.get('rhino-quote-mode')) {
       }
 
       formValues() {
-        const value = (name) => this.form.elements.namedItem(name)?.value || '';
+        const value = (name) => this.form.elements.namedItem(`contact[${name}]`)?.value || '';
         return {
-          firstName: value('contact[first_name]'),
-          lastName: value('contact[last_name]'),
-          email: value('contact[email]'),
-          phone: value('contact[phone]'),
-          company: value('contact[company]'),
-          address1: value('contact[address_line_1]'),
-          address2: value('contact[address_line_2]'),
-          city: value('contact[city]'),
-          provinceCode: value('contact[state]'),
-          zip: value('contact[postal_code]'),
-          addressType: value('contact[delivery_type]'),
-          liftgateRequired: value('contact[liftgate_required]') === 'Yes',
-          accessInformation: value('contact[access_information]'),
+          firstName: value('first_name'),
+          lastName: value('last_name'),
+          email: value('email'),
+          phone: value('phone'),
+          company: value('company'),
+          address1: value('address_line_1'),
+          address2: value('address_line_2'),
+          city: value('city'),
+          provinceCode: value('state'),
+          zip: value('postal_code'),
+          addressType: value('delivery_type'),
+          liftgateRequired: value('liftgate_required') === 'Yes',
+          accessInformation: value('access_information'),
           insuranceRequested: Boolean(this.form.elements.namedItem('contact[insurance_options_requested]')?.checked),
         };
       }
@@ -288,7 +288,6 @@ if (!customElements.get('rhino-quote-mode')) {
         if (!this.form.reportValidity()) return;
 
         const values = this.formValues();
-        let cart;
         let proxyStarted = false;
         try {
           this.submissionState = 'validating';
@@ -301,24 +300,23 @@ if (!customElements.get('rhino-quote-mode')) {
             this.setStatus(this.strings.automationUnavailable, true);
             return;
           }
-          cart = await this.fetchCart();
-          const currentCart = this.draftClient.canonicalJson(this.draftClient.cartMaterial(cart));
+          const cart = await this.fetchCart();
+          const attempt = this.draftClient.prepareSubmission(cart, values);
+          const currentCart = attempt.cartJson;
           if (this.cartBaseline && currentCart !== this.cartBaseline) {
             this.submissionState = 'failed';
             this.setSubmissionControls({ draftDisabled: false });
             this.setStatus(this.strings.cartChanged, true);
             return;
           }
-          const discount = this.draftClient.discountRepresentation(cart);
-          if (!discount.supported || this.draftClient.normalizeItems(cart).some((item) => item.sellingPlanId)) {
+          if (!attempt.supported) {
             this.submissionState = 'fallback';
             this.setSubmissionControls({ draftDisabled: true });
             this.setStatus(this.strings.fallbackRequired, true);
             return;
           }
-          const nextFingerprint = await this.draftClient.fingerprint(cart, values);
-          const totalQuantity = cart.items.reduce((total, item) => total + item.quantity, 0);
-          const identity = this.draftClient.decideIdentity(this.readActiveRequest(), nextFingerprint, totalQuantity);
+          const nextFingerprint = await attempt.fingerprint();
+          const identity = this.draftClient.decideIdentity(this.readActiveRequest(), nextFingerprint, attempt.totalQuantity);
           if (identity.blocked) {
             this.submissionState = 'uncertain';
             this.setSubmissionControls({ draftDisabled: true, emailDisabled: true });
@@ -334,7 +332,7 @@ if (!customElements.get('rhino-quote-mode')) {
             return;
           }
           const cartToken = await this.draftClient.safeCartToken(cart.token);
-          const payload = this.draftClient.buildPayload({ cart, values, quoteReference: this.reference, cartToken });
+          const payload = attempt.serialize(this.reference, cartToken);
           if (!this.writeActiveRequest({
             fingerprint: nextFingerprint,
             cartMaterial: currentCart,
@@ -350,7 +348,7 @@ if (!customElements.get('rhino-quote-mode')) {
             method: 'POST',
             credentials: 'same-origin',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            body: payload,
           });
           let body = null;
           try { body = await response.json(); } catch (_error) { body = null; }

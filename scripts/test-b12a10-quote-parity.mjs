@@ -60,6 +60,40 @@ test('exact canonical, form, identity, error and payload parity across 12 carts'
   }
 });
 
+test('one normalized snapshot binds comparison, eligibility, hash and exact POST bytes', async () => {
+  const before = client(original);
+  const after = client(current);
+  for (const patch of variants) {
+    const input = structuredClone({ ...cart, ...patch });
+    const expected = JSON.parse(await project(before, input));
+    if (!expected.cart) {
+      assert.throws(() => after.prepareSubmission(input, values), { message: expected.error });
+      continue;
+    }
+    const form = { ...values };
+    const attempt = after.prepareSubmission(input, form);
+    assert.ok(Object.isFrozen(attempt));
+    input.items[0].quantity++;
+    input.items[0].properties = {};
+    form.email = 'changed@example.invalid';
+    assert.equal(attempt.cartJson, expected.cart);
+    assert.equal(attempt.totalQuantity, JSON.parse(expected.cart).items.reduce((n, row) => n + row.quantity, 0));
+    assert.equal(await attempt.fingerprint(), expected.hash);
+    const supported = expected.discounts.supported && !JSON.parse(expected.cart).items.some(row => row.sellingPlanId);
+    assert.equal(attempt.supported, supported);
+    if (supported) {
+      const { quoteReference, cartToken } = expected.payload;
+      assert.equal(attempt.serialize(quoteReference, cartToken), JSON.stringify(expected.payload));
+    } else assert.throws(() => attempt.serialize('invalid', 'unused'));
+  }
+  let reads = 0;
+  const counted = { ...item, get properties() { reads++; return item.properties; } };
+  const attempt = after.prepareSubmission({ items: [counted] }, values);
+  await attempt.fingerprint();
+  attempt.serialize('fixture', 'fixture');
+  assert.equal(reads, 1);
+});
+
 const cases = {
   confirmed: { state: 'confirmed', posts: 1, reload: true },
   retry: { state: 'confirmed', posts: 2 },
