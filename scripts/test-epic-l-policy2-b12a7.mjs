@@ -1,3 +1,4 @@
+import {checkInventory,checkRoute,selection} from './lib/rhino-js-2.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash, randomBytes} from 'node:crypto';
@@ -79,9 +80,11 @@ test('Trade loads only the selected form and defers evidence through consent and
     return reply(403, {});
   });
   const p = await tab();
-  const files = [];
+  const files = [], scripts = [];
+  const current = checkInventory(selection('current'));
   p.on('request', req => {
     const path = new URL(req.url()).pathname;
+    if (req.resourceType()==='script' || path.endsWith('.js')) scripts.push(path.split('/').at(-1));
     if (path.startsWith('/assets/rhino-customer-')) files.push(path.slice(1));
   });
   const js = () => files.filter(f => f.endsWith('.js')).sort();
@@ -91,7 +94,7 @@ test('Trade loads only the selected form and defers evidence through consent and
     support:null, contact:null, 'request-status':'status', 'machine-registration':'registration',
     'support-request':'support', 'warranty-inquiry':'support'
   })) {
-    files.length = 0;
+    files.length = scripts.length = 0;
     const prior = requests;
     await p.goto(shop + '/pages/' + handle);
     assert.equal(requests, prior);
@@ -99,7 +102,10 @@ test('Trade loads only the selected form and defers evidence through consent and
     if (task && task !== 'status') names.push('intake');
     assert.deepEqual(js(), names.map(n => 'assets/rhino-customer-' + n + '.js').sort());
     metrics[handle] = {initial:size()};
-    if (!task || task === 'status') continue;
+    if (!task || task === 'status') {
+      checkRoute(current,handle,{initial:scripts});
+      continue;
+    }
     await consent(p);
     if (task === 'registration') {
       await p.locator('[name=machineKey]').selectOption({index:1});
@@ -110,6 +116,7 @@ test('Trade loads only the selected form and defers evidence through consent and
     const review = p.locator('[data-review]');
     await review.waitFor();
     assert.ok(!files.some(f => f.includes('evidence')));
+    const initial = scripts.slice();
     const loaded = p.waitForResponse(r => r.url().endsWith('/rhino-customer-evidence.js'));
     await review.click();
     assert.ok((await loaded).ok());
@@ -132,6 +139,7 @@ test('Trade loads only the selected form and defers evidence through consent and
       }
       assert.equal(attempts, 3);
     }
+    checkRoute(current,handle,{initial,afterReview:scripts.slice(initial.length),reviewed:true});
     await confidential(p);
   }
   const summary = capture.summary();

@@ -18,7 +18,7 @@ const stages = [
 ];
 const git = (...args) => execFileSync('git', args);
 const budgetPath = 'data/brand-performance-budget.json';
-const budget = JSON.parse(readFileSync(budgetPath, 'utf8'));
+const budget = JSON.parse(readFileSync('data/brand-performance-budget-v1.json', 'utf8'));
 const cap = budget.static.rhinoJsGzipBytes;
 assert.equal(cap, 10240);
 assert.equal(budget.globalChrome.static.rhinoJsGzipBytes, cap);
@@ -43,7 +43,7 @@ for (const [stage, revision] of stages) {
     if (!pair.includes(path)) assert.equal(id, baseline.get(path), path);
     if (!cache.has(id)) cache.set(id, git('cat-file', 'blob', id));
   }
-  assert.ok(cache.get(blobs.get(budgetPath)).equals(readFileSync(budgetPath)));
+  assert.ok(cache.get(blobs.get(budgetPath)).equals(readFileSync('data/brand-performance-budget-v1.json')));
   const size = paths => gzip(Buffer.concat(paths.map(path => cache.get(blobs.get(path)))));
   const aggregate = size(names);
   measurements.push({ stage, revision, aggregate, saved: (previous ?? aggregate) - aggregate,

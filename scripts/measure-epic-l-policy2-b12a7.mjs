@@ -4,7 +4,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import budget from '../data/brand-performance-budget.json' with {type:'json'};
+import budget from '../data/brand-performance-budget-v1.json' with {type:'json'};
 
 const accepted = '6de623ea075d0fe43276e297fe10813ad440fc02';
 const git = (...args) => execFileSync('git', args);

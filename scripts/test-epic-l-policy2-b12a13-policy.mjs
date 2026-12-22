@@ -4,7 +4,7 @@ import test from 'node:test';
 import policy from '../data/epic-l-policy2-b12a13-js-policy-proposed.json' with {type:'json'};
 import inventory from '../data/epic-l-policy2-b12a13-js-inventory.json' with {type:'json'};
 import measured from '../data/epic-l-policy2-b12a13-routes.json' with {type:'json'};
-import budget from '../data/brand-performance-budget.json' with {type:'json'};
+import budget from '../data/brand-performance-budget-v1.json' with {type:'json'};
 
 const {scenarios}=inventory;
 const within=(actual,limit)=>assert.ok(Number.isInteger(actual) && actual>=0 && actual<=limit,actual+' exceeds '+limit);

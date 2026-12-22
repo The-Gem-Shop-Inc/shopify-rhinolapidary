@@ -48,6 +48,6 @@ export async function checkAssets(page){
   assert.equal(new Set(files).size,files.length);
   const bytes=extension=>files.filter(f=>f.endsWith(extension)).reduce((n,f)=>n+gzipSync(readFileSync(f)).length,0);
   const js=bytes('.js'),css=bytes('.css');
-  assert.ok(js<=budget.static.rhinoJsGzipBytes && css<=budget.static.rhinoCssGzipBytes);
+  assert.ok(js<=budget.rhinoJs.maximumRhinoPerRoute && css<=budget.static.rhinoCssGzipBytes);
   return {js,css,files:files.length};
 }

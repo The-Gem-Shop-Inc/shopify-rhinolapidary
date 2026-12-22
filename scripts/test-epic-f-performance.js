@@ -4,7 +4,16 @@ const { evaluateRun, mediansFor, strictMedian, policyLimits, policyHash, metricN
 const Ajv = require('ajv/dist/2020');
 const budget = require('../data/brand-performance-budget.json');
 const baseline = require('../tests/fixtures/epic-f-performance-policy-baseline.json');
-assert.equal(policyHash(budget), baseline.existingPolicySha256, 'existing performance budget changed');
+// Preserve the existing Epic F hash and constrain the approved transition to exactly three fields.
+const prior = require('../data/brand-performance-budget-v1.json');
+assert.equal(policyHash(prior), baseline.existingPolicySha256, 'existing performance budget changed');
+const approved = structuredClone(prior);
+approved.static.rhinoJsGzipBytes = approved.globalChrome.static.rhinoJsGzipBytes = 20480;
+approved.rhinoJs = {
+  version:'2.0.0', status:'APPROVED', policy:'epic-l-policy2-b12a13-js-policy-proposed.json',
+  sha256:'572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310', maximumRhinoPerRoute:10240
+};
+assert.deepEqual(budget,approved,'unapproved change outside the ratified RHINO-JS transition');
 assert.deepEqual(budget.machineProduct.thresholds, baseline.thresholdReferences, 'machine thresholds changed');
 assert.equal(budget.machineProduct.releasePolicy.minimumMobileRuns,3);
 const validate = new Ajv({strict:false,allErrors:true}).compile(require('../schemas/epic-f-performance-measurement.schema.json'));
@@ -68,4 +77,4 @@ check('schema cannot omit observation or routing identity',()=>{const r=seed();d
 check('native/provider/preview/Rhino attribution',()=>{
   for(const [url,expected] of [['https://shop.app/pay/wallet','native-payment-provider'],['https://cdn.shopify.com/shopify-preview-bar.js','preview-tooling'],['http://127.0.0.1:1234/assets/rhino-custom.css','rhino-theme'],['http://127.0.0.1:1234/assets/global.js','native-trade-theme'],['https://unknown.invalid/tool.js','third-party']])assert.equal(attributeResource({url},'http://127.0.0.1:1234'),expected);
 });
-console.log(`${count} performance contract checks passed; existing policy hash and machine threshold references unchanged.`);
+console.log(`${count} performance contract checks passed; historical policy hash, ratified JS transition and unchanged machine thresholds verified.`);

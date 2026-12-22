@@ -881,6 +881,14 @@ function runStaticValidation(budget) {
     details.autoplayMedia =
         autoplayMedia;
 
+    // Enforce independent local gates even when the global aggregate fits.
+    try {
+        details.rhinoJsPolicy = require('./lib/rhino-js-2.mjs')
+            .validatePolicy(budget, details.rhinoJsGzipBytes);
+    } catch (error) {
+        violations.push('RHINO-JS 2.0.0: ' + error.message);
+    }
+
     details.globalChrome =
         runGlobalChromeStaticValidation(
             budget,
@@ -1157,6 +1165,7 @@ async function createNetworkRecorder(
                 event.requestId,
                 {
                     url: event.request.url,
+                    redirected: Boolean(event.redirectResponse),
                     type:
                         event.type || 'Other',
                     mimeType: '',
@@ -1233,6 +1242,13 @@ async function createNetworkRecorder(
 
     return {
         session,
+
+        async scriptBytes(record) {
+            const requestId = [...records].find(([, value]) => value === record)?.[0];
+            if (!requestId) throw Error('Unrecorded script');
+            const {body, base64Encoded} = await session.send('Network.getResponseBody', {requestId});
+            return Buffer.from(body, base64Encoded ? 'base64' : 'utf8');
+        },
 
         start() {
             records = new Map();
@@ -1729,7 +1745,10 @@ async function measureRoute(
                 baseHostname
             );
 
+        const rhinoJsInitial = await require('./lib/rhino-js-2.mjs')
+            .verifyHostedScripts(resources, new URL(targetUrl).pathname, recorder.scriptBytes);
         samples.push({
+            rhinoJsInitial,
             run: index + 1,
             status,
             requestedUrl: targetUrl,
@@ -2446,6 +2465,9 @@ async function main() {
         runStaticValidation(budget);
 
     printStaticResult(staticResult);
+    if (staticResult.details.rhinoJsPolicy) {
+        console.log('RHINO-JS 2.0.0 inventory and route models verified. Separate browser and hosted evidence required.');
+    }
 
     let runtimeReports = [];
 
@@ -2545,6 +2567,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+    runStaticValidation,
     installPerformanceObservers,
     createNetworkRecorder,
     median,

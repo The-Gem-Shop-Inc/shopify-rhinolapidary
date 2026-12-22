@@ -27,7 +27,7 @@ export function measure(){
   const limits=JSON.parse(blob(base,budget));
   assert.equal(limits.static.rhinoJsGzipBytes,10240);
   assert.equal(limits.globalChrome.static.rhinoJsGzipBytes,10240);
-  assert.ok(readFileSync(budget).equals(blob(base,budget)));
+  assert.ok(readFileSync('data/brand-performance-budget-v1.json').equals(blob(base,budget)));
   const history=[B,C].map(revision=>{
     const files=names(revision);
     assert.deepEqual(files,['rhino-storefront.js']);

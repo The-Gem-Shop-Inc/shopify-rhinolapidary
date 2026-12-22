@@ -1,3 +1,4 @@
+import {checkInventory,checkRoute,selection} from './lib/rhino-js-2.mjs';
 // Browser measurement against B12A12 doubles only. The R4B listener is never used.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,6 +37,7 @@ test('only the four dedicated templates reference the Trade panel and inactive r
 test('cold independent route measurements from actual external script responses, including deferred review and completion',
   {timeout:120000},async t=>{
     const f=await fixture(t), observations={};
+    const successor=checkInventory(selection('successor'));
     for(const [handle,expected] of Object.entries(routes)){
       const p=await f.tab(), requests=[], responses=[];
       const form=formRoutes.includes(handle);
@@ -94,6 +96,7 @@ test('cold independent route measurements from actual external script responses,
         'rhino-customer-'+(handle==='machine-registration'?'registration':'support')+'.js');
       if(handle==='request-status')allowed.push('rhino-customer-status.js');
       assert.deepEqual(names.filter(n=>n.startsWith('rhino-')).sort(),allowed.sort());
+      checkRoute(successor,handle,{initial:initial.map(s=>s.name),afterReview:names.slice(initial.length),reviewed:form});
       const last=totals(completed);
       assert.equal(last.customer,expected.complete);
       assert.equal(last.rhino,expected.rhinoComplete);

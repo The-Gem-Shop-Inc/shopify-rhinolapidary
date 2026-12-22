@@ -6,7 +6,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {transform, version} from 'esbuild';
 import inventory from '../data/epic-l-policy2-b12a7-gzip.json' with {type:'json'};
-import budget from '../data/brand-performance-budget.json' with {type:'json'};
+import budget from '../data/brand-performance-budget-v1.json' with {type:'json'};
 
 const baseline = '4350f87fb1817406b2b618deb000c358fcfc8197';
 const limit = budget.static.rhinoJsGzipBytes;

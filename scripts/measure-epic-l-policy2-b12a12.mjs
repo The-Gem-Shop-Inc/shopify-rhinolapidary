@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
-import budget from '../data/brand-performance-budget.json' with {type:'json'};
+import budget from '../data/brand-performance-budget-v1.json' with {type:'json'};
 
 const base = '2d28b7eaf83247034005a9c35f49f1979a3c9807';
 const cap = budget.static.rhinoJsGzipBytes;
