@@ -23,6 +23,8 @@ B12A10 read-only update. Backend revision `c7d405371d22ec38fc79a4c34301e1f9c454b
 
 B12A11 offline update. The [independent v1.1.0 review](epic-l-policy2-b12a11-contract-review.md) at backend entry 0ef5a41abfaca9fe4c3afba72ea9d491307ff152 verifies the exact proposal bytes and mechanical comparison. Source pins remain for review only. Resolve mode-specific headers, resume and confirmation, generic failure handling, tab and cookie races, reachable restrictive revoke after rate exhaustion, reservation version timing, and consent scope. Require fresh joint execution pins and reviewed local scope before connection. No box is closed by digest agreement.
 
+B12A12 storefront disposition, 2026-12-22. [Independent v1.2.0 review and evidence](implementation-records/epic-l-policy2-b12a12-storefront.md) concurs with the exact R4A proposal for implementation. Proposed tested storefront e2c2f0af8a60f1b36efea35dc518dd593ba1b519. Backend 82a1ee2d2ba9880cc572a04b62c03a3690f10c24 pins the proposal only. The Product Owner approved the synthetic checkbox scope without durable recording. Independent privacy approval, test-owner controls, a tested R4B transport revision, joint pins, digest acceptance and connected authorization remain open. Use the six reviewed profile assets. Exclude the disconnected browser double from R4. Repeat delayed cookie, loss, replay, exhaustion, suspended tabs and reservation version tests with actual durable authority after approval.
+
 ## Offline preflight
 
 1. Run `npm run validate:epic-l-policy2-b12a8` and `node scripts/review-epic-l-policy2-b12a8.mjs`. The no-input command reports no candidate, pending mutual review, unresolved consent recording and disabled connection and hosting.
