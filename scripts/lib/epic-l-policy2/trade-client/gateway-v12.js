@@ -40,14 +40,14 @@ const rhinoCustomerGateway = (() => {
   const distinct = (a, max) => Array.isArray(a) && bounded(a.length,1,max) && new Set(a).size === a.length;
   const timestamp = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)
     && new Date(value).toISOString() === value;
-  let session, revokeOnly, timer, recovery, options, reservation, starting = false, rotating = false;
+  let session, revokeOnly, revoking, timer, recovery, options, reservation, starting = false, rotating = false;
 
   // The fallback storage event carries a disposable, non-authoritative notification only.
   const signalKey = 'rhino-guest-v12-invalidate';
   let tabs;
   try { tabs = new BroadcastChannel(signalKey); } catch {}
   function invalidatePeers() {
-    tabs?.postMessage('invalidate');
+    try { tabs?.postMessage('invalidate'); } catch { /* Channel closed on pagehide. */ }
     try {
       localStorage.setItem(signalKey,'invalidate');
       localStorage.removeItem(signalKey);
@@ -56,6 +56,7 @@ const rhinoCustomerGateway = (() => {
   function clear(message, exit) {
     clearTimeout(timer);
     session = recovery = options = reservation = null;
+    revoking = false;
     revokeOnly = exit;
     lifetime.abort();
     consent.checked = false;
@@ -68,7 +69,7 @@ const rhinoCustomerGateway = (() => {
     if (exit) timer = setTimeout(() => clear(copy.expired), exit.expiresAt - Date.now());
   }
   function invalidate() {
-    if (starting || session || revokeOnly) clear(copy.expired);
+    if (starting || session || revokeOnly || revoking) clear(copy.expired);
   }
   tabs?.addEventListener('message', event => { if (event.data === 'invalidate') invalidate(); });
   window.addEventListener('storage', event => {
@@ -237,7 +238,7 @@ const rhinoCustomerGateway = (() => {
       return {ok:true,json:async () => data};
     } catch {
       if (rotation) {
-        clear(copy.expired);
+        if (!lifetime.signal.aborted) clear(copy.expired);
         invalidatePeers();
       }
       throw Error('Unavailable');
@@ -250,14 +251,18 @@ const rhinoCustomerGateway = (() => {
     const exit = session || revokeOnly;
     if (!exit || rotating) return;
     clear(copy.uncertain);
+    revoking = true;
     invalidatePeers();
     try {
       demand(Date.now() < exit.expiresAt);
       const response = await wire(revoke,'POST','{}',exit.csrf,nonce());
       demand(response.status === 204 && !response.headers.has('Content-Type') && !response.body);
-      notice.textContent = copy.ended;
-    } catch { notice.textContent = copy.uncertain; }
-    notice.focus();
+      if (revoking) {
+        notice.textContent = copy.ended;
+        notice.focus();
+      }
+    } catch { /* The unconfirmed notice stays in place. */ }
+    finally { revoking = false; }
   });
   consent.checked = false;
   consent.addEventListener('change', () => { open.disabled = !consent.checked; });
