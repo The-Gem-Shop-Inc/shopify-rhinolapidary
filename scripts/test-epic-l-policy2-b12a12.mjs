@@ -464,7 +464,11 @@ test('late revoke confirmation after a freeze cannot repaint a cleared page',asy
   await p.evaluate(()=>document.dispatchEvent(new Event('freeze')));
   await lost(p);
   gate.release();
-  await (await response).finished();
+  // A 204 has no response body. Wait for the actual HTTP status, cookie
+  // effect and browser resource timing entry, then allow a paint.
+  assert.equal((await response).status(),204);
+  assert.equal(await cookie(p),undefined);
+  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/revoke')));
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.match(await p.locator(notice).innerText(),/Session unavailable/);
   assert.ok(await hidden(p));
