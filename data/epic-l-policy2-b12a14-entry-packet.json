@@ -1,0 +1,388 @@
+{
+  "id": "EPIC-L-POLICY2-B12A14",
+  "decision": "BLOCKED_REVIEW_ONLY",
+  "executionPermitted": false,
+  "connected": false,
+  "hosted": false,
+  "production": false,
+  "operationalReadinessBlockersRemaining": 8,
+  "entry": {
+    "prep": "af3773fd842df76f91e81d5c200e4f624694fb25",
+    "review": "data/epic-l-policy2-b12a-r4c-entry-review.json",
+    "sha256": "c1716a04e2f8512a037eac210cdb0a52f0898ce6d3ff701da6f0b6cbd140b7b9",
+    "revisions": {
+      "backend": {
+        "runtime": "0b6b8f12e7de838b53f668d98c3c32a3291d9bea",
+        "runtimeTree": "6695efb559840248204c6b8eb5dfd1bb25efba77",
+        "record": "e17b21fad9091e872eb548f96e13bcc2d6a298f5"
+      },
+      "storefront": {
+        "profile": "e2c2f0af8a60f1b36efea35dc518dd593ba1b519",
+        "profileTree": "21dc1aca22b4ebdd33b0165efc9d7264db5ed855",
+        "reviewed": "19d08ad9966741a6858dc7462f9e55a70dac4162",
+        "reviewedTree": "6b54a5a05a7931896a0b3e247f81e0c805ce8c9c",
+        "record": "8dd392a6d01d65935c71aa954ee8a6bb86190c7c"
+      }
+    },
+    "contract": {
+      "version": "1.2.0",
+      "sha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "blob": "0dfb6d05ebcf9a8fe015dce716d714a9f3e49f0a",
+      "bytes": 35548
+    }
+  },
+  "runner": {
+    "source": "c444af279cec3a987ca8f9ee363383b1e93c7d8f",
+    "tree": "f39a05dad8cb4b5f22edf2f1e597e207c6e720da",
+    "files": [
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/runner.mjs",
+        "sha256": "e0ba687045b64c556300318abcc20c61a454d24b2ce920187e3e3d5b4e4a1680"
+      },
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/cases.mjs",
+        "sha256": "3e7a1b6e609e9fa8b205bd424ef26d215ef4cb9ac9e366d0f46e213167d21fe9"
+      }
+    ],
+    "custodianAdapter": null,
+    "launchAllowed": false
+  },
+  "proposedRuntime": {
+    "node": "v24.14.1",
+    "nodeSha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+    "zlib": "1.3.1-e00f703",
+    "backendCandidateRecord": {
+      "invalidDigestLength": 63,
+      "reAttestationRequired": true
+    },
+    "chromium": "149.0.7827.55",
+    "flavor": "chromium_headless_shell-1228",
+    "sha256": "28016df6864d302434c9231e1f9f1a8a7ecc512cb2fe3faabb2a36130b96bcf1",
+    "packages": {
+      "playwright": "1.61.1",
+      "esbuild": "0.28.2",
+      "wrangler": "4.173.1",
+      "miniflare": "5.20261208.1",
+      "ajv": "8.20.0",
+      "sharp": "0.35.5"
+    }
+  },
+  "performance": {
+    "version": "2.0.0",
+    "proposal": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+    "isolatedCandidate": "a09a2773849c3a2b6169846e606f9dbf8605dca7",
+    "ratified": false,
+    "activeAggregate": 10240,
+    "proposedAggregate": 20480,
+    "maximumRhinoPerRoute": 10240,
+    "hostedEvidence": false
+  },
+  "topology": {
+    "shopUrl": "https://shop.rhino.test:4443",
+    "apiUrl": "https://api.rhino.test:4443",
+    "siblingNegativeUrl": "https://sibling.rhino.test:4443",
+    "apiBind": "127.0.0.1:4443",
+    "shopBind": "127.0.0.1:APPROVED_EPHEMERAL_PORT",
+    "resolver": "EXACT_SHOP_AND_SIBLING_TO_FRONTEND_PORT; EXACT_API_TO_4443; ALL_OTHER_NAMES_DENIED",
+    "trust": "DISPOSABLE_TEST_TRUST_ONLY_NORMAL_HOSTNAME_AND_CHAIN_VALIDATION",
+    "egress": "OS_CONTAINMENT_MUST_BE_INDEPENDENTLY_VERIFIED",
+    "fixtureActivation": false
+  },
+  "authorities": {
+    "privacy": null,
+    "test": null,
+    "backendCustodian": null,
+    "stopOwner": null,
+    "storefrontReviewer": null,
+    "backendReviewer": null,
+    "productOwnerAuthorization": null
+  },
+  "enclosureReceipt": null,
+  "trustReceipt": null,
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Independent privacy concurrence",
+      "state": "PENDING",
+      "owner": "Privacy owner",
+      "required": "Written disposable checkbox-only scope, retention, redaction and partial-write incident disposition."
+    },
+    {
+      "id": "G02",
+      "name": "Exact runtime and dependency pin",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Executable Node 24.13.0 and Chromium 149.0.7827.55 identities with exact deps; or separately reviewed successor and full requalification."
+    },
+    {
+      "id": "G03",
+      "name": "Verified external egress enclosure",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Disposable process/network boundary, allowed local sockets, denied synthetic egress canary, no external DNS/proxy; redacted proof before any sensitive fixture."
+    },
+    {
+      "id": "G04",
+      "name": "Trusted browser TLS and routing",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Normal trusted genuine local HTTPS navigation, exact SAN/SNI/Host/origin, negative trust controls; no TLS-ignore switches or persistent trust edits."
+    },
+    {
+      "id": "G05",
+      "name": "Reviewed connected runner",
+      "state": "PENDING",
+      "owner": "Joint engineering",
+      "required": "Exact runner revision, mode gate, separate listeners, private object identity, fresh storage, reviewed fault barriers and case inventory; no historical browser double."
+    },
+    {
+      "id": "G06",
+      "name": "Custody, clocks and stop ownership",
+      "state": "PENDING",
+      "owner": "Backend custodian and test owner",
+      "required": "Named custody/stop owner, empty disposable state, clock controls, unresolved authority/partial write reconciliation, cleanup and permitted redacted outputs."
+    },
+    {
+      "id": "G07",
+      "name": "Mutual execution tuple",
+      "state": "PENDING",
+      "owner": "Both engineering owners",
+      "required": "Exact contract, source/export trees, runner, dependency/asset digests, TLS trust plan, egress enclosure and case-list approval."
+    },
+    {
+      "id": "G08",
+      "name": "Explicit connected qualification authorization",
+      "state": "PENDING",
+      "owner": "Product Owner",
+      "required": "One bounded disposable local synthetic trial after preceding gates; no hosted B12B or production."
+    }
+  ],
+  "caseGroups": [
+    {
+      "id": "R4-C01",
+      "name": "INACTIVE_OPT_IN",
+      "objective": "Real local navigation; exact consent gating; inactive routes no intake; keyboard consent.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "sibling",
+        "disabled",
+        "no-js",
+        "keyboard"
+      ],
+      "required": [
+        "no-early-request",
+        "no-silent-start",
+        "contact-fallback",
+        "consent-state"
+      ]
+    },
+    {
+      "id": "R4-C02",
+      "name": "TRANSPORT",
+      "objective": "Trusted browser TLS; 12 route matrices; malformed headers, CORS, time, nonce and framing; no private calls for preflight.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "cold",
+        "warm",
+        "negative-envelopes"
+      ],
+      "required": [
+        "12-operation-matrix",
+        "preflight-zero-private",
+        "exact-origin-sni",
+        "timing-nonce-framing",
+        "generic-errors"
+      ]
+    },
+    {
+      "id": "R4-C03",
+      "name": "SESSION_EXPIRY",
+      "objective": "Durable family and original expiry; stale credential, clock rollback and restart.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "deadline",
+        "rollback",
+        "restart"
+      ],
+      "required": [
+        "same-family",
+        "original-expiry",
+        "stale-denial",
+        "no-credential-disclosure"
+      ]
+    },
+    {
+      "id": "R4-C04",
+      "name": "INTAKE",
+      "objective": "Registration and support; immutable retries; before/after commit; one receipt/domain effect.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "registration",
+        "support",
+        "reported",
+        "uncertain",
+        "warranty",
+        "before-commit",
+        "after-commit",
+        "timeout"
+      ],
+      "required": [
+        "immutable-retry",
+        "fresh-proof",
+        "one-receipt",
+        "one-domain-effect",
+        "safety-and-warranty",
+        "validation"
+      ]
+    },
+    {
+      "id": "R4-C05",
+      "name": "DUPLICATE_DELIVERY",
+      "objective": "Pooled socket loss; independently controlled duplicate; automatic retry unobserved if absent.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "pooled-loss",
+        "two-connections",
+        "truncated"
+      ],
+      "required": [
+        "network-vs-durable",
+        "single-admission",
+        "replay-denied",
+        "manual-retry-only"
+      ]
+    },
+    {
+      "id": "R4-C06",
+      "name": "RECOVERY",
+      "objective": "Generic challenge behavior; rate and attempt bounds; exact rotation confirmation and status grant.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "bound-confirm",
+        "limits",
+        "unknown",
+        "stale-proof"
+      ],
+      "required": [
+        "generic-begin",
+        "attempt-and-time-bounds",
+        "exact-binding",
+        "status-only",
+        "original-deadline"
+      ]
+    },
+    {
+      "id": "R4-C07",
+      "name": "COMPETING_COMMITS",
+      "objective": "Both revoke/rotate orderings; independent authority and durable state reconciliation.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "revoke-first",
+        "rotate-first"
+      ],
+      "required": [
+        "commit-order",
+        "obsolete-authority-denied",
+        "grant-count",
+        "final-revocation"
+      ]
+    },
+    {
+      "id": "R4-C08",
+      "name": "UNCERTAIN_RESPONSES",
+      "objective": "Lost or delayed cookies, verification/confirmation responses, tabs and unavailable notifications.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "verify-before-cookie",
+        "verify-after-cookie",
+        "confirmation-loss",
+        "delayed-cookie",
+        "delayed-revoke",
+        "frozen-no-channel",
+        "no-signals"
+      ],
+      "required": [
+        "no-stale-ui",
+        "no-replay",
+        "cookie-order",
+        "no-inferred-authority",
+        "peer-denial"
+      ]
+    },
+    {
+      "id": "R4-C09",
+      "name": "RATES_PERIMETER",
+      "objective": "Ordinary exhaustion with explicit revoke; malformed perimeter saturation with unconfirmed outcome; concurrency and settlement.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "ordinary",
+        "malformed",
+        "concurrency"
+      ],
+      "required": [
+        "60-family",
+        "30-malformed",
+        "private-call-count",
+        "settled-inflight",
+        "revoke-outcome"
+      ]
+    },
+    {
+      "id": "R4-C10",
+      "name": "EVIDENCE_CUSTODY",
+      "objective": "Generated-only immutable quarantine; acknowledged version, renewal, interruption, orphan and no readback.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "interrupted",
+        "obsolete-version",
+        "partial-write",
+        "orphan"
+      ],
+      "required": [
+        "ordered-digests",
+        "immutable-renewal",
+        "obsolete-denied",
+        "no-adoption",
+        "exact-quarantine",
+        "no-public-read"
+      ]
+    },
+    {
+      "id": "R4-C11",
+      "name": "ISOLATION",
+      "objective": "Separate browser contexts, staff fields absent and no expansion of ownership or permissions.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "unrelated",
+        "recovered"
+      ],
+      "required": [
+        "family-isolation",
+        "no-staff-data",
+        "no-evidence-grant",
+        "no-permission-change"
+      ]
+    },
+    {
+      "id": "R4-C12",
+      "name": "ACCESSIBILITY_PERFORMANCE",
+      "objective": "Four viewport widths, keyboard, axe, no overflow/external requests, deferred evidence and inactive fallback.",
+      "state": "UNEXECUTED",
+      "variants": [
+        "1140",
+        "768",
+        "390",
+        "320"
+      ],
+      "required": [
+        "axe-zero",
+        "overflow-zero",
+        "keyboard-focus",
+        "zero-egress",
+        "deferred-once",
+        "route-bytes",
+        "fallback"
+      ]
+    }
+  ]
+}

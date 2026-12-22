@@ -1,5 +1,7 @@
 // Offline inspection only. No runner import, evaluation, listener, browser or lab hooks.
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import packet from '../data/epic-l-policy2-b12a14-entry-packet.json' with {type:'json'};
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -50,6 +52,10 @@ test('case registrations match all pinned groups in order with explicit variants
       assert.equal(names.length,new Set(names).size);
       assert.ok(names.length>=2&&names.every(n=>/^'[a-z0-9-]+'$/.test(n)),id);
     }
+    const row=packet.caseGroups.find(c=>c.id===id);
+    const split=list=>list.split(',').map(value=>value.trim().slice(1,-1));
+    assert.deepEqual(row.variants,split(variants));
+    assert.deepEqual(row.required,split(checks));
     count+=variants.split(',').length;
   }
   assert.equal(count,47);
@@ -75,4 +81,27 @@ test('private object identity, fresh state, explicit clocks, authority review, s
   assert.doesNotMatch(all,/console\.|writeFile|tracing\.|recordHar|screenshot|recordVideo|storageState/);
   assert.ok(runner.indexOf('state.reconcile')<runner.indexOf('state.disposeAndVerify'));
   assert.ok(runner.indexOf('!completed||stopped')<runner.indexOf('state.disposeAndVerify'));
+});
+
+test('entry packet binds the actual source and upstream entry while withholding every execution gate',()=>{
+  const sha=b=>createHash('sha256').update(b).digest('hex');
+  const git=(...args)=>execFileSync('git',args);
+  assert.equal(packet.entry.prep,rev);
+  assert.equal(packet.entry.sha256,sha(git('show',rev+':'+packet.entry.review)));
+  assert.deepEqual(packet.entry.contract,entry.contract);
+  assert.deepEqual(packet.entry.revisions,entry.revisions);
+  assert.deepEqual(packet.topology,entry.topology);
+  assert.deepEqual(packet.gates,entry.gates);
+  assert.deepEqual(packet.caseGroups.map(({variants,required,...group})=>group),entry.caseGroups);
+  assert.equal(packet.runner.tree,git('rev-parse',packet.runner.source+'^{tree}').toString().trim());
+  assert.equal(packet.runner.files.length,2);
+  for(const {path,sha256} of packet.runner.files){
+    assert.equal(sha(git('show',packet.runner.source+':'+path)),sha256);
+    assert.equal(sha(readFileSync(path)),sha256);
+  }
+  assert.ok(runner.includes(packet.proposedRuntime.nodeSha256)&&runner.includes(packet.proposedRuntime.sha256));
+  assert.equal(packet.performance.proposal,entry.evidence.performanceProposalSha256);
+  assert.ok(Object.values(packet.authorities).every(value=>value===null));
+  for(const flag of [packet.executionPermitted,packet.runner.launchAllowed,packet.hosted,packet.connected,
+    packet.production,packet.performance.ratified])assert.equal(flag,false);
 });
