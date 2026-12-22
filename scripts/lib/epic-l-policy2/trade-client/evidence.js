@@ -28,10 +28,21 @@
    }catch{if(id===requested)setStatus(copy.unavailable);}
   })();
  }
+ // @v12
+ function restrictSamples(){
+  const pdf=root.querySelector('[value=purchase-document]');
+  pdf.disabled=purpose.value==='MACHINE_PHOTO';
+  if(pdf.disabled)pdf.checked=false;
+ }
+ purpose.addEventListener('change',restrictSamples);
+ // @end
  function updatePurpose(){
   const labels={PURCHASE:copy.purchase,MACHINE_PHOTO:copy.photo,CORRESPONDENCE:copy.correspondence,CARRIER:copy.carrier,WARRANTY:copy.warranty,SAFETY:copy.safety};
   purpose.replaceChildren();
   for(const p of options.find(t=>t.index===Number(target.value))?.purposes??[])purpose.add(new Option(labels[p],p));
+  // @v12
+  restrictSamples();
+  // @end
  }
  target.addEventListener('change',updatePurpose);
  receipt.addEventListener('rhino:receipt', reset);
@@ -54,7 +65,12 @@
    for(const [slot,sample] of submitted.samples.entries()){
     setStatus('Uploading example '+(slot+1)+' of '+reservation.slots+'.');
     const bytes=await (await request('/v1/customer-evidence/sample/'+sample)).arrayBuffer();
-    const result=await (await request('/v1/customer-evidence/upload/'+reservation.group+'/'+slot,{method:'PUT',body:bytes})).json();
+    const result=await (await request('/v1/customer-evidence/upload/'+reservation.group+'/'+slot,{
+     // @v12
+     version:reservation.version,
+     // @end
+     method:'PUT',body:bytes
+    })).json();
     if(result.state!=='QUARANTINED'||result.admission!==false)throw Error('custody');
    }
    setStatus(copy.success);
