@@ -1,3 +1,4 @@
+import {confirmedEndNotice} from './lib/epic-l-policy2/revocation-notice.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Axe from '@axe-core/playwright';
@@ -10,7 +11,7 @@ const notice='[data-guest-notice]', end='[data-guest-end]', result='[data-status
 const send='[data-evidence-send]', evidence='[data-evidence-status]';
 const text=(p,selector,hasText)=>p.locator(selector).filter({hasText}).waitFor();
 const lost=p=>text(p,notice,'Session unavailable');
-const ended=p=>text(p,notice,'Session ended.');
+const ended=p=>confirmedEndNotice(p).waitFor();
 const hidden=p=>p.locator('[data-service-content]').isHidden();
 const ref=p=>p.locator('#StatusReceipt');
 const cookie=async p=>(await p.context().cookies(api))[0]?.value;
@@ -78,7 +79,7 @@ test('explicit profile, keyboard opt-in, durable deadline on resume and exact ro
   await p.locator(result).waitFor();
   await p.locator(end).press('Enter');
   await ended(p);
-  assert.equal(await cookie(p),undefined);
+  assert.ok((await cookie(p))===undefined,'guest cookie still present');
   assert.deepEqual(f.calls,['bootstrap','bootstrap','begin','verify','confirm','read','revoke']);
 });
 
@@ -261,7 +262,7 @@ test('60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed
   await audit(p);
   await p.locator(end).press('Enter');
   await ended(p);
-  assert.equal(await cookie(p),undefined);
+  assert.ok((await cookie(p))===undefined,'guest cookie still present');
   await visit(p,status);
   f.after=(op,r)=>{if(op==='revoke')r.drop='before';};
   const dropped=p.waitForRequest(req=>req.url().endsWith('/revoke'));
@@ -269,6 +270,7 @@ test('60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed
   const outcome=await (await dropped).response();
   assert.ok(!outcome || (outcome.status()===403 && f.wireReplays===1));
   await text(p,notice,'could not confirm');
+  assert.equal(await confirmedEndNotice(p).count(),0,'uncertainty must never count as confirmation');
   assert.ok(await hidden(p));
   assert.deepEqual(f.commits,['revoke','revoke']);
 });
@@ -467,7 +469,7 @@ test('late revoke confirmation after a freeze cannot repaint a cleared page',asy
   // A 204 has no response body. Wait for the actual HTTP status, cookie
   // effect and browser resource timing entry, then allow a paint.
   assert.equal((await response).status(),204);
-  assert.equal(await cookie(p),undefined);
+  assert.ok((await cookie(p))===undefined,'guest cookie still present');
   await p.waitForFunction(()=>performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/revoke')));
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert.match(await p.locator(notice).innerText(),/Session unavailable/);
