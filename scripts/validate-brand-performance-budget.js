@@ -2545,6 +2545,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+    runStaticValidation,
     installPerformanceObservers,
     createNetworkRecorder,
     median,
