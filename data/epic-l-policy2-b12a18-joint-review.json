@@ -1,0 +1,929 @@
+{
+  "id": "EPIC-L-POLICY2-B12A18",
+  "status": "DETACHED_ONLY",
+  "connected": false,
+  "executionPermitted": false,
+  "hosted": false,
+  "production": false,
+  "prior": {
+    "revision": "a7eac69ceddc859cadabfc72ba0250beb59c439c",
+    "path": "data/epic-l-policy2-b12a17-joint-review.json",
+    "sha256": "7104c2b76413aafa6bd0a877136ba7715b2d0cc33b4fce748b90b5d2dba81eea"
+  },
+  "backend": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+  "backendSources": [
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "data/epic-l-policy2-b12a-r4c-recon-03.json",
+      "sha256": "aafcca70855c3114c736ae3c090ff2083590c23078e1971361d362069db88adc"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "server/epic-l-policy2-lifecycle/gateway-r4c-transport-recon03.mjs",
+      "sha256": "9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "scripts/lib/epic-l-policy2/r4c-durable-settlement-review.mjs",
+      "sha256": "3a7cccd1cfed6cbea711bf1710b74c43e21eda6e9e04876bda3d2752c3eec8f0"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "scripts/build-epic-l-policy2-r4c-transport-recon03.mjs",
+      "sha256": "b9c2982c3cc2416eef8f8c68322e6ba8894959d8b5b6c2f64a61766e784e322b"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "scripts/test-epic-l-policy2-b12a-r4c-transport-recon03.mjs",
+      "sha256": "8bb5347ea51073bfe5fe1548213263b2e6f486b4af9bfdf5b153e33542d2edfb"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "scripts/test-epic-l-policy2-b12a-r4c-durable-settlement-review.mjs",
+      "sha256": "93af0c92ec4c79ec74896315ce849573c3e98b07781b07251f4896d65baa9e8e"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "docs/project/implementation-records/epic-l-policy2-b12a-r4c-recon-03.md",
+      "sha256": "16ce59d0e8c136306fbdb5781d067874e8ff5ecda73169e02d5607681b8f3019"
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "path": "data/epic-l-policy2-b12a-r4a-successor-proposed.json",
+      "sha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e"
+    }
+  ],
+  "contract": {
+    "version": "1.2.0",
+    "sha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+    "blob": "0dfb6d05ebcf9a8fe015dce716d714a9f3e49f0a",
+    "bytes": 35548
+  },
+  "runtime": {
+    "node": "24.14.1",
+    "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+    "defaultUnchanged": "26.1.0"
+  },
+  "policy": {
+    "id": "RHINO-JS",
+    "version": "2.0.0",
+    "sha256": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+    "ratified": true,
+    "activeAggregate": 20480,
+    "maximumRhinoPerRoute": 10240,
+    "hostedQualified": false,
+    "releaseAuthorized": false,
+    "reviewedCandidate": "a09a2773849c3a2b6169846e606f9dbf8605dca7",
+    "excludedKJ": "fb2d0d562a7e139912a9fc49ce157240c9ae062e"
+  },
+  "storefrontSources": [
+    {
+      "revision": "8638279beb0fc43e54cef6d44a1133b36999f895",
+      "path": "scripts/reproduce-epic-l-policy2-b12a18.mjs",
+      "sha256": "5dd0dd6f6255bd5918095f6eec90165c40632b3bbc65ad1ae4955b3e7435b8bd"
+    },
+    {
+      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "path": "scripts/test-epic-l-policy2-b12a18-revocation.mjs",
+      "sha256": "cb76f735213e9605ace50e44ef8ca821abf8407fc9c2420669fc91df240053c1"
+    },
+    {
+      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "path": "scripts/test-epic-l-policy2-b12a18-inventory.mjs",
+      "sha256": "3dfde7e05157906e41a62f7784200256a1e1a296541c04d656d0ffc0dbe9c3ec"
+    },
+    {
+      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "path": "scripts/test-epic-l-policy2-b12a18-ledger.mjs",
+      "sha256": "c4c130e5bd9bf74a8a213bc17777fef7ce082560f08c033816fb992e04f67295"
+    }
+  ],
+  "sourceReview": [
+    {
+      "revision": "0c43bc152768ba0d93cc4cc2e0dc36e583d1d531",
+      "path": "scripts/lib/epic-l-policy2/r4c-review/b12a18-controls.mjs",
+      "sha256": "7023d7989c24929dd598d72b6e78e62639dea8633461b2273079f0f3537641ff"
+    },
+    {
+      "revision": "0c43bc152768ba0d93cc4cc2e0dc36e583d1d531",
+      "path": "scripts/lib/epic-l-policy2/r4c-review/b12a18-stop.mjs",
+      "sha256": "d085289f1e35e11db3fc8d1ed3ae9556bcaabd9faae3b5cffa1807f9935f5e70"
+    }
+  ],
+  "lockedRunner": {
+    "source": "c444af279cec3a987ca8f9ee363383b1e93c7d8f",
+    "tree": "f39a05dad8cb4b5f22edf2f1e597e207c6e720da",
+    "files": [
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/runner.mjs",
+        "sha256": "e0ba687045b64c556300318abcc20c61a454d24b2ce920187e3e3d5b4e4a1680"
+      },
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/cases.mjs",
+        "sha256": "3e7a1b6e609e9fa8b205bd424ef26d215ef4cb9ac9e366d0f46e213167d21fe9"
+      }
+    ],
+    "custodianAdapter": null,
+    "launchAllowed": false
+  },
+  "candidate": {
+    "approval": "PENDING",
+    "selected": false,
+    "branch": "feat/b12a18-eof-review",
+    "growth": 23,
+    "sources": [
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "scripts/lib/epic-l-policy2/trade-client/gateway-v12.js",
+        "sha256": "f52ba11ed7f41cedb512dcf66fbabe9c23d5491141c578223b0365ea8bec009b"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "scripts/fixtures/epic-l-policy2-b12a12/rhino-customer-gateway.js",
+        "sha256": "d09fb9420c4dafdfa9ffdccd2f68eb223d42900e6d09dc3bb1a60a5c3615eea3"
+      }
+    ]
+  },
+  "adverseRun": {
+    "tests": 22,
+    "passed": 20,
+    "failed": 2,
+    "cancelled": 0,
+    "durationMs": 56924.6149,
+    "exitCode": 1,
+    "observation": "After client timeout body completed, local response-terminal/handler observation not yet complete: active=1,wireActive=1,outstanding=1. Expectation had prematurely required wireActive=0. Parent reported separate failure.",
+    "correction": "Wait boundedly for actual wireActive=0 before observing distinct lifetime overlap. No successor code changed between runs.",
+    "listenersAfter": 0
+  },
+  "detachedReplays": [
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "node": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+      "candidate": "9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b",
+      "contract": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "regenerated": true,
+      "offline": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 924.6272
+      },
+      "detached": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 89782.9052
+      },
+      "unarmed": {
+        "accepted": 106,
+        "preflight": 12,
+        "privateCalls": 122,
+        "denied": 70,
+        "malformed": 56,
+        "perimeterDenied": 3,
+        "adapterFailures": 2,
+        "parserDenied": 2,
+        "active": 0,
+        "invalidInWindow": 0
+      },
+      "watchdog": {
+        "armed": 1,
+        "reached": 1,
+        "released": 0,
+        "aborted": 1,
+        "expired": 1,
+        "cancelled": 0,
+        "pending": false,
+        "frozen": true,
+        "stopped": true,
+        "wireActive": 0,
+        "active": 0,
+        "outstanding": 0
+      },
+      "cleanupVerified": true,
+      "connected": false
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "node": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+      "candidate": "9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b",
+      "contract": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "regenerated": true,
+      "offline": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 898.0929
+      },
+      "detached": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 63219.2561
+      },
+      "unarmed": {
+        "accepted": 106,
+        "preflight": 12,
+        "privateCalls": 122,
+        "denied": 70,
+        "malformed": 56,
+        "perimeterDenied": 3,
+        "adapterFailures": 2,
+        "parserDenied": 2,
+        "active": 0,
+        "invalidInWindow": 0
+      },
+      "watchdog": {
+        "armed": 1,
+        "reached": 1,
+        "released": 0,
+        "aborted": 1,
+        "expired": 1,
+        "cancelled": 0,
+        "pending": false,
+        "frozen": true,
+        "stopped": true,
+        "wireActive": 0,
+        "active": 0,
+        "outstanding": 0
+      },
+      "cleanupVerified": true,
+      "connected": false
+    }
+  ],
+  "measurements": {
+    "inventories": {
+      "current": {
+        "aggregate": 18535,
+        "customerStream": 6606,
+        "otherStream": 12473,
+        "sizes": {
+          "rhino-customer-evidence.js": 1187,
+          "rhino-customer-gateway.js": 2487,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2576,
+          "rhino-quote-mode.js": 5134,
+          "rhino-storefront.js": 1649
+        }
+      },
+      "consolidated": {
+        "aggregate": 17702,
+        "customerStream": 6606,
+        "otherStream": 11791,
+        "sizes": {
+          "rhino-customer-evidence.js": 1187,
+          "rhino-customer-gateway.js": 2487,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2323,
+          "rhino-quote-mode.js": 4468,
+          "rhino-storefront.js": 1649
+        }
+      },
+      "successor": {
+        "aggregate": 19973,
+        "customerStream": 8023,
+        "otherStream": 12473,
+        "sizes": {
+          "rhino-customer-evidence.js": 1246,
+          "rhino-customer-gateway.js": 3856,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2576,
+          "rhino-quote-mode.js": 5134,
+          "rhino-storefront.js": 1649
+        }
+      },
+      "combined": {
+        "aggregate": 19129,
+        "customerStream": 8023,
+        "otherStream": 11791,
+        "sizes": {
+          "rhino-customer-evidence.js": 1246,
+          "rhino-customer-gateway.js": 3856,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2323,
+          "rhino-quote-mode.js": 4468,
+          "rhino-storefront.js": 1649
+        }
+      },
+      "review": {
+        "aggregate": 19996,
+        "customerStream": 8047,
+        "otherStream": 12473,
+        "sizes": {
+          "rhino-customer-evidence.js": 1246,
+          "rhino-customer-gateway.js": 3879,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2576,
+          "rhino-quote-mode.js": 5134,
+          "rhino-storefront.js": 1649
+        },
+        "service": {
+          "support": {
+            "customer": [
+              0,
+              0
+            ],
+            "rhino": [
+              1649,
+              1649
+            ]
+          },
+          "contact": {
+            "customer": [
+              0,
+              0
+            ],
+            "rhino": [
+              1649,
+              1649
+            ]
+          },
+          "request-status": {
+            "customer": [
+              4856,
+              4856
+            ],
+            "rhino": [
+              6505,
+              6505
+            ]
+          },
+          "machine-registration": {
+            "customer": [
+              6959,
+              8205
+            ],
+            "rhino": [
+              8608,
+              9854
+            ]
+          },
+          "support-request": {
+            "customer": [
+              6468,
+              7714
+            ],
+            "rhino": [
+              8117,
+              9363
+            ]
+          },
+          "warranty-inquiry": {
+            "customer": [
+              6468,
+              7714
+            ],
+            "rhino": [
+              8117,
+              9363
+            ]
+          }
+        },
+        "cap": 3904,
+        "review": "BLOCKED_POSITIVE_GROWTH"
+      },
+      "combinedReview": {
+        "aggregate": 19151,
+        "customerStream": 8047,
+        "otherStream": 11791,
+        "sizes": {
+          "rhino-customer-evidence.js": 1246,
+          "rhino-customer-gateway.js": 3879,
+          "rhino-customer-intake.js": 1889,
+          "rhino-customer-registration.js": 1191,
+          "rhino-customer-status.js": 977,
+          "rhino-customer-support.js": 700,
+          "rhino-g-catalog.js": 653,
+          "rhino-g-fit.js": 498,
+          "rhino-policy2-private-intake.js": 3451,
+          "rhino-quote-draft-client.js": 2323,
+          "rhino-quote-mode.js": 4468,
+          "rhino-storefront.js": 1649
+        },
+        "service": {
+          "support": {
+            "customer": [
+              0,
+              0
+            ],
+            "rhino": [
+              1649,
+              1649
+            ]
+          },
+          "contact": {
+            "customer": [
+              0,
+              0
+            ],
+            "rhino": [
+              1649,
+              1649
+            ]
+          },
+          "request-status": {
+            "customer": [
+              4856,
+              4856
+            ],
+            "rhino": [
+              6505,
+              6505
+            ]
+          },
+          "machine-registration": {
+            "customer": [
+              6959,
+              8205
+            ],
+            "rhino": [
+              8608,
+              9854
+            ]
+          },
+          "support-request": {
+            "customer": [
+              6468,
+              7714
+            ],
+            "rhino": [
+              8117,
+              9363
+            ]
+          },
+          "warranty-inquiry": {
+            "customer": [
+              6468,
+              7714
+            ],
+            "rhino": [
+              8117,
+              9363
+            ]
+          }
+        },
+        "cap": 3904,
+        "review": "BLOCKED_POSITIVE_GROWTH"
+      }
+    },
+    "browser": {
+      "support": {
+        "customer": [
+          0,
+          0
+        ],
+        "rhino": [
+          1649,
+          1649
+        ],
+        "allExternal": [
+          24104,
+          24104
+        ]
+      },
+      "contact": {
+        "customer": [
+          0,
+          0
+        ],
+        "rhino": [
+          1649,
+          1649
+        ],
+        "allExternal": [
+          24104,
+          24104
+        ]
+      },
+      "request-status": {
+        "customer": [
+          4856,
+          4856
+        ],
+        "rhino": [
+          6505,
+          6505
+        ],
+        "allExternal": [
+          28960,
+          28960
+        ]
+      },
+      "machine-registration": {
+        "customer": [
+          6959,
+          8205
+        ],
+        "rhino": [
+          8608,
+          9854
+        ],
+        "allExternal": [
+          31063,
+          32309
+        ]
+      },
+      "support-request": {
+        "customer": [
+          6468,
+          7714
+        ],
+        "rhino": [
+          8117,
+          9363
+        ],
+        "allExternal": [
+          30572,
+          31818
+        ]
+      },
+      "warranty-inquiry": {
+        "customer": [
+          6468,
+          7714
+        ],
+        "rhino": [
+          8117,
+          9363
+        ],
+        "allExternal": [
+          30572,
+          31818
+        ]
+      }
+    },
+    "historical": {
+      "sf05": {
+        "routes": 6,
+        "normalHostDenials": 5,
+        "receipts": 4,
+        "registrations": 2,
+        "supportCases": 3,
+        "safetyHolds": 1,
+        "safetyReviews": 1,
+        "warrantyInquiries": 1,
+        "objectGroups": 2,
+        "objects": 3,
+        "committedRetryRecoveries": 2,
+        "verificationDeliveries": 1,
+        "accessibilityStates": 15,
+        "accessibilityChecks": 60,
+        "axisWidths": [
+          1140,
+          768,
+          390,
+          320
+        ],
+        "axeViolations": 0,
+        "horizontalOverflow": 0,
+        "externalBrowserRequests": 0,
+        "productionActivations": 0,
+        "restoredEvidenceAuthority": 0,
+        "durationMs": 76428
+      },
+      "a6": {
+        "routes": 12,
+        "distinctNonces": 30,
+        "audits": 28,
+        "widths": [
+          1140,
+          768,
+          390,
+          320
+        ],
+        "axeViolations": 0,
+        "overflow": 0,
+        "receipts": 3,
+        "registrations": 2,
+        "cases": 2,
+        "objects": 1,
+        "concurrentAttempts": 2,
+        "authorityRestored": 0,
+        "hosted": false
+      },
+      "a7": {
+        "support": {
+          "initial": 0
+        },
+        "contact": {
+          "initial": 0
+        },
+        "request-status": {
+          "initial": 3464
+        },
+        "machine-registration": {
+          "initial": 5567,
+          "review": 6754
+        },
+        "support-request": {
+          "initial": 5076,
+          "review": 6263
+        },
+        "warranty-inquiry": {
+          "initial": 5076,
+          "review": 6263
+        }
+      },
+      "passed": 13,
+      "tests": 13
+    },
+    "pinnedBroadSuite": {
+      "passed": 65,
+      "tests": 70,
+      "failures": [
+        "explicit profile, keyboard opt-in, durable deadline on resume and exact rotation before display",
+        "revoke commits first with response held across competing operation",
+        "delayed revoke cookie can erase a fresh cookie but cannot restore access",
+        "page freeze, delayed read and invalidation without BroadcastChannel suppress late UI",
+        "60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed reply"
+      ]
+    },
+    "isolated": {
+      "b12a12": 19,
+      "revocationChecks": 16,
+      "inventory": 2,
+      "additionalLedgerRace": 1,
+      "initialProbe": {
+        "passed": 15,
+        "tests": 16,
+        "assumption": "A dropped reply must surface as a Fetch rejection.",
+        "correction": "Require TypeError without replay or a 403 with a single replay, one commit and exact uncertainty.",
+        "observedReplay": 1,
+        "observedStatus": 403
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "R4-C01",
+      "name": "INACTIVE_OPT_IN",
+      "variants": [
+        "sibling",
+        "disabled",
+        "no-js",
+        "keyboard"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C02",
+      "name": "TRANSPORT",
+      "variants": [
+        "cold",
+        "warm",
+        "negative-envelopes"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C03",
+      "name": "SESSION_EXPIRY",
+      "variants": [
+        "deadline",
+        "rollback",
+        "restart"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C04",
+      "name": "INTAKE",
+      "variants": [
+        "registration",
+        "support",
+        "reported",
+        "uncertain",
+        "warranty",
+        "before-commit",
+        "after-commit",
+        "timeout"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C05",
+      "name": "DUPLICATE_DELIVERY",
+      "variants": [
+        "pooled-loss",
+        "two-connections",
+        "truncated"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C06",
+      "name": "RECOVERY",
+      "variants": [
+        "bound-confirm",
+        "limits",
+        "unknown",
+        "stale-proof"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C07",
+      "name": "COMPETING_COMMITS",
+      "variants": [
+        "revoke-first",
+        "rotate-first"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C08",
+      "name": "UNCERTAIN_RESPONSES",
+      "variants": [
+        "verify-before-cookie",
+        "verify-after-cookie",
+        "confirmation-loss",
+        "delayed-cookie",
+        "delayed-revoke",
+        "frozen-no-channel",
+        "no-signals"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C09",
+      "name": "RATES_PERIMETER",
+      "variants": [
+        "ordinary",
+        "malformed",
+        "concurrency"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C10",
+      "name": "EVIDENCE_CUSTODY",
+      "variants": [
+        "interrupted",
+        "obsolete-version",
+        "partial-write",
+        "orphan"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C11",
+      "name": "ISOLATION",
+      "variants": [
+        "unrelated",
+        "recovered"
+      ],
+      "state": "UNEXECUTED"
+    },
+    {
+      "id": "R4-C12",
+      "name": "ACCESSIBILITY_PERFORMANCE",
+      "variants": [
+        "1140",
+        "768",
+        "390",
+        "320"
+      ],
+      "state": "UNEXECUTED"
+    }
+  ],
+  "methodReviewReference": {
+    "path": "data/epic-l-policy2-b12a17-joint-review.json",
+    "field": "methodReview",
+    "count": 39
+  },
+  "connectedCasesExecuted": 0,
+  "topology": {
+    "shopUrl": "https://shop.rhino.test:4443",
+    "apiUrl": "https://api.rhino.test:4443",
+    "siblingNegativeUrl": "https://sibling.rhino.test:4443",
+    "apiBind": "127.0.0.1:4443",
+    "shopBind": "127.0.0.1:APPROVED_EPHEMERAL_PORT",
+    "resolver": "EXACT_SHOP_AND_SIBLING_TO_FRONTEND_PORT; EXACT_API_TO_4443; ALL_OTHER_NAMES_DENIED",
+    "trust": "DISPOSABLE_TEST_TRUST_ONLY_NORMAL_HOSTNAME_AND_CHAIN_VALIDATION",
+    "egress": "OS_CONTAINMENT_MUST_BE_INDEPENDENTLY_VERIFIED",
+    "fixtureActivation": false
+  },
+  "authorities": {
+    "privacy": null,
+    "test": null,
+    "backendCustodian": null,
+    "stopOwner": null,
+    "storefrontReviewer": null,
+    "backendReviewer": null,
+    "productOwnerAuthorization": null
+  },
+  "pendingPins": {
+    "wireControl": null,
+    "stopControl": null,
+    "custodyController": null,
+    "successorRunner": null,
+    "environment": null,
+    "trust": null,
+    "independentReviewerKey": null,
+    "externalLedger": null,
+    "immutableSnapshot": null,
+    "trustedObserver": null,
+    "approvedClient": null
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Independent privacy concurrence",
+      "state": "PENDING",
+      "owner": "Privacy owner",
+      "required": "Independent written privacy disposition for disposable checkbox-only examples, partial writes, retention and redaction."
+    },
+    {
+      "id": "G02",
+      "name": "Exact runtime and dependency pin",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Concur on corrected runtime evidence. Require named test owner acceptance and binary and dependency verification in the final environment."
+    },
+    {
+      "id": "G03",
+      "name": "Verified external egress enclosure",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Test owner verifies default-deny enclosure, per-process synthetic canary denial and zero sink arrivals without public connectivity."
+    },
+    {
+      "id": "G04",
+      "name": "Trusted browser TLS and routing",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Test owner proves separate listener routing and browser trust with wrong-name and untrusted negatives."
+    },
+    {
+      "id": "G05",
+      "name": "Reviewed connected runner",
+      "state": "PENDING",
+      "owner": "Joint engineering",
+      "required": "Retain the eight-slot fix. Require approved EOF profile and source review of privileged transaction attribution, unchanged dispatch, terminal and browser evidence."
+    },
+    {
+      "id": "G06",
+      "name": "Custody, clocks and stop ownership",
+      "state": "PENDING",
+      "owner": "Backend custodian and test owner",
+      "required": "Require named owners, external stop lease and enclosure, closed variant predicates, independent key custody, real D1/R2 fencing, replay ledger and authenticated disposal."
+    },
+    {
+      "id": "G07",
+      "name": "Mutual execution tuple",
+      "state": "PENDING",
+      "owner": "Both engineering owners",
+      "required": "Both owners sign final immutable tuple including all successors, service exports, validation evidence, listener and environment identities."
+    },
+    {
+      "id": "G08",
+      "name": "Explicit connected qualification authorization",
+      "state": "PENDING",
+      "owner": "Product Owner",
+      "required": "Separate explicit Product Owner authorization of one bounded connected trial after G01 through G07."
+    }
+  ],
+  "operationalReadinessBlockersRemaining": 8
+}
