@@ -25,6 +25,15 @@ B12A11 offline update. The [independent v1.1.0 review](epic-l-policy2-b12a11-con
 
 B12A12 storefront disposition, 2026-12-22. [Independent v1.2.0 review and evidence](implementation-records/epic-l-policy2-b12a12-storefront.md) concurs with the exact R4A proposal for implementation. Proposed tested storefront e2c2f0af8a60f1b36efea35dc518dd593ba1b519. Backend 82a1ee2d2ba9880cc572a04b62c03a3690f10c24 pins the proposal only. The Product Owner approved the synthetic checkbox scope without durable recording. Independent privacy approval, test-owner controls, a tested R4B transport revision, joint pins, digest acceptance and connected authorization remain open. Use the six reviewed profile assets. Exclude the disconnected browser double from R4. Repeat delayed cookie, loss, replay, exhaustion, suspended tabs and reservation version tests with actual durable authority after approval.
 
+### B12A13 transport disposition and outstanding entry decisions
+
+The [independent R4B reproduction](implementation-records/epic-l-policy2-b12a13-storefront.md) concurs at isolated Node scope. Both 13/13 runs passed. The independent Chromium echo and the disconnected Trade measurement ran separately after the private listener stopped. The [proposed tuple and connected matrix](epic-l-policy2-b12a13-connected-plan.md) supersede earlier requests for an R4B candidate. Backend runtime 0b6b8f12e7de838b53f668d98c3c32a3291d9bea and reviewed storefront 19d08ad9966741a6858dc7462f9e55a70dac4162 are proposed inputs only. Keep all entry gates open until formally adjudicated.
+
+- [ ] Privacy owner concurs independently with disposable checkbox scope and incident handling.
+- [ ] Test owner demonstrates genuine trusted HTTPS navigation, separate local listeners, exact browser origin and SNI, denied external egress, fresh isolated storage and verified cleanup.
+- [ ] Both owners approve the runner, six client digests, v1.2.0 contract digest, executable revisions, clocks, case list and named stop owner. Confirm handling of blocked revoke during perimeter saturation, pooled retransmission, delayed cookie overwrite and inaccessible peer signals.
+- [ ] Obtain explicit authorization for connected local R4. No browser contact with the pinned backend before approval. Keep the [performance proposal](epic-l-policy2-b12a13-performance.md) and all eight readiness blockers independent.
+
 ## Offline preflight
 
 1. Run `npm run validate:epic-l-policy2-b12a8` and `node scripts/review-epic-l-policy2-b12a8.mjs`. The no-input command reports no candidate, pending mutual review, unresolved consent recording and disabled connection and hosting.
