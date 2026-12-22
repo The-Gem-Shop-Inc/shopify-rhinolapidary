@@ -1,0 +1,164 @@
+// Joint review draft. No imports, HTTP surface, launch path or runtime unlock.
+// The controller is custodian-side. Every browser method denotes an owner-reviewed
+// IPC observation or action. No DB, key, cookie or raw Playwright page crosses it.
+const LOCKED=true;
+const requireProof=value=>{if(value!==true)throw Error('R4C OBSERVATION REQUIRED');};
+
+// Closed test-owner schedule. No route, phase or release action comes from a request.
+// Delaying the empty revoke response is possible only before its headers.
+const schedule=Object.freeze({
+  'R4-C05/pooled-loss':['support','BEFORE_HEADERS','ABORT'],
+  'R4-C05/truncated':['support','AFTER_PREFIX','ABORT'],
+  'R4-C06/bound-confirm':['bootstrap','BEFORE_HEADERS','SEND'],
+  'R4-C07/rotate-first':['verify','BEFORE_HEADERS','SEND'],
+  'R4-C08/verify-before-cookie':['verify','BEFORE_HEADERS','ABORT'],
+  'R4-C08/verify-after-cookie':['verify','AFTER_HEADERS','ABORT'],
+  'R4-C08/confirmation-loss':['bootstrap','BEFORE_HEADERS','ABORT'],
+  'R4-C08/delayed-cookie':['verify','BEFORE_HEADERS','SEND'],
+  'R4-C08/delayed-revoke':['revoke','BEFORE_HEADERS','SEND']
+});
+
+async function wireOrder(id,{transport,browser,observer,authority,watch}){
+  requireProof(Object.hasOwn(schedule,id));
+  const [route,phase,release]=schedule[id];
+  // A successful response on this route can consume the arm regardless of tab.
+  // Quiesce the route first, then bind the sole next completion out of band.
+  const ticket=await observer.exclusiveCompletion(id,route);
+  requireProof(ticket.quiescent);
+  if(route==='bootstrap')requireProof(await authority.exclusiveRecoveryAttemptBound(ticket));
+  if(id==='R4-C05/pooled-loss')requireProof(await observer.pooledConnectionReady(ticket));
+  await browser.observeBeforeAction(ticket);
+  const initial=transport.reviewFaults();
+  requireProof(!initial.pending&&!initial.frozen&&!initial.stopped);
+  const arm=transport.armFault(route,phase);
+  await browser.initiateWithoutAwaitingResponse(ticket);
+  // Timer is independent of browser and service. Cancellation is never an arrival.
+  const event=await watch.beforeArmDeadline(arm.reached);
+  requireProof(event.route===route&&event.phase===phase&&event.privateSettled===true);
+  requireProof(event.serverWriteAttempted===(phase!=='BEFORE_HEADERS'));
+  const held=transport.reviewFaults();
+  requireProof(held.pending&&held.wireActive>0&&held.reached===initial.reached+1);
+  requireProof(await observer.soleExpectedCompletion(ticket));
+  requireProof(await authority.checkCommittedOperation(ticket));
+  if(route==='bootstrap')requireProof(await authority.confirmedOwnChallengeAndVerifyNonce(ticket));
+  if(phase==='BEFORE_HEADERS'){
+    requireProof(await browser.noHeadersOrCookieChange(ticket));
+  }else{
+    requireProof(await browser.headersReceived(ticket));
+    if(phase==='AFTER_HEADERS'){
+      // Separate browser-store evidence while the body is still withheld.
+      requireProof(await browser.exactRotatedCookieInstalled(ticket));
+      requireProof(await browser.noBodyOrStatusDisclosure(ticket));
+    }else{
+      const {received,declared,complete}=await browser.decodedPrefixObservation(ticket);
+      requireProof(Number.isSafeInteger(received)&&Number.isSafeInteger(declared)&&
+        received>0&&received<declared&&complete===false);
+      requireProof(await observer.prefixMatchesPrivateProjection(ticket));
+    }
+  }
+  if(id==='R4-C07/rotate-first'){
+    await browser.revokeObsoletePeer(ticket);
+    requireProof(await authority.obsoleteRevokeDeniedWithoutEffect(ticket));
+    requireProof(await browser.revokeUnconfirmed(ticket));
+  }
+  if(id==='R4-C08/delayed-revoke'||id==='R4-C08/delayed-cookie'){
+    if(id==='R4-C08/delayed-cookie')await browser.invalidateOldViewBeforeRelease(ticket);
+    await browser.freshExplicitOptInInPeer(ticket);
+    requireProof(await observer.newerBootstrapAndCookiePrecedeRelease(ticket));
+  }
+  if(route==='bootstrap')requireProof(await browser.noResultBeforeConfirmation(ticket));
+  if(id==='R4-C05/pooled-loss')requireProof(await observer.samePooledSocket(ticket));
+  requireProof(await watch.withinHoldDeadline(ticket));
+  requireProof(!transport.reviewFaults().frozen);
+  arm.release(release);
+  await observer.waitForSpecificResponseEndOrLoss(ticket);
+  const end=transport.reviewFaults();
+  requireProof(!end.pending&&!end.frozen&&end.expired===initial.expired);
+  const counter=release==='SEND'?'released':'aborted';
+  requireProof(end[counter]===initial[counter]+1);
+  if(release==='ABORT')requireProof(await browser.noCompletedSuccess(ticket));
+  if(id==='R4-C08/verify-before-cookie')requireProof(await browser.noRotationCookieInstalled(ticket));
+  if(id==='R4-C06/bound-confirm')requireProof(await browser.exactConfirmationBeforeDisplay(ticket));
+  if(id==='R4-C05/truncated'){
+    requireProof(await browser.actualTruncationAndManualRetryOnly(ticket));
+    await browser.retryImmutableWithFreshProof(ticket);
+    requireProof(await authority.singleIntakeAndExpectedTargets(ticket));
+  }
+  if(id==='R4-C05/pooled-loss'){
+    requireProof(await observer.reconcileCaseOrder(ticket));
+    return duplicateObservation(ticket,observer,authority,false);
+  }
+  if(id==='R4-C07/rotate-first'){
+    requireProof(await browser.exactConfirmationBeforeDisplay(ticket));
+    await browser.explicitlyRevokeCurrent(ticket);
+    requireProof(await authority.currentRevoked(ticket));
+  }
+  if(id.startsWith('R4-C08/')){
+    requireProof(await browser.checkActualCookieOrderAndNoLateRepaint(ticket));
+    requireProof(await authority.staleAuthorityDenied(ticket));
+  }
+  requireProof(await observer.reconcileCaseOrder(ticket));
+}
+
+async function revokeFirst({privateHooks,browser,authority,watch}){
+  privateHooks.arm('beforeVerifyCommit','HOLD');
+  const observed=privateHooks.paused();
+  await browser.initiateVerification();
+  await watch.beforeArmDeadline(observed);
+  requireProof(await authority.actualVerifyBarrierReachedWithoutAbort());
+  await browser.revokePeer();
+  requireProof(await authority.revocationCommitted());
+  privateHooks.release();
+  requireProof(await authority.noRotationOrGrant());
+  requireProof(await browser.invalidatedTabsStayCleared());
+}
+
+// Controlled TLS duplication and Chromium's own retransmission are different observations.
+async function duplicateObservation(ticket,observer,authority,controlled){
+  const sample=await observer.correlateNetworkAndAdmission(ticket);
+  requireProof(sample.complete&&sample.singleNonce&&sample.sameEnvelope);
+  requireProof(Number.isSafeInteger(sample.deliveries)&&sample.deliveries>=1);
+  if(controlled)requireProof(sample.deliveries===2&&sample.distinctTlsConnections===2);
+  else requireProof(sample.noManualRetryInWindow&&sample.browserOriginated);
+  requireProof(sample.durableAdmissions===1&&sample.deniedReplays===sample.deliveries-1);
+  requireProof(await authority.singleIntakeAndExpectedTargets(ticket));
+  if(controlled)return 'CONTROLLED_ONLY';
+  return sample.deliveries>1?'OBSERVED':'UNOBSERVED';
+}
+
+// Dedicated bounded sub-check under C09 concurrency. The writer is a separate
+// synthetic TLS probe, never a forged Playwright response or a new customer route.
+async function incompleteAtFreeze({transport,probe,observer,authority,watch}){
+  const baseline=transport.counts(),wire=transport.reviewFaults();
+  requireProof(!wire.frozen&&!wire.pending&&baseline.active===0&&wire.wireActive===0);
+  const ticket=await probe.beginApprovedRequestWithLastByteWithheld();
+  requireProof(await observer.collectionInProgress(ticket));
+  const frozen=transport.freezeAdmissions();
+  requireProof(frozen.frozen&&frozen.active===1&&frozen.wireActive===1);
+  // Deliberately keep this local probe alive during the controlled freeze test only.
+  // An emergency stop always isolates immediately and invalidates this observation.
+  await probe.completeOnlyThatRequest(ticket);
+  requireProof(await probe.genericRefusalWithoutCookie(ticket));
+  await watch.untilSettled(transport);
+  requireProof(transport.counts().privateCalls===baseline.privateCalls);
+  requireProof(await authority.noAdmissionOrEffectsSinceBaseline(ticket));
+  requireProof(await observer.furtherWorkRefusedIncludingKeepAlive());
+  requireProof(transport.counts().privateCalls===baseline.privateCalls);
+}
+
+export async function reviewOnly(id,lab){
+  if(LOCKED)throw Error('SOURCE ONLY');
+  try{
+    requireProof(await lab.verifyJointControlsAndExternalLease(id));
+    if(id==='R4-C07/revoke-first')return await revokeFirst(lab);
+    if(id==='R4-C09/concurrency')return await incompleteAtFreeze(lab);
+    if(id==='R4-C05/two-connections'){
+      const ticket=await lab.probe.controlledDuplicateOnSeparateTlsConnections();
+      return await duplicateObservation(ticket,lab.observer,lab.authority,true);
+    }
+    return await wireOrder(id,lab);
+  }catch{
+    try{lab.stop.tripSynchronously();}finally{lab.transport.freezeAdmissions();}
+    throw Error('STOP AND PRESERVE');
+  }
+}
