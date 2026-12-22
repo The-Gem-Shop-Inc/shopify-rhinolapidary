@@ -1,0 +1,440 @@
+{
+  "id": "EPIC-L-POLICY2-B12A15",
+  "status": "OFFLINE_REVIEW_ONLY",
+  "executionPermitted": false,
+  "connectedCasesExecuted": 0,
+  "hosted": false,
+  "production": false,
+  "operationalReadinessBlockersRemaining": 8,
+  "backend": "67a56d4acb949e8b1104f91e0031003b5696feb2",
+  "backendTree": "f9bbe047bd2b83b8ab5e98d5e04bde6e2e6c240f",
+  "backendInputs": [
+    {
+      "path": "data/epic-l-policy2-b12a-r4c-runtime-reattestation.json",
+      "sha256": "c57a422f7058f695b03529f7778283b2b2b47ab9afd12d7e6c391a5e70b7b293"
+    },
+    {
+      "path": "docs/project/implementation-records/epic-l-policy2-b12a-r4c-recon-01.md",
+      "sha256": "e177352c0c97b85afccf42ff19df2130b94d9f8230c04f08d6b8583da3b7aff3"
+    },
+    {
+      "path": "scripts/lib/epic-l-policy2/r4c-custodian-review.mjs",
+      "sha256": "cf85a084bb589c765bd954a63564150007a24eb625aa37562711fc5acae5dae2"
+    },
+    {
+      "path": "scripts/test-epic-l-policy2-b12a-r4c-custodian-review.mjs",
+      "sha256": "b85d9f274b4c14f47c0c8034c2d2d7b58013e7507919b4de837cae73104e4ead"
+    }
+  ],
+  "storefront": "c2afdb3a749b014d35c1015ab6d297367e4f9331",
+  "storefrontTree": "8be0f824d9b0ad262d267416bc6e526f235cc04c",
+  "historical": {
+    "path": "data/epic-l-policy2-b12a14-entry-packet.json",
+    "sha256": "2846930bedc774ca7f81fd37a7d682110fd5bc134eb9fb6c73b46d437214ee70"
+  },
+  "sourcePins": {
+    "prep": "af3773fd842df76f91e81d5c200e4f624694fb25",
+    "review": "data/epic-l-policy2-b12a-r4c-entry-review.json",
+    "sha256": "c1716a04e2f8512a037eac210cdb0a52f0898ce6d3ff701da6f0b6cbd140b7b9",
+    "revisions": {
+      "backend": {
+        "runtime": "0b6b8f12e7de838b53f668d98c3c32a3291d9bea",
+        "runtimeTree": "6695efb559840248204c6b8eb5dfd1bb25efba77",
+        "record": "e17b21fad9091e872eb548f96e13bcc2d6a298f5"
+      },
+      "storefront": {
+        "profile": "e2c2f0af8a60f1b36efea35dc518dd593ba1b519",
+        "profileTree": "21dc1aca22b4ebdd33b0165efc9d7264db5ed855",
+        "reviewed": "19d08ad9966741a6858dc7462f9e55a70dac4162",
+        "reviewedTree": "6b54a5a05a7931896a0b3e247f81e0c805ce8c9c",
+        "record": "8dd392a6d01d65935c71aa954ee8a6bb86190c7c"
+      }
+    },
+    "contract": {
+      "version": "1.2.0",
+      "sha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "blob": "0dfb6d05ebcf9a8fe015dce716d714a9f3e49f0a",
+      "bytes": 35548
+    }
+  },
+  "lockedRunner": {
+    "source": "c444af279cec3a987ca8f9ee363383b1e93c7d8f",
+    "tree": "f39a05dad8cb4b5f22edf2f1e597e207c6e720da",
+    "files": [
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/runner.mjs",
+        "sha256": "e0ba687045b64c556300318abcc20c61a454d24b2ce920187e3e3d5b4e4a1680"
+      },
+      {
+        "path": "scripts/lib/epic-l-policy2/r4c-review/cases.mjs",
+        "sha256": "3e7a1b6e609e9fa8b205bd424ef26d215ef4cb9ac9e366d0f46e213167d21fe9"
+      }
+    ],
+    "custodianAdapter": null,
+    "launchAllowed": false
+  },
+  "topology": {
+    "shopUrl": "https://shop.rhino.test:4443",
+    "apiUrl": "https://api.rhino.test:4443",
+    "siblingNegativeUrl": "https://sibling.rhino.test:4443",
+    "apiBind": "127.0.0.1:4443",
+    "shopBind": "127.0.0.1:APPROVED_EPHEMERAL_PORT",
+    "resolver": "EXACT_SHOP_AND_SIBLING_TO_FRONTEND_PORT; EXACT_API_TO_4443; ALL_OTHER_NAMES_DENIED",
+    "trust": "DISPOSABLE_TEST_TRUST_ONLY_NORMAL_HOSTNAME_AND_CHAIN_VALIDATION",
+    "egress": "OS_CONTAINMENT_MUST_BE_INDEPENDENTLY_VERIFIED",
+    "fixtureActivation": false
+  },
+  "runtime": {
+    "node": "v24.14.1",
+    "nodeSha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+    "zlib": "1.3.1-e00f703",
+    "chromium": "149.0.7827.55",
+    "flavor": "chromium_headless_shell-1228",
+    "sha256": "28016df6864d302434c9231e1f9f1a8a7ecc512cb2fe3faabb2a36130b96bcf1",
+    "packages": {
+      "playwright": "1.61.1",
+      "esbuild": "0.28.2",
+      "wrangler": "4.173.1",
+      "miniflare": "5.20261208.1",
+      "ajv": "8.20.0",
+      "sharp": "0.35.5"
+    },
+    "storefrontDisposition": "CONCUR_WITH_REATTESTATION",
+    "ownerAcceptance": false,
+    "enclosureVerified": false
+  },
+  "policy": {
+    "id": "RHINO-JS",
+    "version": "2.0.0",
+    "sha256": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+    "ratified": true,
+    "activeAggregate": 20480,
+    "maximumRhinoPerRoute": 10240,
+    "hostedQualified": false,
+    "releaseAuthorized": false,
+    "reviewedCandidate": "a09a2773849c3a2b6169846e606f9dbf8605dca7",
+    "excludedKJ": "fb2d0d562a7e139912a9fc49ce157240c9ae062e"
+  },
+  "pendingPins": {
+    "wireControl": null,
+    "stopControl": null,
+    "custodyController": null,
+    "successorRunner": null,
+    "environment": null,
+    "trust": null
+  },
+  "authorities": {
+    "privacy": null,
+    "test": null,
+    "backendCustodian": null,
+    "stopOwner": null,
+    "storefrontReviewer": null,
+    "backendReviewer": null,
+    "productOwnerAuthorization": null
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Independent privacy concurrence",
+      "state": "PENDING",
+      "owner": "Privacy owner",
+      "required": "Independent written privacy disposition for disposable checkbox-only examples, partial writes, retention and redaction."
+    },
+    {
+      "id": "G02",
+      "name": "Exact runtime and dependency pin",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Concur on corrected runtime evidence. Require named test owner acceptance and binary and dependency verification in the final environment."
+    },
+    {
+      "id": "G03",
+      "name": "Verified external egress enclosure",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Test owner verifies default-deny enclosure, per-process synthetic canary denial and zero sink arrivals without public connectivity."
+    },
+    {
+      "id": "G04",
+      "name": "Trusted browser TLS and routing",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "required": "Test owner proves separate listener routing and browser trust with wrong-name and untrusted negatives."
+    },
+    {
+      "id": "G05",
+      "name": "Reviewed connected runner",
+      "state": "PENDING",
+      "owner": "Joint engineering",
+      "required": "Require a newly pinned runner, custodian, response fault control and synchronous stop design accepted by both engineering owners."
+    },
+    {
+      "id": "G06",
+      "name": "Custody, clocks and stop ownership",
+      "state": "PENDING",
+      "owner": "Backend custodian and test owner",
+      "required": "Named custody, testing and stop owners accept exact variant predicates, evidence retention, clocks and disposal controls."
+    },
+    {
+      "id": "G07",
+      "name": "Mutual execution tuple",
+      "state": "PENDING",
+      "owner": "Both engineering owners",
+      "required": "Both owners sign final immutable tuple including all successors, service exports, validation evidence, listener and environment identities."
+    },
+    {
+      "id": "G08",
+      "name": "Explicit connected qualification authorization",
+      "state": "PENDING",
+      "owner": "Product Owner",
+      "required": "Separate explicit Product Owner authorization of one bounded connected trial after G01 through G07."
+    }
+  ],
+  "privateHooks": {
+    "beforeCommit": "Intake proof verified, before receipt commitment. Reconcile intervening revoke and resulting receipt, proof and command effects.",
+    "beforeDomain": "After committed receipt lookup, before domain processing. Probe wrong ordering, timeouts and immutable resubmission independently.",
+    "beforeVerifyCommit": "Before authority tick and atomic verify batch. Hold for revoke-first only.",
+    "beforeEvidenceWrite": "After intent, before live recheck and R2 write. Reconcile intent without object and renewal races.",
+    "afterEvidenceWrite": "After conditional write and first exact readback, before repeat readback, live recheck and D1 confirmation."
+  },
+  "assignments": [
+    {
+      "owner": "Joint reviewers",
+      "methods": [
+        "lab.verifySignedGate",
+        "lab.verifyExport",
+        "lab.verifyRunnerAndTradeExport"
+      ],
+      "scope": "Pin exact exports, source identities and gate receipts. Reject incomplete, stale, unsigned or reused authority."
+    },
+    {
+      "owner": "Test owner",
+      "methods": [
+        "lab.verifyEnclosureAndNegativeTrust",
+        "lab.verifyBrowserTrustAndListeners",
+        "lab.portsReleased",
+        "lab.verifyKeysTrustAndWorkspaceDestroyed"
+      ],
+      "scope": "Prove enclosure, negative trust, sockets and cleanup under independent observation."
+    },
+    {
+      "owner": "Stop owner",
+      "methods": [
+        "lab.freezeAdmissions",
+        "lab.isolateAndPreserveIncident"
+      ],
+      "scope": "Independent synchronous cutoff and watchdog. Preserve every partial initialization and unsettled incident."
+    },
+    {
+      "owner": "Backend custodian",
+      "methods": [
+        "lab.fresh",
+        "state.verifyEmptyD1R2AndGuards",
+        "state.drain",
+        "state.reconcile",
+        "state.verifyFinalSettlement",
+        "state.disposeAndVerify"
+      ],
+      "scope": "Keep private handles inside custodian. Establish fresh storage, bounded drain, per-variant predicates and authenticated disposition."
+    },
+    {
+      "owner": "Test owner and custodian",
+      "methods": [
+        "state.clock.attach",
+        "state.clock.verifyEpochAndBarriers",
+        "control.advanceToOriginalDeadline",
+        "control.exerciseClockBoundary"
+      ],
+      "scope": "Synchronize browser, authority and cookie time. Track independent monotonic perimeter and real elapsed time."
+    },
+    {
+      "owner": "Test owner",
+      "methods": [
+        "state.monitor.apiAttempt",
+        "state.monitor.attempts",
+        "state.monitor.noUnexpectedTrafficOrDisclosures",
+        "monitor.attempts",
+        "control.checkColdAssetsAndFocus"
+      ],
+      "scope": "Observe actual requests, confidentiality and UI. Keep browser handles out of private service."
+    },
+    {
+      "owner": "Test owner and backend transport reviewer",
+      "methods": [
+        "control.transportMatrix",
+        "control.delayedCookieOrder",
+        "control.deliveryBarrier",
+        "control.reachBoundary",
+        "control.revokeBoundary"
+      ],
+      "scope": "Observe real TLS, headers and sockets with bounded faults. Require independently verified effect order and counts."
+    },
+    {
+      "owner": "Test owner and custodian",
+      "methods": [
+        "control.arm",
+        "control.paused",
+        "control.release",
+        "control.evidenceBoundary"
+      ],
+      "scope": "Translate scenario actions into approved single-use barriers or independent wire events. Never pass scenario labels directly as private hook names."
+    },
+    {
+      "owner": "Test owner and custodian",
+      "methods": [
+        "control.syntheticReference",
+        "control.consumeLocalCode",
+        "control.recoveryDenials",
+        "control.crossFamilyChecks",
+        "control.requireObsoletePeerDenied",
+        "control.requireSettledIntake"
+      ],
+      "scope": "Seed real approved synthetic intake, redeem only exact one-use delivery. Keep authority observations private."
+    }
+  ],
+  "groups": [
+    {
+      "id": "R4-C01",
+      "name": "INACTIVE_OPT_IN",
+      "state": "UNEXECUTED",
+      "variants": [
+        "sibling",
+        "disabled",
+        "no-js",
+        "keyboard"
+      ],
+      "privateReview": "Compare admission and bootstrap journals to explicit opt-in. Denied contexts must have zero private effects."
+    },
+    {
+      "id": "R4-C02",
+      "name": "TRANSPORT",
+      "state": "UNEXECUTED",
+      "variants": [
+        "cold",
+        "warm",
+        "negative-envelopes"
+      ],
+      "privateReview": "Correlate 12 operation envelopes with admissions. No private dispatch for OPTIONS, denied framing or wrong authority."
+    },
+    {
+      "id": "R4-C03",
+      "name": "SESSION_EXPIRY",
+      "state": "UNEXECUTED",
+      "variants": [
+        "deadline",
+        "rollback",
+        "restart"
+      ],
+      "privateReview": "Check same family, current generation, unchanged issued deadline, persisted highwater, stale denial and expiry across restart."
+    },
+    {
+      "id": "R4-C04",
+      "name": "INTAKE",
+      "state": "UNEXECUTED",
+      "variants": [
+        "registration",
+        "support",
+        "reported",
+        "uncertain",
+        "warranty",
+        "before-commit",
+        "after-commit",
+        "timeout"
+      ],
+      "privateReview": "Join admitted attempts to payload digest, redeemed proof, owner, receipt, commands and resulting machine or case set. Separate accepted receipt from delayed effects."
+    },
+    {
+      "id": "R4-C05",
+      "name": "DUPLICATE_DELIVERY",
+      "state": "UNEXECUTED",
+      "variants": [
+        "pooled-loss",
+        "two-connections",
+        "truncated"
+      ],
+      "privateReview": "Compare wire deliveries, durable nonce admission, proof and receipt effects. Mark automatic retransmission unobserved if absent."
+    },
+    {
+      "id": "R4-C06",
+      "name": "RECOVERY",
+      "state": "UNEXECUTED",
+      "variants": [
+        "bound-confirm",
+        "limits",
+        "unknown",
+        "stale-proof"
+      ],
+      "privateReview": "Bind challenge, delivery, attempts, accepted verify nonce, rotation digest, original family, status-only receipt grant and fresh confirm nonce."
+    },
+    {
+      "id": "R4-C07",
+      "name": "COMPETING_COMMITS",
+      "state": "UNEXECUTED",
+      "variants": [
+        "revoke-first",
+        "rotate-first"
+      ],
+      "privateReview": "Revoke-first must forbid rotation and grant. Rotate-first must reject obsolete revoke. Prove final authority cessation independently."
+    },
+    {
+      "id": "R4-C08",
+      "name": "UNCERTAIN_RESPONSES",
+      "state": "UNEXECUTED",
+      "variants": [
+        "verify-before-cookie",
+        "verify-after-cookie",
+        "confirmation-loss",
+        "delayed-cookie",
+        "delayed-revoke",
+        "frozen-no-channel",
+        "no-signals"
+      ],
+      "privateReview": "Correlate withheld headers, actual browser installation and late clearance to durable generation. Deny stale grants independently of tab signals."
+    },
+    {
+      "id": "R4-C09",
+      "name": "RATES_PERIMETER",
+      "state": "UNEXECUTED",
+      "variants": [
+        "ordinary",
+        "malformed",
+        "concurrency"
+      ],
+      "privateReview": "Separate ordinary and perimeter counts, active jobs, revoke status, elapsed clock and durable revocation. Saturated revoke cannot confirm."
+    },
+    {
+      "id": "R4-C10",
+      "name": "EVIDENCE_CUSTODY",
+      "state": "UNEXECUTED",
+      "variants": [
+        "interrupted",
+        "obsolete-version",
+        "partial-write",
+        "orphan"
+      ],
+      "privateReview": "Join initiating owner, target version, receipt version, purpose, ordered manifest, renewal ordinal, intent, immutable object and stored version. Classify partial effects."
+    },
+    {
+      "id": "R4-C11",
+      "name": "ISOLATION",
+      "state": "UNEXECUTED",
+      "variants": [
+        "unrelated",
+        "recovered"
+      ],
+      "privateReview": "Join denied and recovered families to owner and grants. No new evidence, unrelated receipt, employee, notification or privilege effects."
+    },
+    {
+      "id": "R4-C12",
+      "name": "ACCESSIBILITY_PERFORMANCE",
+      "state": "UNEXECUTED",
+      "variants": [
+        "1140",
+        "768",
+        "390",
+        "320"
+      ],
+      "privateReview": "Correlate all UI actions with expected admissions and zero prohibited transitions. Check route bytes separately from private acceptance."
+    }
+  ]
+}
