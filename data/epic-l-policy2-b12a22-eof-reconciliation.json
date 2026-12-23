@@ -1,0 +1,415 @@
+{
+  "id": "B12A22-EOF-RECONCILIATION",
+  "scope": "DISCONNECTED_CLIENT_ONLY",
+  "prior": {
+    "revision": "47808c01e89b34894ed956fe5e6c7ef6fdf5892c",
+    "path": "data/epic-l-policy2-b12a22-entry.json",
+    "sha256": "09d041a5a02f121eaca9657522ac8d06d5ecce02e633f300283c7bee4e7b091c"
+  },
+  "qualification": {
+    "revision": "990c5b934fe680033298bf0ccef6678387eb643b",
+    "tree": "b6b2030c73092726316f2ec1d8b4187ef72cd8aa",
+    "parent": "98b1b6abd5081127379aaf224e92d34741d0c837",
+    "artifacts": [
+      {
+        "path": "data/epic-l-policy2-b12a22-owner-eof.json",
+        "sha256": "8940a53e52f9fd66267895614b01e1df33ba2b80255978f3919bf60edf1414eb"
+      },
+      {
+        "path": "docs/project/implementation-records/epic-l-policy2-b12a22-owner-eof.md",
+        "sha256": "3f0ca4d65ff265b6c2ea90a32ab9427714ee9a32319a41c9f42c73d8302ee3ce"
+      },
+      {
+        "path": "scripts/test-epic-l-policy2-b12a22-owner-eof.mjs",
+        "sha256": "ee34384e068255645cac4993c953dc71b703a171e3809382713e48f7a30dd719"
+      }
+    ],
+    "runtime": {
+      "node": "24.14.1",
+      "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f"
+    }
+  },
+  "client": {
+    "candidate": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+    "proposalSha256": "ca97cc95ffba1cb01b02d45d3b569e7a9e8b75a02b2c56cb134a2c95d4384fb0",
+    "approval": "APPROVED_EXACT_DISCONNECTED_CLIENT_QUALIFICATION",
+    "selectedRevision": "990c5b934fe680033298bf0ccef6678387eb643b",
+    "section": "15577f42e92a45fd42599b7c612b03dd8524803f",
+    "sectionAdopted": false,
+    "excludedKJ": "fb2d0d562a7e139912a9fc49ce157240c9ae062e",
+    "approvalSource": "Product Owner explicit conversation decision",
+    "independentSignature": null,
+    "source": {
+      "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+      "path": "scripts/lib/epic-l-policy2/trade-client/gateway-v12.js",
+      "sha256": "f52ba11ed7f41cedb512dcf66fbabe9c23d5491141c578223b0365ea8bec009b"
+    },
+    "profile": [
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "scripts/fixtures/epic-l-policy2-b12a12/rhino-customer-gateway.js",
+        "sha256": "d09fb9420c4dafdfa9ffdccd2f68eb223d42900e6d09dc3bb1a60a5c3615eea3"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "scripts/fixtures/epic-l-policy2-b12a12/rhino-customer-evidence.js",
+        "sha256": "4139d764fef7811a32f4098e91a7cb96e8feae439a7f11f40bcacbff81d60941"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "assets/rhino-customer-intake.js",
+        "sha256": "70209193581acd0ef4435ac9a3bb595e1c7bc2fd6eb592e0ab0dc47e5563e744"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "assets/rhino-customer-registration.js",
+        "sha256": "54d141ccd23a65c9d1b8ff8e8a87a9b2abf916def979523c7f229367aa845446"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "assets/rhino-customer-support.js",
+        "sha256": "ae91d811149fa272322eb94f11bd5282d9fe0f49d29e6bb1950d6105449141d3"
+      },
+      {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "assets/rhino-customer-status.js",
+        "sha256": "ad86fb54045de8f328a2fb083a538e37c1fa01cb69c9914af97e5bbb2b83e92b"
+      }
+    ],
+    "policy": "RHINO-JS 2.0.0",
+    "policySha256": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+    "measurementSha256": "f7bcfe082573c8f7880658b63d7150886aa9d7ca01a5171e0bbfa3a6f2ebb72e",
+    "growthBytes": 23,
+    "baselineChanged": false,
+    "ceilingsChanged": false,
+    "activeAssetsChanged": false
+  },
+  "measurements": {
+    "gatewayLimit": 3904,
+    "sizes": {
+      "rhino-customer-evidence.js": 1246,
+      "rhino-customer-gateway.js": 3879,
+      "rhino-customer-intake.js": 1889,
+      "rhino-customer-registration.js": 1191,
+      "rhino-customer-status.js": 977,
+      "rhino-customer-support.js": 700,
+      "rhino-g-catalog.js": 653,
+      "rhino-g-fit.js": 498,
+      "rhino-policy2-private-intake.js": 3451,
+      "rhino-quote-draft-client.js": 2576,
+      "rhino-quote-mode.js": 5134,
+      "rhino-storefront.js": 1649
+    },
+    "customer": 8047,
+    "other": 12473,
+    "aggregate": 19996,
+    "routes": {
+      "support": {
+        "customer": [
+          0,
+          0
+        ],
+        "rhino": [
+          1649,
+          1649
+        ],
+        "allExternal": [
+          24104,
+          24104
+        ]
+      },
+      "contact": {
+        "customer": [
+          0,
+          0
+        ],
+        "rhino": [
+          1649,
+          1649
+        ],
+        "allExternal": [
+          24104,
+          24104
+        ]
+      },
+      "request-status": {
+        "customer": [
+          4856,
+          4856
+        ],
+        "rhino": [
+          6505,
+          6505
+        ],
+        "allExternal": [
+          28960,
+          28960
+        ]
+      },
+      "machine-registration": {
+        "customer": [
+          6959,
+          8205
+        ],
+        "rhino": [
+          8608,
+          9854
+        ],
+        "allExternal": [
+          31063,
+          32309
+        ]
+      },
+      "support-request": {
+        "customer": [
+          6468,
+          7714
+        ],
+        "rhino": [
+          8117,
+          9363
+        ],
+        "allExternal": [
+          30572,
+          31818
+        ]
+      },
+      "warranty-inquiry": {
+        "customer": [
+          6468,
+          7714
+        ],
+        "rhino": [
+          8117,
+          9363
+        ],
+        "allExternal": [
+          30572,
+          31818
+        ]
+      }
+    }
+  },
+  "results": {
+    "priorBroad": {
+      "passed": 65,
+      "tests": 70,
+      "failures": [
+        "explicit profile, keyboard opt-in, durable deadline on resume and exact rotation before display",
+        "revoke commits first with response held across competing operation",
+        "delayed revoke cookie can erase a fresh cookie but cannot restore access",
+        "page freeze, delayed read and invalidation without BroadcastChannel suppress late UI",
+        "60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed reply"
+      ]
+    },
+    "logs": [
+      {
+        "scope": "HISTORICAL_BROAD",
+        "path": "test-results/owner-broad-pinned.txt",
+        "sha256": "a41bbc02a6e91fc404bd71ab46ac2ce5a101d325aa5af9d4bcd3f6b89367f1f9",
+        "tests": 51,
+        "pass": 51,
+        "durationMs": 52078.6345,
+        "passed": [
+          "pinned generator and parent, canonical UTF-8 and deterministic artifact plus sidecar",
+          "independent impact and closed schema deltas",
+          "bootstrap exact v1.2 header and route matrix",
+          "revoke exact v1.2 header and route matrix",
+          "catalog exact v1.2 header and route matrix",
+          "registration exact v1.2 header and route matrix",
+          "support exact v1.2 header and route matrix",
+          "read exact v1.2 header and route matrix",
+          "begin exact v1.2 header and route matrix",
+          "verify exact v1.2 header and route matrix",
+          "options exact v1.2 header and route matrix",
+          "reserve exact v1.2 header and route matrix",
+          "sample exact v1.2 header and route matrix",
+          "upload exact v1.2 header and route matrix",
+          "Chromium sends the twelve exact custom header sets and matched preflights to an unrelated echo",
+          "proposed inventory caps and current limits are distinct",
+          "route samples preserve independent customer, shared and native constraints",
+          "aggregate space cannot mask early evidence, unrelated loads, K/J backsliding or group growth",
+          "only the four dedicated templates reference the Trade panel and inactive renders have no intake scripts",
+          "cold independent route measurements from actual external script responses, including deferred review and completion",
+          "explicit candidate, child PATH, headless shell and installed dependencies",
+          "R4C entry artifacts agree at their own pins and storefront files still match",
+          "paired inventory matches in every field except the two independently asserted tool versions",
+          "preparation stays closed and has no environment, CLI or import-time trigger",
+          "both pinned backend runtime records have an invalid digest and cannot confer joint acceptance",
+          "case registrations match all pinned groups in order with explicit variants and reconciliation checks",
+          "separate loopback listeners, real Trade navigation and normal trust only",
+          "private object identity, fresh state, explicit clocks, authority review, stop and disposal are mandatory",
+          "entry packet binds the actual source and upstream entry while withholding every execution gate",
+          "PREP correction is additive and the qualified processing sources remain unchanged",
+          "new 64-digit receipt matches the actual candidate, earlier invalid bytes stay historical",
+          "separate ratification is exact and grants no connected or hosted permission",
+          "only five private hook positions exist, with no real wire control or admission freeze supplied",
+          "review assigns each runner method exactly once and preserves the locked case trace",
+          "no execution transition, named approvals, trust receipts or successor pins supplied",
+          "independent source pin and additive correction, including the adverse attempt",
+          "detached counters and cleanup are bound separately from browser proof",
+          "candidate exposes arm only to the owner and selects a matching result after dispatch",
+          "accounting objection is reproducible by set arithmetic alone, no transport case executed",
+          "only locked source and approved variant labels, private wire controls never in a page",
+          "external lease, sealed final snapshot and durable ledger remain prerequisite source only",
+          "all inherited responsibilities retained without transitioning any gate or authority",
+          "exact revocation notice is required in the disconnected suite and outstanding for the locked successor",
+          "approved transition is exact, historical bytes and both independent assertions are retained",
+          "four independent measurements include both groups and thirteen route models",
+          "hosted initial sample guard rejects customer assets, missing, duplicate and unreviewed combinations",
+          "new, missing, substituted and enlarged files require review",
+          "early, unreviewed, repeated or missing evidence and cross-route scripts fail",
+          "route cap, absolute ceiling, evidence and consolidated cart apply independently",
+          "hosted controls require measured, complete, matching scripts without redirects",
+          "Chromium recorder verifies the local shared asset response without a second fetch"
+        ]
+      },
+      {
+        "scope": "CANDIDATE_NEGATIVES_AND_INVENTORY",
+        "path": "test-results/owner-eof-negatives-inventory.txt",
+        "sha256": "bbdf9193dab62adf3f3241a4da9797a174bdc055ead1957cfb61cceee9e7972b",
+        "tests": 20,
+        "pass": 20,
+        "durationMs": 59748.7775,
+        "passed": [
+          "all six exact inventories, independent caps and mandatory growth rejection",
+          "six cold candidate journeys from opt-in through completion with exact decoded bytes",
+          "only the candidate gateway changes and regenerates from editable source",
+          "isolated revocation / native",
+          "isolated revocation / null",
+          "isolated revocation / media",
+          "isolated revocation / wrong-status",
+          "isolated revocation / partial",
+          "isolated revocation / drop",
+          "isolated revocation / timeout",
+          "isolated revocation / chunk",
+          "isolated revocation / read-error",
+          "isolated revocation / locked",
+          "isolated revocation / empty-chunk",
+          "isolated revocation / wait-error",
+          "isolated revocation / wait-eof",
+          "isolated revocation / wait-freeze",
+          "isolated revocation / wait-peer",
+          "isolated revocation / wait-storage",
+          "isolated revocation / wait-replacement"
+        ]
+      },
+      {
+        "scope": "SELECTED_PROFILE_BEHAVIOR",
+        "path": "test-results/owner-eof-selected.txt",
+        "sha256": "fd71c50c32da7a4e194b4cacf710612533fcc6cc9e9e599fb3881ff7df2fec58",
+        "tests": 19,
+        "pass": 19,
+        "durationMs": 72771.4571,
+        "passed": [
+          "explicit profile, keyboard opt-in, durable deadline on resume and exact rotation before display",
+          "stale verification nonce, wrong challenge, extended deadline and leaked fields never authorize UI",
+          "verify body lost before cookie installation clears active and starting tabs",
+          "verify body lost after cookie installation clears active and starting tabs",
+          "simultaneous confirmation and competing rotation cannot accept an obsolete binding",
+          "verify commits first with response held across competing operation",
+          "revoke commits first with response held across competing operation",
+          "delayed revoke cookie can erase a fresh cookie but cannot restore access",
+          "page freeze, delayed read and invalidation without BroadcastChannel suppress late UI",
+          "60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed reply",
+          "intake retry, interrupted PUT, exact three samples, immutable versioned renewal",
+          "old acknowledged PUT delayed across renewal denied, no automatic retry",
+          "invalid options, samples, group drift and version rollback cannot produce confirmed uploads",
+          "malformed and employee projections fail closed, 422 cannot unlock an ambiguous submission",
+          "structural rejection permits correction, pending and uncertain intake retain one identity",
+          "expiry clears authority and a sibling storefront cannot bootstrap",
+          "catalog cap, malformed session and explicit restart after denial",
+          "late revoke confirmation after a freeze cannot repaint a cleared page",
+          "missing rotation cookie never confirms, including a lost confirmation response"
+        ]
+      }
+    ],
+    "approvalEnforcement": {
+      "tests": 3,
+      "pass": 3,
+      "localReplayMs": 1812.374
+    },
+    "reconciledBroad": {
+      "historical": 51,
+      "selected": 19,
+      "pass": 70,
+      "tests": 70
+    },
+    "total": 93,
+    "passed": 93
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "proposal": "A/F",
+      "requires": "Sign synthetic scope, minimization, retention and incident rules.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Privacy, retention and incident evidence and appointments remain unverified."
+    },
+    {
+      "id": "G02",
+      "proposal": "A",
+      "requires": "Attest exact image, complete dependencies and source exports inside the enclosure.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Observed memory is insufficient. Reconfirm capacity, supported management, guest identity and exact runtime."
+    },
+    {
+      "id": "G03",
+      "proposal": "A/B/E",
+      "requires": "Prove externally enforced denial and cutoff across descendants and restarts.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Require externally observed default denial, full-tree controls and channel cutoff."
+    },
+    {
+      "id": "G04",
+      "proposal": "C",
+      "requires": "Demonstrate normal browser trust, exact loopback routing, negatives and rollback.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Require independently tested logical and physical routing, normal TLS and trust rollback."
+    },
+    {
+      "id": "G05",
+      "proposal": "G",
+      "requires": "Both engineering owners must review the exact runner, observer, selected bytes, all 39 obligations and 47 pending case witnesses. Require independent original transaction attribution plus separate wire, private, cookie and UI evidence.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "C05 concurrence retained. Product Owner approved the exact 23-byte proposal. The five historical confirmation failures passed on the selected profile. Connected evidence remains outstanding.",
+      "clientDecision": "SATISFIED_DISCONNECTED_ONLY"
+    },
+    {
+      "id": "G06",
+      "proposal": "D/E/F",
+      "requires": "Require independent stop, trusted time, exclusive storage fence, independent keys, durable action evidence, signed absence readback and incident recovery.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Rename reproduced. Require external supervision and continuous writer and namespace exclusion, authenticated action and independent completion beyond signed path absence."
+    },
+    {
+      "id": "G07",
+      "proposal": null,
+      "requires": "Both engineering owners sign one expiring tuple after G01 through G06.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "Role references indicate future responsibilities only. Neither the manifest nor a sterile decision supplies either engineering signature."
+    },
+    {
+      "id": "G08",
+      "proposal": null,
+      "requires": "Obtain separate explicit Product Owner authorization for one bounded connected trial.",
+      "state": "PENDING",
+      "acceptedEvidence": null,
+      "review": "The preliminary session window and Product Owner role supply no connected authorization."
+    }
+  ],
+  "operationalReadinessBlockersRemaining": 8,
+  "connectedCasesExecuted": 0,
+  "executionPermitted": false,
+  "executionTuple": null,
+  "connectedAuthorization": null,
+  "laboratoryAuthorization": null,
+  "hostedQualified": false
+}
