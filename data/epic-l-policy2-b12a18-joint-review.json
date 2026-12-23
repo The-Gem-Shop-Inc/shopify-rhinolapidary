@@ -62,7 +62,8 @@
   "runtime": {
     "node": "24.14.1",
     "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
-    "defaultUnchanged": "26.1.0"
+    "backendRecordedDefault": "26.1.0",
+    "storefrontReplayDefault": "24.13.0"
   },
   "policy": {
     "id": "RHINO-JS",
@@ -83,26 +84,31 @@
       "sha256": "5dd0dd6f6255bd5918095f6eec90165c40632b3bbc65ad1ae4955b3e7435b8bd"
     },
     {
-      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "revision": "0c010785c58fdb77b6721cf99f139fc7f5d670a7",
       "path": "scripts/test-epic-l-policy2-b12a18-revocation.mjs",
-      "sha256": "cb76f735213e9605ace50e44ef8ca821abf8407fc9c2420669fc91df240053c1"
+      "sha256": "0384a4ecade4835e02b65fcaa6f3b9967b6e782fca832af8f65996ded1251e13"
     },
     {
-      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "revision": "0c010785c58fdb77b6721cf99f139fc7f5d670a7",
       "path": "scripts/test-epic-l-policy2-b12a18-inventory.mjs",
-      "sha256": "3dfde7e05157906e41a62f7784200256a1e1a296541c04d656d0ffc0dbe9c3ec"
+      "sha256": "4575b8b3ce482d21b839cd2a4c1203e330295b9a1e6e895dbc502cb7b1af79db"
     },
     {
-      "revision": "ab2af938ac535fcd84c65c8aad3f5f28fb91bb87",
+      "revision": "0c010785c58fdb77b6721cf99f139fc7f5d670a7",
       "path": "scripts/test-epic-l-policy2-b12a18-ledger.mjs",
-      "sha256": "c4c130e5bd9bf74a8a213bc17777fef7ce082560f08c033816fb992e04f67295"
+      "sha256": "c66541ed6be35fa8bf2d783d700c5827cd650c716fb1cd801a02dbc2dfb01521"
+    },
+    {
+      "revision": "0c010785c58fdb77b6721cf99f139fc7f5d670a7",
+      "path": "scripts/test-epic-l-policy2-b12a18-review.mjs",
+      "sha256": "c322995e7dc59527ed7c34d5f168ad0693e75b656b1adbe0f2a96343b99d0b95"
     }
   ],
   "sourceReview": [
     {
-      "revision": "0c43bc152768ba0d93cc4cc2e0dc36e583d1d531",
+      "revision": "0c010785c58fdb77b6721cf99f139fc7f5d670a7",
       "path": "scripts/lib/epic-l-policy2/r4c-review/b12a18-controls.mjs",
-      "sha256": "7023d7989c24929dd598d72b6e78e62639dea8633461b2273079f0f3537641ff"
+      "sha256": "269866f277598da1b2cd23d6ad1eebe18ff055a245860f385334f31e70e2606c"
     },
     {
       "revision": "0c43bc152768ba0d93cc4cc2e0dc36e583d1d531",
@@ -232,6 +238,59 @@
         "skipped": 0,
         "todo": 0,
         "duration_ms": 63219.2561
+      },
+      "unarmed": {
+        "accepted": 106,
+        "preflight": 12,
+        "privateCalls": 122,
+        "denied": 70,
+        "malformed": 56,
+        "perimeterDenied": 3,
+        "adapterFailures": 2,
+        "parserDenied": 2,
+        "active": 0,
+        "invalidInWindow": 0
+      },
+      "watchdog": {
+        "armed": 1,
+        "reached": 1,
+        "released": 0,
+        "aborted": 1,
+        "expired": 1,
+        "cancelled": 0,
+        "pending": false,
+        "frozen": true,
+        "stopped": true,
+        "wireActive": 0,
+        "active": 0,
+        "outstanding": 0
+      },
+      "cleanupVerified": true,
+      "connected": false
+    },
+    {
+      "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+      "node": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+      "candidate": "9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b",
+      "contract": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "regenerated": true,
+      "offline": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 1031.6901
+      },
+      "detached": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 79137.1575
       },
       "unarmed": {
         "accepted": 106,
@@ -682,7 +741,7 @@
     },
     "isolated": {
       "b12a12": 19,
-      "revocationChecks": 16,
+      "revocationChecks": 18,
       "inventory": 2,
       "additionalLedgerRace": 1,
       "initialProbe": {
@@ -692,7 +751,8 @@
         "correction": "Require TypeError without replay or a 403 with a single replay, one commit and exact uncertainty.",
         "observedReplay": 1,
         "observedStatus": 403
-      }
+      },
+      "alternateSignedReceiptAfterRestart": "REFUSED"
     }
   },
   "groups": [
