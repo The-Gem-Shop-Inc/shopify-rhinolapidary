@@ -1,0 +1,212 @@
+{
+  "id": "B12A21",
+  "scope": "DETACHED_REVIEW_ONLY",
+  "prior": {
+    "revision": "60126338080cea861cfb88218a7a0e4acebd7507",
+    "path": "data/epic-l-policy2-b12a20-entry.json",
+    "sha256": "2157869be264499b98058c9b4f6f785740ec31b13db14defee780a1b1835214a"
+  },
+  "backend": {
+    "revision": "1fc059622f2878c6a99e4f70fbfe42a2a6605a07",
+    "tree": "a01fe2e7f6160491cb0a6c863d26e178008b15d8",
+    "path": "data/epic-l-policy2-b12a-r4c-recon-05.json",
+    "sha256": "67cd755c9e587420a6b07ebc2fc1017f2c22cb0b5068536372b3ed720466f38e",
+    "implementationSha256": "928b3fac08adba480daa76afc4afdc087a1b31b4003aa8fc06165e3c06ecfd63"
+  },
+  "storefront": "b172d4561a3f8cea9a37d8cf2458fa2815b3308b",
+  "sources": {
+    "scripts/reproduce-epic-l-policy2-b12a21.mjs": "79346f7d1f819046783bb7fb9cbacf333e564b24cbc20853e39aa02b6c5bf998",
+    "scripts/fixtures/b12a21-independent.mjs": "dac678fed1f3e759a772d573875d33c5c736c745610bd82dedefde7cb61b4cf4"
+  },
+  "decisionPacket": {
+    "path": "docs/project/epic-l-policy2-b12a21-sterile-decision.md",
+    "sha256": "78d7058422d4b2b179bdbbca4712497e2818f33dbb6d8195a53be51957abea4b",
+    "roster": null,
+    "manifest": null,
+    "authorization": null
+  },
+  "runtimeCandidates": {
+    "node": "24.14.1",
+    "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+    "nodeOpenSSL": "3.5.5",
+    "playwright": "1.61.1",
+    "chromium": "149.0.7827.55",
+    "build": "1228",
+    "fullWindowsX64BrowserExeSha256": "b798f9e53a98d29eb7f36f8c409f905d3184780a04d2bcb56989067194784bd1",
+    "wrangler": "4.173.1",
+    "miniflare": "5.20261208.1",
+    "sharp": "0.35.5",
+    "ajv": "8.20.0",
+    "storefrontLockSha256": "37cc0c1a62ecbb5c486ae7c8659c6a9fdf496705e4e9758bab2dcd2251692974",
+    "backendLockSha256": "98e27a44c6fbc9e9dcdf23732391b215c1d879ec29e762fb9ac4eb8dcf82ca54",
+    "enclosedEnvironmentVerified": false
+  },
+  "qualification": {
+    "stages": [
+      {
+        "file": "scripts/test-epic-l-policy2-b12a-r4c-disposition-journal-review.mjs",
+        "total": 9,
+        "passed": 9,
+        "ms": 20824.6591,
+        "exit": 0,
+        "cases": [
+          "closed signature formats reject extra fields and wrong action or lifetime",
+          "registered state cannot authorize attempt before redemption; exact role separation and no arbitrary journal creation",
+          "forged, substituted, stale, wrong role or wrong target permit leaves no attempt",
+          "replacement target identity cannot receive permit or pass observation",
+          "fresh process exits after attempt commit; present storage remains unknown, neither same nor fresh permit can retry",
+          "absence before an attempt is incident evidence, never completion or permission",
+          "unknown absence after recorded attempt, wrong witness and stale/foreign completion denied; fresh process persists completion and independently reopens",
+          "recorded attempt expires before action and cannot be restarted",
+          "actual nonempty Miniflare storage: two linked immutable commits and one effect, separate redemption/permit, fresh-process witnessed completion"
+        ]
+      },
+      {
+        "file": "scripts/test-epic-l-policy2-b12a-r4c-watchdog-probe-review.mjs",
+        "total": 7,
+        "passed": 7,
+        "ms": 3821.4492,
+        "exit": 0,
+        "cases": [
+          "watchdog accepts only exact detached mode and fixed inert workers",
+          "healthy finite worker completion requires orderly observed process exit",
+          "silent loses progress and external parent terminates exact test child",
+          "stall loses progress and external parent terminates exact test child",
+          "unexpected exit cannot report completion",
+          "duplicate progress cannot extend heartbeat or imply success",
+          "continued valid heartbeats cannot extend parent absolute lease"
+        ]
+      },
+      {
+        "file": "scripts/fixtures/b12a21-independent.mjs",
+        "total": 2,
+        "passed": 2,
+        "ms": 270.3565,
+        "exit": 0,
+        "cases": [
+          "replacement after durable attempt refuses final action and favorable readback",
+          "signed path absence after rename coexists with the intact synthetic original"
+        ]
+      }
+    ],
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0,
+    "regenerated": [
+      "fixture",
+      "matrix"
+    ],
+    "cleanup": true,
+    "externalFenceVerified": false,
+    "physicalDestructionAttributionVerified": false,
+    "independentStopVerified": false,
+    "organizationalEnrollmentVerified": false
+  },
+  "matrix": {
+    "sha256": "81988eda483ed01659c309dc4f295d8a05fdcec71c8b16e7c52a545e78f29891",
+    "ordered": 47,
+    "groups": 12,
+    "changedPredicates": [
+      "R4-C05/truncated"
+    ],
+    "concurrence": "STOREFRONT_CONCURS_PREDICATE_ONLY",
+    "supersedes": "B12A20 C05/truncated objection only. Retain prior method boundaries and all pending witnesses.",
+    "beforeLoss": {
+      "originalAdmissions": 1,
+      "completedReceipts": 1,
+      "supportEffects": 1,
+      "phase": "AFTER_PREFIX",
+      "browser": "UNCERTAIN"
+    },
+    "manualRetry": {
+      "count": 1,
+      "fresh": [
+        "proof",
+        "nonce"
+      ],
+      "unchanged": [
+        "normalizedPayload",
+        "idempotencyKey",
+        "submissionIdentity"
+      ],
+      "linkedCommits": 2,
+      "receipts": 1,
+      "supportEffects": 1,
+      "thirdSend": false
+    },
+    "connectedWitnessesAccepted": 0
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "proposal": "A/F",
+      "requires": "Sign synthetic scope, minimization, retention and incident rules.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G02",
+      "proposal": "A",
+      "requires": "Attest exact image, complete dependencies and source exports inside the enclosure.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G03",
+      "proposal": "A/B/E",
+      "requires": "Prove externally enforced denial and cutoff across descendants and restarts.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G04",
+      "proposal": "C",
+      "requires": "Demonstrate normal browser trust, exact loopback routing, negatives and rollback.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G05",
+      "proposal": "G",
+      "requires": "C05 predicate accepted by storefront. Require client decision, independent transaction attribution, 39 methods and 47 executable predicates under joint review.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G06",
+      "proposal": "D/E/F",
+      "requires": "Require independent stop, trusted time, exclusive storage fence, independent keys, durable action evidence, signed absence readback and incident recovery.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G07",
+      "proposal": null,
+      "requires": "Both engineering owners sign one expiring tuple after G01 through G06.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G08",
+      "proposal": null,
+      "requires": "Obtain separate explicit Product Owner authorization for one bounded connected trial.",
+      "state": "PENDING",
+      "acceptedEvidence": null
+    }
+  ],
+  "client": {
+    "candidate": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+    "proposalSha256": "ca97cc95ffba1cb01b02d45d3b569e7a9e8b75a02b2c56cb134a2c95d4384fb0",
+    "approval": null,
+    "selectedRevision": null,
+    "section": "15577f42e92a45fd42599b7c612b03dd8524803f",
+    "sectionAdopted": false,
+    "excludedKJ": "fb2d0d562a7e139912a9fc49ce157240c9ae062e"
+  },
+  "connectedCasesExecuted": 0,
+  "operationalReadinessBlockersRemaining": 8,
+  "executionPermitted": false,
+  "executionTuple": null,
+  "connectedAuthorization": null
+}
