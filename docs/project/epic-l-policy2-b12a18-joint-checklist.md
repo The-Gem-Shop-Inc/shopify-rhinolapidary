@@ -12,8 +12,10 @@
 | Contract 1.2.0 SHA-256 | `b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e` |
 | Node 24.14.1 SHA-256 | `58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f` |
 | Original locked runner and cases | `c444af279cec3a987ca8f9ee363383b1e93c7d8f`, unchanged |
-| Successor [controls](../../scripts/lib/epic-l-policy2/r4c-review/b12a18-controls.mjs) and [stop](../../scripts/lib/epic-l-policy2/r4c-review/b12a18-stop.mjs) | `0c43bc152768ba0d93cc4cc2e0dc36e583d1d531`, unconditionally locked |
-| Tested packet | `7753092a025b3dea3e41e1ac8ea6f99ca67723f5` |
+| Revised [controls](../../scripts/lib/epic-l-policy2/r4c-review/b12a18-controls.mjs) | `0c010785c58fdb77b6721cf99f139fc7f5d670a7`, unconditionally locked |
+| [Stop and settlement](../../scripts/lib/epic-l-policy2/r4c-review/b12a18-stop.mjs) | `0c43bc152768ba0d93cc4cc2e0dc36e583d1d531`, unconditionally locked |
+| Current evidence packet | `31ece25216e5f0798340b17b87f51dc108df6d12` |
+| Historical packet | `7753092a025b3dea3e41e1ac8ea6f99ca67723f5` |
 | Client selection | Pending. Isolated `e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1` requires identity and growth approval |
 | K/J | `fb2d0d562a7e139912a9fc49ce157240c9ae062e` excluded |
 
@@ -30,7 +32,7 @@ Do not launch either draft, unlock the old runner or pair the detached transport
 
 ## Case trace
 
-The machine packet preserves each original variant label and UNEXECUTED state. The controls schedule covers nine holds within C05–C08. The following obligations also apply to the original acceptance cases.
+The machine packet preserves each original variant label and UNEXECUTED state. The controls schedule covers nine browser holds within C05–C08. The additional C09 hold is a controlled catalog probe within the existing concurrency variant. No browser case is added. The archived runner still names R4B and the historical cases use substring checks. Those sources are retained for traceability only. Require the full localized ended or uncertain notice, focus, private state and cookie evidence for every applicable exit including C09 and C12. Substring matches are inadmissible. The following obligations also apply to the original acceptance cases.
 
 | Group | Count | Required witness |
 | --- | ---: | --- |
@@ -46,6 +48,12 @@ The machine packet preserves each original variant label and UNEXECUTED state. T
 | C10 | 4 | Interrupted upload, obsolete version, partial write and orphan reconciliation under independent custody |
 | C11 | 2 | Unrelated receipt and recovered evidence denial |
 | C12 | 4 | Exact notices, keyboard, focus, route budgets and accessibility at 1140, 768, 390 and 320 px |
+
+### C09 ordering for source review
+
+Start with an idle transport. An independently supervised private barrier must keep a synthetic catalog dispatch alive through the timeout and actual server terminal event. Require 1 active, 0 wire and 1 outstanding. Only this controlled probe sequence allows arming alongside that known survivor. The custodian prepares a second ordinary catalog request, binds its exact five fields using the same privileged interface and observes its original connection. Hold before headers. Six other requests under separate private barriers must bring the counts to 7/7/8. Require a ninth 403, one additional perimeter denial and no private invocation or durable admission. After SEND and observed settlement require 7/6/7, one successful fresh request and a return to 7/6/7. Release the private barriers, drain to zero and reconcile every admission. All deadlines and emergency cutoffs still apply.
+
+Observe the browser's current revoke before freezing. Then establish an independently valid synthetic request with its last byte withheld. Freeze at 1/1/1, finish only that probe and require 503, zero new private effects and continued refusal on existing connections. This ordering avoids testing with an already revoked credential or trying to revoke after irreversible cutoff. The barriers, observer and admission witnesses are design requirements. Neither detached success nor static source checks implement these controls in a connected environment.
 
 ## Entry checklist and disposition
 

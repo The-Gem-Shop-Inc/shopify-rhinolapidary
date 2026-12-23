@@ -1,6 +1,6 @@
 # B12A18 | Detached transport and revocation confirmation
 
-**Concur with RECON-03 at detached scope. Recommend the isolated 23 B change for separate Product Owner review. Connected entry remains blocked.** See the [joint checklist and case trace](../epic-l-policy2-b12a18-joint-checklist.md) and [machine-readable evidence](../../../data/epic-l-policy2-b12a18-joint-review.json) with raw SHA-256 `4f13ffe3aac08f738f06daf5cf4d6f721d20500dbbcad3ecd045da244eb624ac`.
+**Concur with RECON-03 at detached scope. Recommend the isolated 23 B change for separate Product Owner review. Connected entry remains blocked.** See the [joint checklist and case trace](../epic-l-policy2-b12a18-joint-checklist.md) and [machine-readable evidence](../../../data/epic-l-policy2-b12a18-joint-review.json) with raw SHA-256 `f98a33600fc203bee88da6b6a2db2b6ea1f257ba78316405a536308fb3fcc373`.
 
 ## Local revisions
 
@@ -12,9 +12,15 @@
 | Candidate only, feat/b12a18-eof-review | `e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1` |
 | Revocation, measurement and ledger tests | `ab2af938ac535fcd84c65c8aad3f5f28fb91bb87` |
 | Locked source drafts | `0c43bc152768ba0d93cc4cc2e0dc36e583d1d531` |
-| Tested review packet and static checks | `7753092a025b3dea3e41e1ac8ea6f99ca67723f5` |
+| Original review packet and static checks | `7753092a025b3dea3e41e1ac8ea6f99ca67723f5` |
 
 Read the pinned reconciliation record, qualification, generator, transport, ledger and tests using Git from C:\rlcc. Unrelated working files were excluded. Verified the explicit Node executable and process-local resolution, the backend tree and raw source digests. Regenerated the successor into an empty target using the exact previous transport. Verified both the generator check and byte equality. The generator SHA-256 is `b9c2982c3cc2416eef8f8c68322e6ba8894959d8b5b6c2f64a61766e784e322b`. The successor matches `9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b`. Contract 1.2.0 remains 35,548 bytes, SHA-256 `b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e`.
+
+## Independent recheck on 2026-12-23
+
+Continued from the existing local record `06bccb9dc5618d079aa406c6a029e5f1d4ad92b1` on the requested branch. Revised locked controls and independent tests at `0c010785c58fdb77b6721cf99f139fc7f5d670a7`. Updated evidence packet at `31ece25216e5f0798340b17b87f51dc108df6d12`. The local shell default was Node 24.13.0. The backend record's default of 26.1.0 describes its earlier environment. Used only the pinned Node 24.14.1 for qualification, without changing system settings.
+
+The earlier C09 draft covered last-byte freeze alone. Freezing before the inherited successful browser exit would prevent that exit. The [revised order](../epic-l-policy2-b12a18-joint-checklist.md#c09-ordering-for-source-review) requires exact divergent lifetimes, the refused ninth request, proof of release, a fresh admission, late settlement, then verified revocation and a separate valid probe for the final freeze. The catalog hold and nine browser holds share one privileged ticket interface. The source checks verify ordering and pins only. The historical launch path and substring assertions remain ineligible for use. All 47 variants remain unexecuted.
 
 ## Independent transport and settlement results
 
@@ -23,13 +29,14 @@ Read the pinned reconciliation record, qualification, generator, transport, ledg
 | Backend adverse, retained | 20/22, exit 1 | — | Port released |
 | First independent replay | 22/22 in 89.783 s | 30/30 in 0.925 s | Verified |
 | Committed replay | 22/22 in 63.219 s | 30/30 in 0.898 s | Verified |
+| 2026-12-23 replay | 22/22 in 79.137 s | 30/30 in 1.032 s | Verified |
 
-The first backend overlap assertion ran after the client had completed its timeout response but before the server observed wire completion. Active, wire and distinct counts were 1/1/1. That subtest and its parent failed. The bounded wait for 1/0/1 corrected the test ordering with no transport change. Preserved the original record and earlier RECON-02 adverse evidence. The two independent runs repeat the same cases. Each 22 includes the parent. No browser used the private service.
+The first backend overlap assertion ran after the client had completed its timeout response but before the server observed wire completion. Active, wire and distinct counts were 1/1/1. That subtest and its parent failed. The bounded wait for 1/0/1 corrected the test ordering with no transport change. Preserved the original record and earlier RECON-02 adverse evidence. The three independent runs repeat the same cases. Each 22 includes the parent. No browser used the private service.
 
 - **Distinct slots** resolve the B12A17 concurrency objection. One private timeout survivor, one held response and six common requests reproduced 7 active, 7 wire and 8 outstanding. A ninth request was denied with unchanged private call count. Following release and observed terminal settlement, admission resumed. A slot persists through private settlement, handler completion and response finish or close. Empty wire counts alone cannot authorize shutdown.
 - **Exact correlation** resolves the route-only objection for the validated envelope. A prior same-route completion, other nonce and other credential bypassed the hold. A matching duplicate could not transfer it. Denial after claim cancelled and froze. An identical physical copy racing the intended browser transaction remains a separate attribution problem. The two-connection test established a single durable admission and receipt. The actual incomplete-body test froze before the last byte and returned 503 with neither a new private call nor a receipt. The held watchdog expired and aborted once with zero outstanding work after stop.
 - **Custody** passed 12 existing checks, eight settlement checks and ten new SQLite checks. Reviewed closed canonical encoding, signature verification against the registered reviewer digest, time, exact run and tuple, append-only revisions, stale digests, unsettled snapshots, lock contention and restart refusal. SQLite on this runtime reports experimental status.
-- **Additional independent race** passed 1/1. The backend test maps all caught exceptions to a refusal. The [separate race](../../../scripts/test-epic-l-policy2-b12a18-ledger.mjs) requires both processes to report the same unredeemed run before release. It fails on startup, busy or process errors. One redeemed and one received the exact ledger refusal. A fresh process observed persistence and refused replay. Independently verified the single stored row, exact receipt bytes, snapshot digest and Ed25519 signature.
+- **Additional independent race** passed 1/1. The backend test maps all caught exceptions to a refusal. The [separate race](../../../scripts/test-epic-l-policy2-b12a18-ledger.mjs) requires both processes to report the same unredeemed run before release. It fails on startup, busy or process errors. One redeemed and one received the exact ledger refusal. Fresh processes observed persistence and refused both an exact replay and an independently signed receipt with a different valid issue time for the same run. Independently verified the single stored row, exact receipt bytes, snapshot digest and Ed25519 signature.
 - **Limit** The local SQLite transaction protects its own rows. Its synthetic evidence digest and favorable flags cannot certify real D1/R2 state. No enrolled independent reviewer, external storage fence, authenticated permit, actual disposal proof or crash recovery process was qualified. Keep the external stop and custody gates in the checklist.
 
 ## Revocation qualification
@@ -38,18 +45,18 @@ The isolated branch changes only `scripts/lib/epic-l-policy2/trade-client/gatewa
 
 | Scope | Result |
 | --- | --- |
-| Accepted storefront broader suite | **65/70**, same five exact confirmation timeouts |
-| Isolated candidate against unchanged B12A12 tests | **19/19** |
-| [Additional revocation suite](../../../scripts/test-epic-l-policy2-b12a18-revocation.mjs) | **16/16** including asset regeneration |
+| Accepted storefront broader suite | **65/70** in 185.863 s, same five exact confirmation timeouts |
+| Isolated candidate against unchanged B12A12 tests | **19/19** in 68.310 s |
+| [Additional revocation suite](../../../scripts/test-epic-l-policy2-b12a18-revocation.mjs) | **18/18** including asset regeneration |
 | [Inventories and six cold routes](../../../scripts/test-epic-l-policy2-b12a18-inventory.mjs) | **2/2** |
 | Additional independent SQLite race | **1/1** |
-| Static source and packet review | **5/5** |
-| Above four additional suites together | **24/24** in 55.429 s |
-| B12A, B12A6, B12A7, B12A8 and SF05 | **13/13** |
+| Static source and packet review | **6/6** |
+| Above four additional suites together | **27/27** in 56.987 s (earlier 24/24 in 55.429 s) |
+| B12A, B12A6, B12A7, B12A8 and SF05 | **13/13** in 122.386 s |
 
 The pinned client still requires a null body and stays uncertain with Chromium's empty stream. Failures affected resume/rotation, revoke-first, delayed revoke, freeze without BroadcastChannel and revoke after ordinary rate exhaustion. The isolated branch passed the same strengthened cases. No fixture, assertion or policy baseline on the accepted branch was replaced. The isolated checkout was removed after verification. The local branch and pinned Git blobs remain.
 
-The new browser probe first passed 15/16. It incorrectly required a dropped socket to surface as Fetch rejection. The fixture can deny a retransmitted nonce. The corrected probe requires either TypeError without replay or 403 with exactly one replay. It requires a single simulated commitment and exact uncertainty for both. The successful repeats saw one replay and 403. This is a disconnected observation only.
+The expanded tests also reject a zero-length chunk with a pending end-of-stream and an interrupted read after an initial wait. A mutation observer counts exact confirmation inserts even if subsequently cleared. Both new negatives stayed uncertain. The original browser probe first passed 15/16. It incorrectly required a dropped socket to surface as Fetch rejection. The fixture can deny a retransmitted nonce. The corrected probe requires either TypeError without replay or 403 with exactly one replay. It requires a single simulated commitment and exact uncertainty for both. The successful repeats saw one replay and 403. This is a disconnected observation only.
 
 The 204, wrong status, truncated 200, dropped response and real 15 s timeout use the B12A12 loopback double. Controlled Fetch projections exercise null body, invalid media type, nonempty, locked and failed streams, delayed EOF, freeze, peer and storage invalidation and document replacement. The existing suite separately covers a delayed cookie erasing a newer family cookie. These tests cannot prove wire framing hidden by Fetch, actual durable revocation, trusted TLS or physical browser identity. Require private, browser and wire witnesses separately.
 
@@ -66,7 +73,7 @@ Gzip level 9 over concatenated raw bytes in the frozen inventory order. Each gro
 | Isolated EOF | 8,047 | 12,473 | 19,996 | 484 |
 | Isolated EOF plus K/J | 8,047 | 11,791 | 19,151 | 1,329 |
 
-The only changed file is the successor gateway, 3,856 to 3,879 B under the rounded 3,904 B limit. The group grows 24 B with 17 B remaining under 8,064. The combined aggregate grows 22 B. The packet records every standalone file. The validator **rejects both experimental selections for positive file growth**. Ratified thresholds and source identities are unchanged.
+The only changed file is the successor gateway, 3,856 to 3,879 B under the rounded 3,904 B limit. The group grows 24 B with 17 B remaining under 8,064. The combined aggregate grows 22 B. The packet records every standalone file. The repeat compared every size, group, aggregate and browser measurement directly with the stored results. The validator **rejects both experimental selections for positive file growth**. Ratified thresholds and source identities are unchanged.
 
 | Cold route | Pinned customer initial / complete | Candidate customer initial / complete | Candidate all Rhino initial / complete | Customer caps |
 | --- | ---: | ---: | ---: | ---: |
@@ -79,7 +86,7 @@ The only changed file is the successor gateway, 3,856 to 3,879 B under the round
 
 The 1,246 B evidence file loaded once after deliberate review on each of the three forms. Decoded script bytes matched the selected sources. The 10,240 B Rhino route ceiling retains 386 B on registration. Status has eight customer bytes left. Hosted performance remains separate.
 
-SF05 measured 15 states at 1140, 768, 390 and 320 px, 60 accessibility checks, zero axe findings, overflow or external browser requests. B12A6 measured 12 routes, 30 distinct nonces and 28 audits with zero violations or overflow. Both governed builds matched six current and two pinned successor outputs. Static brand performance, homepage performance, navigation, global IA, storefront JS and Rhino sections passed. Global IA still reports ten dependencies. Two Epic G sections have preset warnings. The separate section-pattern validator still fails for the Epic G directory, Epic G navigation and B08 intake markers. Carry the inherited Theme Check warning. No hosted check or preview.
+The repeat measured SF05 in 72.396 s (original packet 76.428 s) across 15 states at 1140, 768, 390 and 320 px, 60 accessibility checks, zero axe findings, overflow or external browser requests. B12A6 measured 12 routes, 30 distinct nonces and 28 audits with zero violations or overflow. Both governed builds matched six current and two pinned successor outputs. Static brand performance, homepage performance, navigation, global IA, storefront JS and Rhino sections passed. Global IA still reports ten dependencies. Two Epic G sections have preset warnings. The separate section-pattern validator still fails for the Epic G directory, Epic G navigation and B08 intake markers. Carry the inherited Theme Check warning. No hosted check or preview.
 
 ## Reproduction
 
