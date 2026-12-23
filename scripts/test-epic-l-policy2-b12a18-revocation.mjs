@@ -59,6 +59,11 @@ async function observe(p,mode){
         if(mode==='media')headers.set('Content-Type','application/json');
         const body=mode==='null'?null:new ReadableStream({start(controller){
           if(mode==='chunk')controller.enqueue(Uint8Array.of(49));
+          if(mode==='empty-chunk')controller.enqueue(new Uint8Array(0));
+          if(mode==='wait-error'){
+            window.finishStream=()=>controller.error(new Error('late interruption'));
+            return;
+          }
           if(mode==='read-error')controller.error(new Error('stream interrupted'));
           else if(mode.startsWith('wait-'))window.finishStream=()=>controller.close();
           else controller.close();
@@ -71,7 +76,7 @@ async function observe(p,mode){
   },mode);
 }
 for(const mode of ['native','null','media','wrong-status','partial','drop','timeout','chunk','read-error',
-  'locked','wait-eof','wait-freeze','wait-peer','wait-storage','wait-replacement']){
+  'locked','empty-chunk','wait-error','wait-eof','wait-freeze','wait-peer','wait-storage','wait-replacement']){
   test('isolated revocation / '+mode,{timeout:60000},async t=>{
     const f=await fixture(t),p=await tab(f,undefined,{noChannel:mode==='wait-storage'});
     await observe(p,mode);
@@ -88,6 +93,15 @@ for(const mode of ['native','null','media','wrong-status','partial','drop','time
           if(mode==='partial')r.drop='after';
         }
       };
+      // Preserve even a transient confirmation replaced by a later clear.
+      await p.locator(selector).evaluate((el,ended)=>{
+        window.confirmations=0;
+        new MutationObserver(records=>{
+          for(const r of records)for(const n of r.addedNodes){
+            if(n.textContent===ended)window.confirmations++;
+          }
+        }).observe(el,{childList:true});
+      },copy.ended);
       await p.locator('[data-guest-end]').press('Enter');
       await p.waitForFunction(()=>window.observed===true,null,{timeout:30000});
       if(mode==='timeout')assert.equal(await p.evaluate(()=>window.failedFetch),'TimeoutError');
@@ -106,6 +120,7 @@ for(const mode of ['native','null','media','wrong-status','partial','drop','time
       let peer;
       if(mode.startsWith('wait-')){
         await notice(p,'uncertain');
+        assert.equal(await p.evaluate(()=>window.confirmations),0);
         if(mode==='wait-freeze'){
           await p.evaluate(()=>document.dispatchEvent(new Event('freeze')));
           expected='expired';
@@ -134,6 +149,7 @@ for(const mode of ['native','null','media','wrong-status','partial','drop','time
       late.resolve();
       await paint(p);
       await notice(p,expected);
+      assert.equal(await p.evaluate(()=>window.confirmations),Number(expected==='ended'));
       assert.deepEqual(f.commits,peer?['revoke','revoke']:['revoke']);
       if(expected==='ended')assert.equal((await p.context().cookies(api)).length,0);
       await confidential(p);

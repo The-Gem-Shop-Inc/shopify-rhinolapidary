@@ -38,7 +38,10 @@ test('pins, adverse run and clean detached replays',()=>{
   assert.equal(sha(git('show',packet.backend+':data/epic-l-policy2-b12a-r4a-successor-proposed.json')),report.contractSha256);
   assert.deepEqual(packet.adverseRun,report.adverseRun);
   assert.deepEqual([report.adverseRun.passed,report.adverseRun.failed,report.adverseRun.exitCode],[20,2,1]);
-  assert.equal(packet.detachedReplays.length,2);
+  const original=JSON.parse(git('show','7753092a025b3dea3e41e1ac8ea6f99ca67723f5:data/epic-l-policy2-b12a18-joint-review.json'));
+  assert.deepEqual(packet.detachedReplays.slice(0,2),original.detachedReplays);
+  assert.deepEqual(packet.measurements.isolated.initialProbe,original.measurements.isolated.initialProbe);
+  assert.equal(packet.detachedReplays.length,3);
   for(const row of packet.detachedReplays){
     assert.equal(row.revision,packet.backend);
     assert.equal(row.connected,false);
@@ -73,14 +76,31 @@ test('source-only exact pre-dispatch pause and terminal evidence, no activation 
     for(const entry of exports)assert.match(entry[1],/^\s*if\(LOCKED\)throw/);
     assert.doesNotMatch(code,/import\s|process\.|console\.|\.launch\(|\.route\(|\.fulfill\(|fetch\(|createServer/);
   }
+  ordered(controls,'function armExact','withEphemeralEnvelope','typeof credentialDigest',
+    'transport.armFault(route,phase,{nonce,credentialDigest,bodySha256,path,stamp})');
   ordered(controls,'reserveOnePreDispatchPause','initiateWithoutAwaitingResponse','reservation.paused',
     'verifyInitiatorOriginMethodFrameAndOperation','proveOnlyOneCopyAndUntouchedWireBytes','initial.outstanding===0',
-    'withEphemeralEnvelope','transport.armFault(route,phase,{nonce,credentialDigest,bodySha256,path,stamp})',
+    'armExact(transport,observer,pending,route,phase)',
     'resumeExactlyOnceWithoutEdits','beforeArmDeadline','held.outstanding>0','soleExpectedCompletionOnOriginalConnection',
     'exactRotatedCookieInstalled','noAmbiguousCopiesBeforeRelease','arm.release','terminalAndDispatchSettledForClaim');
   ordered(controls,'collectionInProgress','transport.freezeAdmissions()','frozen.outstanding===1','completeOnlyThatRequest',
     'slots(transport).outstanding===0','noAdmissionOrEffectsSinceBaseline');
   assert.equal(controls.match(/\.armFault\(/g).length,1);
+});
+test('C09 requires exact overlap, recovery and browser exit before irreversible last-byte freeze',()=>{
+  ordered(controls,'async function concurrency','check(0,0,0,false)','timeout503AndServerTerminalWithDispatchPending',
+    'check(1,0,1,false)','proveOnlyOneCopyAndUntouchedWireBytes',"armExact(transport,observer,pending,'catalog','BEFORE_HEADERS')",
+    'sendPreparedOnceWithoutEdits','beforeArmDeadline','soleExpectedCompletionOnOriginalConnection',
+    'check(1,1,2,true)','holdSixIndependentPrivateCatalogCalls','check(7,7,8,true)','base.privateCalls+8',
+    'ninthCatalogRefused403WithoutCookie','denied.privateCalls===before.privateCalls','before.perimeterDenied+1',
+    'check(7,7,8,true)','noAmbiguousCopiesBeforeRelease','withinHoldDeadline',"arm.release('SEND')",
+    'terminalAndDispatchSettledForClaim','check(7,6,7,false)','freshCatalogSucceededAndSettled',
+    'before.privateCalls+1','check(7,6,7,false)','releaseSevenPrivateCalls','untilSettled','check(0,0,0,false)',
+    'exactAdmissionsIncludingLateSettlementAndNinthDenial','explicitlyRevokeCurrent',
+    'exactLocalizedNoticeAfterEmpty204AndCookieRemoval','currentRevoked','independentValidProbeReady',
+    'await incompleteAtFreeze(lab)','transport.freezeAdmissions()','genericRefusalWithoutCookie(ticket,503)',
+    'furtherWorkRefusedIncludingKeepAlive','end.frozen&&!end.pending&&end.outstanding===0',
+    'noAdmissionOrEffectsSinceBaseline',"if(id==='R4-C09/concurrency')return await concurrency(lab)");
 });
 test('external supervision and authenticated disposition remain distinct from detached ledger results',()=>{
   ordered(ledger,'BEGIN IMMEDIATE','redeem(receipt','readSnapshot(receipt.runId)','!settled(s)','v.consume',
@@ -100,6 +120,10 @@ test('case schedule retained, no authority or policy transition',()=>{
   const schedule=code=>code.split('const schedule=Object.freeze(')[1].split('});')[0];
   const priorControls=verify({...previous.sourceReview.files[0],revision:previous.sourceReview.draft},true);
   assert.equal(schedule(controls),schedule(priorControls));
+  const scheduled=[...schedule(controls).matchAll(/'(R4-C\d{2}\/[-a-z]+)'/g)].map(m=>m[1]);
+  assert.equal(new Set(scheduled).size,9);
+  assert.ok(scheduled.every(label=>labels.includes(label)));
+  assert.ok(labels.includes('R4-C09/concurrency'));
   assert.equal(new Set(previous.methodReview.map(x=>x.method)).size,39);
   assert.deepEqual(packet.gates.map(g=>g.id),previous.gates.map(g=>g.id));
   assert.ok(packet.gates.every(g=>g.state==='PENDING'));

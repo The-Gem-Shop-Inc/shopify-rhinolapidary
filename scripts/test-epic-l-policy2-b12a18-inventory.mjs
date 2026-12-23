@@ -17,6 +17,7 @@ assert.equal(hash('sha256',candidate),'d09fb9420c4dafdfa9ffdccd2f68eb223d42900e6
 const gzip=b=>gzipSync(b,{level:9}).length;
 const customer=n=>n.startsWith('rhino-customer-');
 const totals=(sizes,files)=>files.reduce((a,n)=>a+sizes[n],0);
+const {measurements}=JSON.parse(readFileSync('data/epic-l-policy2-b12a18-joint-review.json'));
 const comparisons={};
 for(const label of ['current','consolidated','successor','combined']){
   const {aggregate,customerStream,otherStream,sizes}=evaluate(label);
@@ -50,6 +51,7 @@ const review=measure('successor'),combined=measure('combined');
 test('all six exact inventories, independent caps and mandatory growth rejection',()=>{
   assert.deepEqual([review.aggregate,combined.aggregate,review.customerStream,combined.customerStream],[19996,19151,8047,8047]);
   assert.deepEqual(review.service,combined.service);
+  assert.deepEqual({...comparisons,review,combinedReview:combined},measurements.inventories);
   console.log('B12A18 inventory '+JSON.stringify({...comparisons,review,combinedReview:combined}));
 });
 
@@ -107,5 +109,6 @@ test('six cold candidate journeys from opt-in through completion with exact deco
     results[route]={...measured,allExternal:[initial,all].map(xs=>totals(sizes,names(xs)))};
     await p.context().close();
   }
+  assert.deepEqual(results,measurements.browser);
   console.log('B12A18 browser '+JSON.stringify(results));
 });

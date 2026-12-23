@@ -25,6 +25,15 @@ function slots(t){
   return r;
 }
 
+function armExact(transport,observer,pending,route,phase){
+  return observer.withEphemeralEnvelope(pending,fields=>{
+    const {nonce,credentialDigest,bodySha256,path,stamp}=fields;
+    // All scheduled operations have a cookie, including ROTATION_CONFIRM.
+    requireProof(typeof credentialDigest==='string'&&/^[a-f0-9]{64}$/.test(credentialDigest));
+    return transport.armFault(route,phase,{nonce,credentialDigest,bodySha256,path,stamp});
+  });
+}
+
 async function wireOrder(id,{transport,browser,observer,authority,watch}){
   requireProof(Object.hasOwn(schedule,id));
   const [route,phase,release]=schedule[id];
@@ -45,12 +54,7 @@ async function wireOrder(id,{transport,browser,observer,authority,watch}){
   requireProof(await watch.boundedPriorSlotsSettled(transport,pending));
   const initial=slots(transport);
   requireProof(!initial.pending&&!initial.frozen&&!initial.stopped&&initial.outstanding===0);
-  const arm=await observer.withEphemeralEnvelope(pending,fields=>{
-    const {nonce,credentialDigest,bodySha256,path,stamp}=fields;
-    // All scheduled operations have a cookie, including ROTATION_CONFIRM.
-    requireProof(typeof credentialDigest==='string'&&/^[a-f0-9]{64}$/.test(credentialDigest));
-    return transport.armFault(route,phase,{nonce,credentialDigest,bodySha256,path,stamp});
-  });
+  const arm=await armExact(transport,observer,pending,route,phase);
   requireProof(await observer.resumeExactlyOnceWithoutEdits(ticket,pending));
   // Timer is independent of browser and service. Cancellation is never an arrival.
   const event=await watch.beforeArmDeadline(arm.reached);
@@ -150,6 +154,65 @@ async function duplicateObservation(ticket,observer,authority,controlled){
   return sample.deliveries>1?'OBSERVED':'UNOBSERVED';
 }
 
+// C09 uses dedicated synthetic probes. Only the custodian can prepare the
+// catalog hold. Keep the real browser exit before the irreversible freeze.
+async function concurrency(lab){
+  const {transport,probe,observer,watch,authority,browser}=lab;
+  function check(active,wire,outstanding,pending){
+    const r=slots(transport);
+    requireProof(!r.frozen&&!r.stopped&&r.pending===pending&&r.active===active&&
+      r.wireActive===wire&&r.outstanding===outstanding);
+  }
+  check(0,0,0,false);
+  const base=transport.counts(),initial=slots(transport);
+  const run=await probe.holdPrivateCatalogPastTimeout();
+  requireProof(await observer.timeout503AndServerTerminalWithDispatchPending(run));
+  check(1,0,1,false);
+  const pending=await probe.prepareSeparateCatalogWithoutDispatch(run);
+  requireProof(await observer.proveOnlyOneCopyAndUntouchedWireBytes(run,pending));
+  const arm=await armExact(transport,observer,pending,'catalog','BEFORE_HEADERS');
+  requireProof(await probe.sendPreparedOnceWithoutEdits(pending));
+  const event=await watch.beforeArmDeadline(arm.reached);
+  requireProof(event.route==='catalog'&&event.phase==='BEFORE_HEADERS'&&
+    event.privateSettled===true&&event.serverWriteAttempted===false);
+  requireProof(await observer.soleExpectedCompletionOnOriginalConnection(pending));
+  check(1,1,2,true);
+  const held=slots(transport);
+  requireProof(held.armed===initial.armed+1&&held.reached===initial.reached+1);
+  requireProof(await probe.holdSixIndependentPrivateCatalogCalls(run));
+  check(7,7,8,true);
+  const before=transport.counts();
+  requireProof(before.privateCalls===base.privateCalls+8);
+  requireProof(await probe.ninthCatalogRefused403WithoutCookie(run));
+  const denied=transport.counts();
+  requireProof(denied.privateCalls===before.privateCalls&&denied.perimeterDenied===before.perimeterDenied+1);
+  check(7,7,8,true);
+  requireProof(await observer.noAmbiguousCopiesBeforeRelease(pending));
+  requireProof(await watch.withinHoldDeadline(pending));
+  arm.release('SEND');
+  requireProof(await observer.terminalAndDispatchSettledForClaim(pending));
+  check(7,6,7,false);
+  const released=slots(transport);
+  requireProof(released.released===initial.released+1&&released.expired===initial.expired&&
+    released.aborted===initial.aborted&&released.cancelled===initial.cancelled);
+  requireProof(await probe.freshCatalogSucceededAndSettled(run));
+  requireProof(transport.counts().privateCalls===before.privateCalls+1);
+  check(7,6,7,false);
+  await probe.releaseSevenPrivateCalls(run);
+  await watch.untilSettled(transport);
+  check(0,0,0,false);
+  requireProof(await authority.exactAdmissionsIncludingLateSettlementAndNinthDenial(run));
+  await browser.explicitlyRevokeCurrent(run);
+  requireProof(await browser.exactLocalizedNoticeAfterEmpty204AndCookieRemoval(run));
+  requireProof(await authority.currentRevoked(run));
+  await watch.untilSettled(transport);
+  check(0,0,0,false);
+  // The incomplete probe needs independent live authority and a new baseline.
+  requireProof(await authority.independentValidProbeReady());
+  await watch.untilSettled(transport);
+  await incompleteAtFreeze(lab);
+}
+
 // Dedicated bounded sub-check under C09 concurrency. The writer is a separate
 // synthetic TLS probe, never a forged Playwright response or a new customer route.
 async function incompleteAtFreeze({transport,probe,observer,authority,watch}){
@@ -162,13 +225,17 @@ async function incompleteAtFreeze({transport,probe,observer,authority,watch}){
   // Deliberately keep this local probe alive during the controlled freeze test only.
   // An emergency stop always isolates immediately and invalidates this observation.
   await probe.completeOnlyThatRequest(ticket);
-  requireProof(await probe.genericRefusalWithoutCookie(ticket));
+  requireProof(await probe.genericRefusalWithoutCookie(ticket,503));
   await watch.untilSettled(transport);
   requireProof(slots(transport).outstanding===0);
   requireProof(transport.counts().privateCalls===baseline.privateCalls);
   requireProof(await authority.noAdmissionOrEffectsSinceBaseline(ticket));
   requireProof(await observer.furtherWorkRefusedIncludingKeepAlive());
+  await watch.untilSettled(transport);
+  const end=slots(transport);
+  requireProof(end.frozen&&!end.pending&&end.outstanding===0);
   requireProof(transport.counts().privateCalls===baseline.privateCalls);
+  requireProof(await authority.noAdmissionOrEffectsSinceBaseline(ticket));
 }
 
 export async function reviewOnly(id,lab){
@@ -177,7 +244,7 @@ export async function reviewOnly(id,lab){
     requireProof(await lab.verifyJointControlsAndExternalLease(id));
     requireProof(await lab.verifyOwnerApprovedObserverAndSlotAccounting());
     if(id==='R4-C07/revoke-first')return await revokeFirst(lab);
-    if(id==='R4-C09/concurrency')return await incompleteAtFreeze(lab);
+    if(id==='R4-C09/concurrency')return await concurrency(lab);
     if(id==='R4-C05/two-connections'){
       const ticket=await lab.probe.controlledDuplicateOnSeparateTlsConnections();
       return await duplicateObservation(ticket,lab.observer,lab.authority,true);

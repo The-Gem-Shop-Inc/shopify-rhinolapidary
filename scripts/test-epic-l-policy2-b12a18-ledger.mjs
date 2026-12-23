@@ -70,7 +70,7 @@ test('two already-open processes, one exact refusal, signed row and a fresh proc
   const receipt={format:'RHINO-R4C-SETTLEMENT-1',...id,snapshotSha256,issuedAt:1000,expiresAt:2000,
     ...settled,disposition:'DISPOSABLE_SYNTHETIC_ONLY'};
   const bytes=canonicalSettlementReceipt(receipt),signature=sign(null,bytes,privateKey).toString('base64url');
-  async function prepare(redeemed){
+  async function prepare(redeemed,signed={receipt,signature}){
     const c=fork(worker,[],{silent:true,execArgv:[],timeout:10000,windowsHide:true});
     children.push(c);
     const ready=Promise.withResolvers();
@@ -80,7 +80,7 @@ test('two already-open processes, one exact refusal, signed row and a fresh proc
       c.on('message',msg=>{if(msg.before)ready.resolve(msg.before);else outcome=msg;});
       c.once('exit',code=>code===0&&outcome?resolve(outcome):reject(Error('child failed')));
     });
-    c.send({path,mode,key,receipt,signature});
+    c.send({path,mode,key,...signed});
     assert.deepEqual(await Promise.race([ready.promise,c.completion]),{registered:true,redeemed});
     return c;
   }
@@ -96,6 +96,12 @@ test('two already-open processes, one exact refusal, signed row and a fresh proc
   assert.notEqual(a.pid,b.pid);
   assert.deepEqual((await Promise.all([go(a),go(b)])).sort(),['REDEEMED','REFUSED']);
   assert.equal(await go(await prepare(true)),'REFUSED');
+  // A second valid, distinct receipt for the same run must also fail across restart.
+  const alternate={...receipt,issuedAt:1200};
+  const otherBytes=canonicalSettlementReceipt(alternate);
+  const otherSig=sign(null,otherBytes,privateKey);
+  assert.ok(!otherBytes.equals(bytes)&&verify(null,otherBytes,publicKey,otherSig));
+  assert.equal(await go(await prepare(true,{receipt:alternate,signature:otherSig.toString('base64url')})),'REFUSED');
   const db=new DatabaseSync(path,{readOnly:true});
   try{
     const rows=db.prepare('SELECT * FROM review_redemptions').all();
