@@ -1,0 +1,433 @@
+{
+  "format": "RHINO-LAB-01-D01-STOREFRONT-CONTRIBUTION-1",
+  "id": "RHINO-LAB-01/D01/storefront/1",
+  "recipient": "Rhino backend engineering",
+  "purpose": "Input to one consolidated immutable D01 successor for joint review",
+  "state": "DOCUMENTARY_CONCURRENCE_ONLY",
+  "hostCandidate": "ValleyFrog",
+  "guestCandidate": "Windows Server 2025 Desktop Experience x64",
+  "reviewBasis": {
+    "date": "2026-12-23",
+    "source": "User-supplied readable copies of both v0.1.0 documents. Library binary digests not independently available.",
+    "determinations": [
+      {
+        "title": "ARK-SRV VF-ACCESS-07 readiness review x RHINO-LAB-01",
+        "version": "0.1.0",
+        "url": "https://chatgpt.com/library?file_id=libfile_102a338545488191956a28d3921d3a5c&account_id=personal",
+        "section": 5
+      },
+      {
+        "title": "PWIA-SRV VF-ACCESS-07 readiness package and RHINO-LAB-01 allocation reconciliation",
+        "version": "0.1.0",
+        "url": "https://chatgpt.com/library?file_id=libfile_0a7922da75d881919c43d72d6a0f4084&account_id=personal",
+        "section": 5
+      }
+    ],
+    "productOwner": "Approved 5120 MiB documentary preparation only",
+    "ark": "RHINO_5120_MIB_DOCUMENTARY_CONCURRENCE_ONLY",
+    "pwia": "RHINO_5_GIB_SUCCESSOR_DESIGN_ONLY",
+    "finalArtifactApproval": null
+  },
+  "comparison": {
+    "originalRevision": "5dfb4b64e3ebc369301c10c8095fcc48be2c4726",
+    "originalPath": "data/epic-l-policy2-b12a-r4c-recon-06-sterile-manifest.draft.json",
+    "originalSha256": "86b090c4b36ba79d42bf24bc338e062fcb30cccb060779e4689d7885e7286723",
+    "patch": [
+      {
+        "op": "test",
+        "path": "/limits/memoryMiB",
+        "value": 8192
+      },
+      {
+        "op": "replace",
+        "path": "/limits/memoryMiB",
+        "value": 5120
+      }
+    ],
+    "deltaMiB": -3072,
+    "projectedSha256": "7c1ae3b6543a779039e28df7cae8b22a6e291dd4c0cc3c6537d8d6b8cc423750",
+    "serialization": "Exact original Git blob with just the four numeric ASCII digits replaced. UTF-8, two-space indent, LF including final newline.",
+    "existingReviewersAcceptProjection": false,
+    "changeExistingReviewers": false,
+    "pendingFields": 65,
+    "roleRecords": 12,
+    "projectedTemplate": {
+      "format": "RHINO-R4C-STERILE-PREPARATION-1",
+      "scope": "DOCUMENTARY_PREPARATION_ONLY",
+      "decisionPacketSha256": "78d7058422d4b2b179bdbbca4712497e2818f33dbb6d8195a53be51957abea4b",
+      "backendRevision": "1fc059622f2878c6a99e4f70fbfe42a2a6605a07",
+      "storefrontRevision": "98b1b6abd5081127379aaf224e92d34741d0c837",
+      "contractSha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "matrixSha256": "81988eda483ed01659c309dc4f295d8a05fdcec71c8b16e7c52a545e78f29891",
+      "limits": {
+        "sessionMinutes": 30,
+        "vCpu": 4,
+        "memoryMiB": 5120,
+        "testedProcesses": 64,
+        "syntheticWriteBytes": 1073741824,
+        "evidenceBytes": 104857600,
+        "localFlows": 8,
+        "browserProfiles": 1,
+        "faultProbeSeconds": 60,
+        "externalCutoffSeconds": 2,
+        "proposedRedactedRetentionDays": 7,
+        "automaticExtension": false,
+        "automaticRerun": false
+      },
+      "runtime": {
+        "node": "24.14.1",
+        "nodeSha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+        "nodeOpenSSL": "3.5.5",
+        "playwright": "1.61.1",
+        "chromium": "149.0.7827.55",
+        "chromiumBuild": "1228",
+        "fullWindowsX64BrowserExeSha256": "b798f9e53a98d29eb7f36f8c409f905d3184780a04d2bcb56989067194784bd1",
+        "wrangler": "4.173.1",
+        "miniflare": "5.20261208.1",
+        "sharp": "0.35.5",
+        "ajv": "8.20.0",
+        "storefrontLockSha256": "37cc0c1a62ecbb5c486ae7c8659c6a9fdf496705e4e9758bab2dcd2251692974",
+        "backendLockSha256": "98e27a44c6fbc9e9dcdf23732391b215c1d879ec29e762fb9ac4eb8dcf82ca54"
+      },
+      "environment": {
+        "kind": "DISPOSABLE_ISOLATED_WINDOWS_X64_VM",
+        "candidateDevice": null,
+        "hypervisorAndVersion": null,
+        "guestOsBuild": null,
+        "guestImageSha256": null,
+        "hostCapacityAttestationSha256": null,
+        "guestPolicySha256": null,
+        "sourceExportsSha256": null,
+        "dependencyInventorySha256": null,
+        "runtimeInventorySha256": null,
+        "resourceEnforcementPlanSha256": null,
+        "evidenceVolumePlanSha256": null,
+        "hostMounts": false,
+        "clipboard": false,
+        "hostCredentials": false,
+        "externalUplink": false
+      },
+      "session": {
+        "startUtc": null,
+        "endUtc": null
+      },
+      "network": {
+        "mode": "INTERNAL_SYNTHETIC_CANARIES_AND_APPROVED_LOOPBACK_ONLY",
+        "apiHost": "api.rhino.test",
+        "shopHost": "shop.rhino.test",
+        "siblingHost": "sibling.rhino.test",
+        "logicalPort": 4443,
+        "apiPhysicalPort": 4443,
+        "tradePhysicalPort": null,
+        "routeMapSha256": null,
+        "canaryTopologySha256": null,
+        "externalEgressPolicySha256": null,
+        "observerPlanSha256": null,
+        "customerGatewayEnabled": false,
+        "tradeClientEnabled": false
+      },
+      "trust": {
+        "mode": "DISPOSABLE_BROWSER_PROFILE_ONLY",
+        "rootSha256": null,
+        "apiLeafSha256": null,
+        "tradeLeafSha256": null,
+        "trustRollbackPlanSha256": null,
+        "hostTrustChange": false,
+        "bypassAllowed": false
+      },
+      "plans": {
+        "privacySha256": null,
+        "retentionAndIncidentSha256": null,
+        "timeSha256": null,
+        "independentStopSha256": null,
+        "storageFenceSha256": null,
+        "dispositionAndWitnessSha256": null,
+        "rollbackSha256": null
+      },
+      "roles": {
+        "productOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "privacyOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "incidentOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "testOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "enclosureAdministrator": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "externalStopOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "trustedTimeOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "backendCustodian": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "storefrontEngineeringOwner": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "settlementReviewer": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "dispositionIssuer": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        },
+        "completionWitness": {
+          "person": null,
+          "appointmentSha256": null,
+          "publicKeySha256": null
+        }
+      },
+      "authorization": null,
+      "executionPermitted": false,
+      "connectedAuthorization": null,
+      "connectedVariantsExecuted": 0
+    }
+  },
+  "additionalRequiredEvidence": {
+    "allocation": "One fixed 5120 MiB guest. No dynamic reduction, swap credit, reserve relaxation, substitution or automatic fallback. One experimental workload. Exclude concurrent VF pilot, R05 and IREG.",
+    "historicalOnly": {
+      "memAvailableKiB": 15328660,
+      "hostReserveMiB": 8192,
+      "grossResidualsBeforeOverheads": [
+        {
+          "guestMiB": 8192,
+          "grossResidualMiB": -1414.60546875
+        },
+        {
+          "guestMiB": 6144,
+          "grossResidualMiB": 633.39453125
+        },
+        {
+          "guestMiB": 5120,
+          "grossResidualMiB": 1657.39453125
+        },
+        {
+          "guestMiB": 4096,
+          "grossResidualMiB": 2681.39453125
+        }
+      ],
+      "currentEvidence": false
+    },
+    "memory": {
+      "fixedGuestMiB": 5120,
+      "minHostAvailableMiB": 8192,
+      "minBeforeOverheadMiB": 13312,
+      "swapCreditMiB": 0,
+      "required": "Fresh conservative available memory must cover 13312 MiB plus peak incremental uncharged overhead, other committed demand and incident reserve. Verify the host floor under load and closure. Count each physical charge once.",
+      "freshAvailableKiB": null,
+      "peakOverheadMiB": null,
+      "incrementalCommitmentsMiB": null,
+      "incidentReserveMiB": null
+    },
+    "cpu": {
+      "presentedVcpu": 4,
+      "maxAggregatePhysicalCoreEquivalents": 2,
+      "minHostAvailablePhysicalCoreEquivalents": 2,
+      "required": "Independent hard aggregate across guest threads, emulation, I/O and all lab support including external safety cost. Prove topology, actual scope, period, burst control, effective quotas, host reserve and independent safety priority through closure.",
+      "actualSchedulableCapacity": null,
+      "controlProof": null
+    },
+    "storage": {
+      "primaryCandidate": "/srv/storage",
+      "logicalAllowancesSumBytes": 1178599424,
+      "poolingAllowed": false,
+      "required": "Verify exact mount and device, enforce physical byte and inode caps for all simultaneous and retained copies, independently protect evidence and incidents. No fallback, unbounded thin growth, general wipe or unique scratch evidence.",
+      "physicalByteLimit": null,
+      "inodeLimit": null
+    },
+    "compatibility": "Verify exact lawful image, mitigated KVM CPU and SLAT, firmware, vTPM, drivers, loaded full browser, profiles, native modules, both locks, offline TLS and runtime closure. No AVX or GDS change or alternate runtime.",
+    "timing": "Monotonic external deadline before first effect through closure. Measure all original deadlines under combined limits including a stalled guest and emulator. No retry, clock stretching or weakened predicates.",
+    "supervision": "External independent stop, time and observer. Close admission, active and new channels within two seconds of trip. Prevent restart. Independently verify full tree, queue, handles, barriers and zero private, wire and distinct slots.",
+    "disposition": "Independent exclusive writers and namespace fence, parent and object continuity, one redemption, separate fresh single-use permit, durable intent, authenticated actor and action, independent witnessed outcome, durable signed completion outside target and readback under fence. Preserve unknowns and occupancy. No retry or path-only destruction claim.",
+    "privacy": "Synthetic only. No protected data, production endpoints, shared mounts, credentials or routed uplink. Redacted seven-day retention remains a proposal subject to incident holds.",
+    "unknownResult": "HOLD"
+  },
+  "immutableReferences": {
+    "backendRevision": "3c39b97a8a22573e2107ecb70650319daffb3056",
+    "backendSha256": {
+      "data/epic-l-policy2-b12a-r4c-recon-06-sterile-manifest.draft.json": "86b090c4b36ba79d42bf24bc338e062fcb30cccb060779e4689d7885e7286723",
+      "scripts/lib/epic-l-policy2/r4c-sterile-preparation-review.mjs": "6a9fbd9f54a454376db1cd7dfa88a409013fc54a6c24b9bcc02bf6e2da95f67d",
+      "scripts/lib/epic-l-policy2/r4c-sterile-preparation-review-recon07.mjs": "2ee196be632d545824e2c97c3bbaf084d4a000848a33087751442e5fe8563622",
+      "docs/project/implementation-records/epic-l-policy2-b11g3c.md": "ff905a5357b9c76722e34ec763401f9d0ab77b267239358588919677925291cb",
+      "data/epic-l-policy2-b12a-r4c-recon-05-variants.json": "81988eda483ed01659c309dc4f295d8a05fdcec71c8b16e7c52a545e78f29891"
+    },
+    "storefrontRevision": "699d22f63e57312a52f7037914975b19c82793e8",
+    "storefrontSha256": {
+      "data/epic-l-policy2-b12a20-entry.json": "2157869be264499b98058c9b4f6f785740ec31b13db14defee780a1b1835214a",
+      "data/epic-l-policy2-b12a22-entry.json": "09d041a5a02f121eaca9657522ac8d06d5ecce02e633f300283c7bee4e7b091c",
+      "data/epic-l-policy2-b12a22-eof-reconciliation.json": "ecae8362d5c1903f85a9546df3e1fd6a68295765a5208f0e031fc2123c69cf08",
+      "docs/project/epic-l-policy2-b12a22-environment-checklist.md": "53c8b297bb2c664f3cf72c4cc3a22c10afcf76b19a2c36a027bc9cbc16587f82",
+      "docs/project/epic-l-policy2-b12a21-sterile-decision.md": "78d7058422d4b2b179bdbbca4712497e2818f33dbb6d8195a53be51957abea4b",
+      "scripts/lib/epic-l-policy2/r4c-review/cases.mjs": "3e7a1b6e609e9fa8b205bd424ef26d215ef4cb9ac9e366d0f46e213167d21fe9",
+      "scripts/lib/epic-l-policy2/r4c-review/b12a18-controls.mjs": "269866f277598da1b2cd23d6ad1eebe18ff055a245860f385334f31e70e2606c",
+      "scripts/lib/epic-l-policy2/r4c-review/b12a18-stop.mjs": "d085289f1e35e11db3fc8d1ed3ae9556bcaabd9faae3b5cffa1807f9935f5e70",
+      "scripts/lib/epic-l-policy2/r4c-review/b12a20-custody.mjs": "4533a24fc89905468783672524d5b0bf7ee3f9bf5c975c79bb3295b0abfe654c"
+    },
+    "obligations": "B12A20 methods with all role and boundary fields. Use RECON-05 ordered variant predicates with B12A21 C05 concurrence and B12A22 exact EOF reconciliation.",
+    "methods": [
+      "lab.verifySignedGate",
+      "lab.verifyExport",
+      "lab.verifyRunnerAndTradeExport",
+      "lab.verifyEnclosureAndNegativeTrust",
+      "lab.verifyBrowserTrustAndListeners",
+      "lab.portsReleased",
+      "lab.verifyKeysTrustAndWorkspaceDestroyed",
+      "lab.freezeAdmissions",
+      "lab.isolateAndPreserveIncident",
+      "lab.fresh",
+      "state.verifyEmptyD1R2AndGuards",
+      "state.drain",
+      "state.reconcile",
+      "state.verifyFinalSettlement",
+      "state.disposeAndVerify",
+      "state.clock.attach",
+      "state.clock.verifyEpochAndBarriers",
+      "control.advanceToOriginalDeadline",
+      "control.exerciseClockBoundary",
+      "state.monitor.apiAttempt",
+      "state.monitor.attempts",
+      "state.monitor.noUnexpectedTrafficOrDisclosures",
+      "monitor.attempts",
+      "control.checkColdAssetsAndFocus",
+      "control.transportMatrix",
+      "control.delayedCookieOrder",
+      "control.deliveryBarrier",
+      "control.reachBoundary",
+      "control.revokeBoundary",
+      "control.arm",
+      "control.paused",
+      "control.release",
+      "control.evidenceBoundary",
+      "control.syntheticReference",
+      "control.consumeLocalCode",
+      "control.recoveryDenials",
+      "control.crossFamilyChecks",
+      "control.requireObsoletePeerDenied",
+      "control.requireSettledIntake"
+    ],
+    "orderedVariants": [
+      "R4-C01/sibling",
+      "R4-C01/disabled",
+      "R4-C01/no-js",
+      "R4-C01/keyboard",
+      "R4-C02/cold",
+      "R4-C02/warm",
+      "R4-C02/negative-envelopes",
+      "R4-C03/deadline",
+      "R4-C03/rollback",
+      "R4-C03/restart",
+      "R4-C04/registration",
+      "R4-C04/support",
+      "R4-C04/reported",
+      "R4-C04/uncertain",
+      "R4-C04/warranty",
+      "R4-C04/before-commit",
+      "R4-C04/after-commit",
+      "R4-C04/timeout",
+      "R4-C05/pooled-loss",
+      "R4-C05/two-connections",
+      "R4-C05/truncated",
+      "R4-C06/bound-confirm",
+      "R4-C06/limits",
+      "R4-C06/unknown",
+      "R4-C06/stale-proof",
+      "R4-C07/revoke-first",
+      "R4-C07/rotate-first",
+      "R4-C08/verify-before-cookie",
+      "R4-C08/verify-after-cookie",
+      "R4-C08/confirmation-loss",
+      "R4-C08/delayed-cookie",
+      "R4-C08/delayed-revoke",
+      "R4-C08/frozen-no-channel",
+      "R4-C08/no-signals",
+      "R4-C09/ordinary",
+      "R4-C09/malformed",
+      "R4-C09/concurrency",
+      "R4-C10/interrupted",
+      "R4-C10/obsolete-version",
+      "R4-C10/partial-write",
+      "R4-C10/orphan",
+      "R4-C11/unrelated",
+      "R4-C11/recovered",
+      "R4-C12/1140",
+      "R4-C12/768",
+      "R4-C12/390",
+      "R4-C12/320"
+    ],
+    "client": {
+      "candidate": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+      "qualification": "990c5b934fe680033298bf0ccef6678387eb643b",
+      "approval": "APPROVED_EXACT_DISCONNECTED_CLIENT_QUALIFICATION",
+      "proposalSha256": "ca97cc95ffba1cb01b02d45d3b569e7a9e8b75a02b2c56cb134a2c95d4384fb0",
+      "sourceSha256": "f52ba11ed7f41cedb512dcf66fbabe9c23d5491141c578223b0365ea8bec009b",
+      "generatedGatewaySha256": "d09fb9420c4dafdfa9ffdccd2f68eb223d42900e6d09dc3bb1a60a5c3615eea3",
+      "measurementSha256": "f7bcfe082573c8f7880658b63d7150886aa9d7ca01a5171e0bbfa3a6f2ebb72e",
+      "growthBytes": 23,
+      "policy": "RHINO-JS 2.0.0",
+      "policySha256": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+      "contractVersion": "1.2.0",
+      "contractSha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+      "sectionIsolated": "15577f42e92a45fd42599b7c612b03dd8524803f",
+      "kjIsolated": "fb2d0d562a7e139912a9fc49ce157240c9ae062e"
+    }
+  },
+  "approvalOrder": [
+    "Backend consolidates one immutable successor with storefront and enclosure owners",
+    "Joint engineering and enclosure review of identical bytes, PWIA-SRV capacity review and ARK-SRV independent review",
+    "Product Owner approves exact successor digest separately",
+    "D02 bounded targeted evidence",
+    "D03 resource, license and role decisions",
+    "D04 lawful pinned preparation",
+    "D05 independently witnessed inert proof",
+    "D06 separately authorized preliminary sterile session",
+    "G01 through G06 accepted before G07 joint signatures",
+    "G08 separate explicit connected decision"
+  ],
+  "authority": {
+    "grants": [],
+    "hostAccepted": false,
+    "executionPermitted": false,
+    "connectedAuthorization": null,
+    "connectedVariantsExecuted": 0,
+    "operationalBlockersRemaining": 8,
+    "pendingGates": [
+      "G01",
+      "G02",
+      "G03",
+      "G04",
+      "G05",
+      "G06",
+      "G07",
+      "G08"
+    ]
+  }
+}
