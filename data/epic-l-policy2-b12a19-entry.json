@@ -1,0 +1,210 @@
+{
+  "id": "B12A19",
+  "status": "PENDING_REVIEW",
+  "evidence": {
+    "revision": "ce46f6baaf7cd2c9b65341636c2940f021a04722",
+    "path": "data/epic-l-policy2-b12a18-joint-review.json",
+    "sha256": "f98a33600fc203bee88da6b6a2db2b6ea1f257ba78316405a536308fb3fcc373"
+  },
+  "backend": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+  "transport": {
+    "revision": "309a39287e22c71eddecebb91f1e13855efd7f3a",
+    "path": "server/epic-l-policy2-lifecycle/gateway-r4c-transport-recon03.mjs",
+    "sha256": "9e11dd90ee3613fdc68ddec29a412d7e283098dbfa19ecf7ea11a18a8120849b"
+  },
+  "contract": {
+    "version": "1.2.0",
+    "sha256": "b018dc2de7004939e92710a978dc8126813e1d307657e190da0a2625d8dd930e",
+    "blob": "0dfb6d05ebcf9a8fe015dce716d714a9f3e49f0a",
+    "bytes": 35548
+  },
+  "client": {
+    "proposal": {
+      "policy": "RHINO-JS",
+      "version": "2.0.0",
+      "policySha256": "572a013ad75357db3f69aacc46f837740f5f88120e3d93f11bf6e076eb9a9310",
+      "candidate": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+      "source": {
+        "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+        "path": "scripts/lib/epic-l-policy2/trade-client/gateway-v12.js",
+        "sha256": "f52ba11ed7f41cedb512dcf66fbabe9c23d5491141c578223b0365ea8bec009b"
+      },
+      "profile": [
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "scripts/fixtures/epic-l-policy2-b12a12/rhino-customer-gateway.js",
+          "sha256": "d09fb9420c4dafdfa9ffdccd2f68eb223d42900e6d09dc3bb1a60a5c3615eea3"
+        },
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "scripts/fixtures/epic-l-policy2-b12a12/rhino-customer-evidence.js",
+          "sha256": "4139d764fef7811a32f4098e91a7cb96e8feae439a7f11f40bcacbff81d60941"
+        },
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "assets/rhino-customer-intake.js",
+          "sha256": "70209193581acd0ef4435ac9a3bb595e1c7bc2fd6eb592e0ab0dc47e5563e744"
+        },
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "assets/rhino-customer-registration.js",
+          "sha256": "54d141ccd23a65c9d1b8ff8e8a87a9b2abf916def979523c7f229367aa845446"
+        },
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "assets/rhino-customer-support.js",
+          "sha256": "ae91d811149fa272322eb94f11bd5282d9fe0f49d29e6bb1950d6105449141d3"
+        },
+        {
+          "revision": "e5b95aa4a98d2e4093bf257a925710b2b2c7e3f1",
+          "path": "assets/rhino-customer-status.js",
+          "sha256": "ad86fb54045de8f328a2fb083a538e37c1fa01cb69c9914af97e5bbb2b83e92b"
+        }
+      ],
+      "evidenceSha256": "f98a33600fc203bee88da6b6a2db2b6ea1f257ba78316405a536308fb3fcc373",
+      "measurementSha256": "f7bcfe082573c8f7880658b63d7150886aa9d7ca01a5171e0bbfa3a6f2ebb72e",
+      "gzipBytes": {
+        "gateway": [
+          3856,
+          3879
+        ],
+        "customer": [
+          8023,
+          8047
+        ],
+        "aggregate": [
+          19973,
+          19996
+        ],
+        "comparisonWithExcludedKJ": [
+          19129,
+          19151
+        ]
+      },
+      "growthBytes": 23,
+      "excludedKJ": "fb2d0d562a7e139912a9fc49ce157240c9ae062e"
+    },
+    "proposalSha256": "ca97cc95ffba1cb01b02d45d3b569e7a9e8b75a02b2c56cb134a2c95d4384fb0",
+    "decision": "PENDING",
+    "signedApproval": null,
+    "growthRecord": null,
+    "selectedRevision": null,
+    "priorFailures": [
+      "explicit profile, keyboard opt-in, durable deadline on resume and exact rotation before display",
+      "revoke commits first with response held across competing operation",
+      "delayed revoke cookie can erase a fresh cookie but cannot restore access",
+      "page freeze, delayed read and invalidation without BroadcastChannel suppress late UI",
+      "60 ordinary admissions, explicit keyboard revoke-only exit and unconfirmed reply"
+    ],
+    "selectedSuiteResult": null
+  },
+  "sectionReview": {
+    "themeCheckOnly": "e4f2c413e6f4886d9abc30af8bf517f6272f17a1",
+    "g4": "359ed006cc3b7423fd26b244990cbb6dabd6bc7c",
+    "b08": "9f7258479ec17274fbaca7d4b6c5de5935f40687",
+    "tested": "15577f42e92a45fd42599b7c612b03dd8524803f",
+    "adopted": false
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "name": "Independent privacy concurrence",
+      "state": "PENDING",
+      "owner": "Privacy owner",
+      "engineering": "B12A18 limits inputs to synthetic examples and generated files. The checkbox has no durable consent record.",
+      "independentVerification": "Independently inspect examples, data flows, redaction, partial writes and incident retention.",
+      "decision": "Approve the bounded purpose, handlers, retention period and destruction rules in writing.",
+      "prerequisite": "Signed scope and redacted output allowlist. No payload, credential, proof, key or request ticket in reports.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G02",
+      "name": "Exact runtime and dependency pin",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "engineering": "Backend tree, contract, Node binary and detached dependency identities are pinned.",
+      "independentVerification": "Recompute hashes inside the final enclosure for OS, Node, Chromium, Playwright, local TLS tooling, dependencies and complete read-only exports.",
+      "decision": "Accept the exact environment and record who controls it.",
+      "prerequisite": "Signed manifest with runtime resolution, package locks, OS build and transitive source digests. Reject drift before launch.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G03",
+      "name": "Verified external egress enclosure",
+      "state": "PENDING",
+      "owner": "Test and stop owners",
+      "engineering": "The proposed topology has separate local listeners. Browser resolver rules alone do not enforce containment.",
+      "independentVerification": "Verify OS default deny across all descendants, helpers and restarts. Exercise direct IPv4 and IPv6, DNS, proxies, UDP and existing channels using only internal synthetic canaries.",
+      "decision": "Independently approve the process boundary, permitted loopback flows and cutoff owner.",
+      "prerequisite": "Sealed policy export and correlated denied-attempt logs with zero canary sink arrivals, no external destinations and no escape on child creation.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G04",
+      "name": "Trusted browser TLS and routing",
+      "state": "PENDING",
+      "owner": "Test owner",
+      "engineering": "B12A18 fixes logical HTTPS origins and separate bindings. Detached browser doubles bypassed trust.",
+      "independentVerification": "Show normal hostname and chain validation in the disposable browser. Prove exact host routing, origin separation, wrong-name and untrusted-chain failures and trust removal.",
+      "decision": "Approve the temporary trust root, certificate fingerprints and distinct Trade port.",
+      "prerequisite": "Signed browser and listener traces for api.rhino.test on 127.0.0.1 port 4443, shop.rhino.test and sibling.rhino.test on the separate Trade port, all using logical 4443. No bypass or wildcard resolution.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G05",
+      "name": "Reviewed connected runner",
+      "state": "PENDING",
+      "owner": "Storefront and backend engineering, Product Owner for client growth",
+      "engineering": "RECON-03 detached tests and the locked C09 ordering are recorded. The isolated EOF profile passed 19 B12A12 checks. The accepted profile still fails five exact confirmations.",
+      "independentVerification": "Prove the original browser transaction can be paused after final cookie selection and serialization, before dispatch. Bind context, frame, initiator, operation and TLS connection to the exclusive private claim. Demonstrate unaltered pooling, preflight, caching and retry behavior.",
+      "decision": "Obtain the exact growth decision, reviewed inventory and selected client. Both engineering owners must accept the successor sources and every case witness.",
+      "prerequisite": "Green selected broader suite including the five exact confirmations, negative EOF suite, identity and performance checks. Signed observer and runner pins with 39 obligations and 47 variants. Reject ambiguous copies or missing evidence.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G06",
+      "name": "Custody, clocks and stop ownership",
+      "state": "PENDING",
+      "owner": "Backend custodian, independent reviewer and external stop owner",
+      "engineering": "SQLite demonstrated single redemption and restart rejection. The detached watchdog drained slots. Neither covers storage fencing or process failure.",
+      "independentVerification": "Demonstrate independent default-deny lease expiry on heartbeat loss, stalls, death and egress. Verify cutoff of new and established sockets. Independently recompute actual D1 and R2 state and case deltas under one exclusive fence.",
+      "decision": "Assign named custody, reviewer, time, stop and incident roles. Approve reviewer key enrollment, revocation, durable ledger and authenticated disposal procedure.",
+      "prerequisite": "RECON-04 evidence must include non-extendable deadlines, authenticated monotonic progress, zero private, wire and distinct slots, sealed writers, signed snapshot, atomic first redemption, crash recovery, fresh separate permit, same-fence final check and verified destruction. Preserve on doubt.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G07",
+      "name": "Mutual execution tuple",
+      "state": "PENDING",
+      "owner": "Both engineering owners",
+      "engineering": "B12A18 freezes historical case trace and source digests. This handoff proposes a client identity only.",
+      "independentVerification": "Independently verify every artifact and role from G01 through G06 against a single immutable run manifest.",
+      "decision": "Both owners sign the same tuple and its expiration.",
+      "prerequisite": "Record manifest digest, signatures, named roles, exact scope, listeners, clocks, stop procedure and all final pins. No missing values or substituted evidence.",
+      "acceptedEvidence": null
+    },
+    {
+      "id": "G08",
+      "name": "Explicit connected qualification authorization",
+      "state": "PENDING",
+      "owner": "Product Owner",
+      "engineering": "No connected execution authorized. All 47 variants remain unexecuted.",
+      "independentVerification": "Confirm G01 through G07 are current and the proposed scope matches the signed tuple.",
+      "decision": "Issue separate explicit authorization for one bounded connected trial. Client approval alone has no execution effect.",
+      "prerequisite": "Written authorization binds tuple digest, cases, environment, time window, stop conditions and evidence recipients. Any change requires renewed review.",
+      "acceptedEvidence": null
+    }
+  ],
+  "trace": {
+    "field": "groups",
+    "groups": 12,
+    "variants": 47,
+    "methods": 39,
+    "connectedCasesExecuted": 0
+  },
+  "operationalReadinessBlockersRemaining": 8,
+  "recon04": null,
+  "executionTuple": null,
+  "connectedAuthorization": null,
+  "executionPermitted": false
+}
